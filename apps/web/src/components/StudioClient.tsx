@@ -247,9 +247,7 @@ type UiIconName =
   | 'info'
   | 'waveform'
   | 'swap'
-  | 'link'
-  | 'check'
-  | 'chevron';
+  | 'link';
 
 function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number }) {
   return (
@@ -296,18 +294,19 @@ function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number }) {
           <path d="M5 8h13l-3-3" />
           <path d="M19 16H6l3 3" />
         </>
-      ) : name === 'link' ? (
+      ) : (
         <>
           <path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1.4 1.4" />
           <path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1.4-1.4" />
         </>
-      ) : name === 'check' ? (
-        <path d="M5 12.5l4.5 4.5L19 7" />
-      ) : (
-        <path d="M6 9l6 6 6-6" />
       )}
     </svg>
   );
+}
+
+function rangeFill(value: number, min: number, max: number): CSSProperties {
+  const percent = ((value - min) / (max - min)) * 100;
+  return { '--fill': `${Math.min(100, Math.max(0, percent))}%` } as CSSProperties;
 }
 
 export default function StudioClient() {
@@ -1302,6 +1301,7 @@ export default function StudioClient() {
                     max={MAX_PX_PER_SECOND}
                     step={4}
                     value={pxPerSecond}
+                    style={rangeFill(pxPerSecond, MIN_PX_PER_SECOND, MAX_PX_PER_SECOND)}
                     onChange={(event) => setPxPerSecond(Number(event.target.value))}
                     aria-label="Zoom timeline"
                   />
@@ -1356,6 +1356,7 @@ export default function StudioClient() {
                         max={MAX_GAIN}
                         step={0.05}
                         value={gain}
+                        style={rangeFill(gain, 0, MAX_GAIN)}
                         onChange={(event) =>
                           setTrackGain(track.name, Number(event.target.value))
                         }
@@ -1687,9 +1688,10 @@ export default function StudioClient() {
                       </button>
                       <button
                         type="button"
-                        className="btn subtle small danger"
+                        className="btn danger-soft small"
                         onClick={() => removeCue(selectedCue.id)}
                       >
+                        <UiIcon name="trash" size={14} />
                         Hapus cue
                       </button>
                     </div>
@@ -1755,6 +1757,7 @@ export default function StudioClient() {
                             max={1.5}
                             step={0.05}
                             value={selectedCue.gain}
+                            style={rangeFill(selectedCue.gain, 0, 1.5)}
                             onChange={(event) =>
                               updateCue(selectedCue.id, {
                                 gain: numberOr(event.target.value, 1),
@@ -1778,6 +1781,7 @@ export default function StudioClient() {
                             max={1}
                             step={0.1}
                             value={selectedCue.pan}
+                            style={rangeFill(selectedCue.pan, -1, 1)}
                             onChange={(event) =>
                               updateCue(selectedCue.id, {
                                 pan: numberOr(event.target.value, 0),
@@ -1884,7 +1888,7 @@ export default function StudioClient() {
                       <div className="field">
                         <span>Birama</span>
                         <div className="birama-control">
-                          <span className="select-wrap birama-select">
+                          <span className="birama-select">
                             <select
                               value={selectedSection.beatsPerBar}
                               onChange={(event) =>
@@ -1900,12 +1904,11 @@ export default function StudioClient() {
                                 </option>
                               ))}
                             </select>
-                            <UiIcon name="chevron" size={12} />
                           </span>
                           <span className="birama-slash" aria-hidden="true">
                             /
                           </span>
-                          <span className="select-wrap birama-select">
+                          <span className="birama-select">
                             <select
                               value={selectedSection.beatUnit}
                               onChange={(event) =>
@@ -1918,7 +1921,6 @@ export default function StudioClient() {
                               <option value={4}>4</option>
                               <option value={8}>8</option>
                             </select>
-                            <UiIcon name="chevron" size={12} />
                           </span>
                         </div>
                       </div>
@@ -1975,21 +1977,18 @@ export default function StudioClient() {
 
                       <div className="field">
                         <label htmlFor="section-subdivision">Subdivisi click</label>
-                        <span className="select-wrap select-control">
-                          <select
-                            id="section-subdivision"
-                            value={selectedSection.subdivision}
-                            onChange={(event) =>
-                              updateSection(selectedSection.id, {
-                                subdivision: numberOr(event.target.value, 1) === 2 ? 2 : 1,
-                              })
-                            }
-                          >
-                            <option value={1}>Tiap ketukan</option>
-                            <option value={2}>2x (subdivisi)</option>
-                          </select>
-                          <UiIcon name="chevron" size={14} />
-                        </span>
+                        <select
+                          id="section-subdivision"
+                          value={selectedSection.subdivision}
+                          onChange={(event) =>
+                            updateSection(selectedSection.id, {
+                              subdivision: numberOr(event.target.value, 1) === 2 ? 2 : 1,
+                            })
+                          }
+                        >
+                          <option value={1}>Tiap ketukan</option>
+                          <option value={2}>2x (subdivisi)</option>
+                        </select>
                       </div>
                     </div>
 
@@ -2133,15 +2132,12 @@ export default function StudioClient() {
                           </div>
                         </div>
 
-                        <label className="check snap-check">
+                        <label className="check">
                           <input
                             type="checkbox"
                             checked={snapReference}
                             onChange={(event) => setSnapReference(event.target.checked)}
                           />
-                          <span className="checkbox-box" aria-hidden="true">
-                            <UiIcon name="check" size={14} />
-                          </span>
                           <span>Snap ke grid ketuk saat waveform digeser</span>
                         </label>
                       </>
@@ -2166,11 +2162,7 @@ export default function StudioClient() {
                             setTrackGain('reference', Number(event.target.value))
                           }
                           aria-label="Volume audio referensi"
-                          style={
-                            {
-                              '--fill': `${Math.min(100, (referenceGain / MAX_GAIN) * 100)}%`,
-                            } as CSSProperties
-                          }
+                          style={rangeFill(referenceGain, 0, MAX_GAIN)}
                         />
                         <span className="volume-value">
                           {Math.round(referenceGain * 100)}%
