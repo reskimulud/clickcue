@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { strToU8, zipSync } from 'fflate';
+import {
+  base64ToBytes,
+  buildMcue,
+  bytesToBase64,
+  parseMcue,
+  sha256Hex,
+} from '../src/lib/mcue';
+import type { CueAudio, Project } from '../src/lib/types';
+
+function projectWithAudio(): { project: Project; audio: Record<string, CueAudio> } {
+  const audio: Record<string, CueAudio> = {
+    used: { mimeType: 'audio/mpeg', base64: bytesToBase64(new TextEncoder().encode('audio-1')) },
+    unused: { mimeType: 'audio/mpeg', base64: bytesToBase64(new TextEncoder().encode('audio-2')) },
+  };
+  const project: Project = {
+    format: 1,
+    id: 'p1',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    audio: { used: { mimeType: 'audio/mpeg' }, unused: { mimeType: 'audio/mpeg' } },
+    song: {
+      title: 'Lagu',
+      reference: { name: 'backing.mp3', size: 10, sha256: 'abc' },
+      referenceGain: 0.5,
+      sections: [
+        { id: 's1', name: 'Verse', bpm: 100, beatsPerBar: 4, beatUnit: 4, bars: 4, subdivision: 1 },
+      ],
+      cues: [
+        { id: 'c1', sectionId: 's1', bar: 2, beat: 1, text: 'Reff', languageCode: 'id-ID', voice: '', speakingRate: 1, gain: 1, pan: 0, audioKey: 'used' },
+        { id: 'c2', sectionId: 's1', bar: 3, beat: 1, text: 'Belum render', languageCode: 'id-ID', voice: '', speakingRate: 1, gain: 1, pan: 0, audioKey: 'missing' },
+      ],
+    },
+  };
+  return { project, audio };
+}
+
+test('base64 dan bytes roundtrip', () => {
+  const bytes = new Uint8Array([0, 1, 2, 250, 255, 128]);
+  assert.deepEqual(Array.from(base64ToBytes(bytesToBase64(bytes))), Array.from(bytes));
+});
+
+test('buildMcue -> parseMcue mempertahankan project dan audio yang dipakai', () => {
+  const { project, audio } = projectWithAudio();
+  const bytes = buildMcue(project, audio);
+  const bundle = parseMcue(bytes);
+
+  assert.equal(bundle.project.song.title, 'Lagu');
+  assert.deepEqual(bundle.project.song.reference, { name: 'backing.mp3', size: 10, sha256: 'abc' });
+  assert.deepEqual(Object.keys(bundle.audio), ['used']);
+  assert.deepEqual(Array.from(base64ToBytes(bundle.audio.used!.base64)), Array.from(new TextEncoder().encode('audio-1')));
+  assert.equal(bundle.project.song.cues[0]!.audioKey, 'used');
+  // cue dengan audio hilang dibersihkan agar UI meminta render ulang
+  assert.equal(bundle.project.song.cues[1]!.audioKey, undefined);
+  assert.equal(Object.keys(bundle.project.audio).length, 1);
+});
+
+test('parseMcue menolak file rusak, tanpa project.json, atau versi asing', () => {
+  assert.throws(() => parseMcue(new Uint8Array([1, 4, 5, 6])), /valid/);
+  const emptyZip = zipSync({ 'lain.txt': strToU8('x') });
+  assert.throws(() => parseMcue(emptyZip), /project\.json/);
+  const future = zipSync({
+    'project.json': strToU8(JSON.stringify({ format: 2, id: 'x', song: { sections: [] } })),
+  });
+  assert.throws(() => parseMcue(future), /tidak didukung/);
+});
+
+test('sha256Hex konsisten dan berbeda untuk input berbeda', async () => {
+  const a = await sha256Hex('halo');
+  const b = await sha256Hex('halo');
+  const c = await sha256Hex('halo ');
+  assert.match(a, /^[0-9a-f]{64}$/);
+  assert.equal(a, b);
+  assert.notEqual(a, c);
+});
