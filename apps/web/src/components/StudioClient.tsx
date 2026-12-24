@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
@@ -235,6 +236,76 @@ function SpeakerIcon({ muted }: { muted: boolean }) {
     >
       <path d="M4 9v6h4l5 4V5L8 9H4z" />
       {muted ? <path d="M17 9l4 6M21 9l-4 6" /> : <path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11" />}
+    </svg>
+  );
+}
+
+type UiIconName =
+  | 'trash'
+  | 'pencil'
+  | 'stopwatch'
+  | 'info'
+  | 'waveform'
+  | 'swap'
+  | 'link'
+  | 'check'
+  | 'chevron';
+
+function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {name === 'trash' ? (
+        <>
+          <path d="M4 7h16" />
+          <path d="M9 7V4h6v3" />
+          <path d="M6.5 7l.8 13h9.4l.8-13" />
+          <path d="M10 11v5.5M14 11v5.5" />
+        </>
+      ) : name === 'pencil' ? (
+        <>
+          <path d="M4 20h4l10.6-10.6a2.1 2.1 0 00-3-3L5 17v3z" />
+          <path d="M13.5 6.5l3 3" />
+        </>
+      ) : name === 'stopwatch' ? (
+        <>
+          <circle cx="12" cy="13.5" r="7.5" />
+          <path d="M12 9.5v4l2.5 1.8" />
+          <path d="M9.5 2.5h5" />
+          <path d="M12 2.5v3.5" />
+        </>
+      ) : name === 'info' ? (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5.5" />
+          <path d="M12 7.4h.01" />
+        </>
+      ) : name === 'waveform' ? (
+        <path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" />
+      ) : name === 'swap' ? (
+        <>
+          <path d="M5 8h13l-3-3" />
+          <path d="M19 16H6l3 3" />
+        </>
+      ) : name === 'link' ? (
+        <>
+          <path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1.4 1.4" />
+          <path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1.4-1.4" />
+        </>
+      ) : name === 'check' ? (
+        <path d="M5 12.5l4.5 4.5L19 7" />
+      ) : (
+        <path d="M6 9l6 6 6-6" />
+      )}
     </svg>
   );
 }
@@ -1030,6 +1101,7 @@ export default function StudioClient() {
   const ref = project.song.reference;
   const refConnected = Boolean(ref && refFile);
   const referenceOffset = project.song.referenceOffset ?? 0;
+  const referenceGain = safeGain(project.song.referenceGain, 0.7);
   const waveformForRef = waveform && waveform.key === ref?.sha256 ? waveform : null;
   const referenceEnd = Math.max(0, referenceOffset + (waveformForRef?.duration ?? 0));
 
@@ -1718,25 +1790,35 @@ export default function StudioClient() {
                   </>
                 ) : selectedSection ? (
                   <>
-                    <div className="inspector-title">
+                    <div className="inspector-title section-card-head">
                       <div>
                         <span className="eyebrow">
                           Bagian {selectedSectionIndexInSong + 1}
                         </span>
-                        <h2>{selectedSection.name || 'Tanpa nama'}</h2>
+                        <div className="card-title-row">
+                          <h2>{selectedSection.name || 'Tanpa nama'}</h2>
+                          <span
+                            className="duration-pill"
+                            aria-label={`Durasi ${formatTime(selectedSectionDuration)}`}
+                          >
+                            <UiIcon name="stopwatch" size={13} />
+                            {formatTime(selectedSectionDuration)}
+                          </span>
+                        </div>
                       </div>
                       <button
                         type="button"
-                        className="btn subtle small danger"
+                        className="soft-danger-btn"
                         onClick={() => removeSection(selectedSection.id)}
                       >
+                        <UiIcon name="trash" size={14} />
                         Hapus bagian
                       </button>
                     </div>
 
-                    <div className="inspector-fields">
-                      <label className="field inspector-name">
-                        <span>Nama bagian</span>
+                    <label className="field section-name-field">
+                      <span>Nama bagian</span>
+                      <span className="input-with-icon">
                         <input
                           value={selectedSection.name}
                           maxLength={40}
@@ -1744,236 +1826,367 @@ export default function StudioClient() {
                             updateSection(selectedSection.id, { name: event.target.value })
                           }
                         />
-                      </label>
-                      <label className="field">
-                        <span>BPM</span>
-                        <input
-                          type="number"
-                          min={30}
-                          max={320}
-                          step={1}
-                          value={selectedSection.bpm}
-                          onChange={(event) =>
-                            updateSection(selectedSection.id, {
-                              bpm: Math.min(
-                                320,
-                                Math.max(30, numberOr(event.target.value, 120)),
-                              ),
-                            })
-                          }
-                        />
-                      </label>
-                      <label className="field">
-                        <span>Pembilang</span>
-                        <select
-                          value={selectedSection.beatsPerBar}
-                          onChange={(event) =>
-                            updateSection(selectedSection.id, {
-                              beatsPerBar: numberOr(event.target.value, 4),
-                            })
-                          }
-                        >
-                          {BAR_OPTIONS.map((option) => (
-                            <option key={option} value={option}>
-                              {option}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="field">
-                        <span>Penyebut</span>
-                        <select
-                          value={selectedSection.beatUnit}
-                          onChange={(event) =>
-                            updateSection(selectedSection.id, {
-                              beatUnit: numberOr(event.target.value, 4),
-                            })
-                          }
-                        >
-                          <option value={4}>4</option>
-                          <option value={8}>8</option>
-                        </select>
-                      </label>
-                      <label className="field">
-                        <span>Jumlah bar</span>
-                        <input
-                          type="number"
-                          min={1}
-                          max={999}
-                          step={1}
-                          value={selectedSection.bars}
-                          onChange={(event) =>
-                            updateSection(selectedSection.id, {
-                              bars: Math.min(
-                                999,
-                                Math.max(1, Math.round(numberOr(event.target.value, 4))),
-                              ),
-                            })
-                          }
-                        />
-                      </label>
-                      <label className="field">
-                        <span>Subdivisi click</span>
-                        <select
-                          value={selectedSection.subdivision}
-                          onChange={(event) =>
-                            updateSection(selectedSection.id, {
-                              subdivision: numberOr(event.target.value, 1) === 2 ? 2 : 1,
-                            })
-                          }
-                        >
-                          <option value={1}>Tiap ketukan</option>
-                          <option value={2}>2x (subdivisi)</option>
-                        </select>
-                      </label>
+                        <UiIcon name="pencil" size={15} />
+                      </span>
+                    </label>
+
+                    <div className="section-settings-grid">
+                      <div className="field">
+                        <label htmlFor="section-bpm">BPM</label>
+                        <div className="stepper">
+                          <input
+                            id="section-bpm"
+                            className="stepper-input"
+                            type="number"
+                            min={30}
+                            max={320}
+                            step={1}
+                            value={selectedSection.bpm}
+                            onChange={(event) =>
+                              updateSection(selectedSection.id, {
+                                bpm: Math.min(
+                                  320,
+                                  Math.max(30, numberOr(event.target.value, 120)),
+                                ),
+                              })
+                            }
+                          />
+                          <div className="stepper-actions">
+                            <button
+                              type="button"
+                              className="stepper-btn"
+                              onClick={() =>
+                                updateSection(selectedSection.id, {
+                                  bpm: Math.max(30, selectedSection.bpm - 1),
+                                })
+                              }
+                              aria-label="Kurangi BPM"
+                            >
+                              −
+                            </button>
+                            <button
+                              type="button"
+                              className="stepper-btn"
+                              onClick={() =>
+                                updateSection(selectedSection.id, {
+                                  bpm: Math.min(320, selectedSection.bpm + 1),
+                                })
+                              }
+                              aria-label="Tambah BPM"
+                            >
+                              +
+                            </button>
+                          </div>
+                          <span className="stepper-unit">BPM</span>
+                        </div>
+                      </div>
+
+                      <div className="field">
+                        <span>Birama</span>
+                        <div className="birama-control">
+                          <span className="select-wrap birama-select">
+                            <select
+                              value={selectedSection.beatsPerBar}
+                              onChange={(event) =>
+                                updateSection(selectedSection.id, {
+                                  beatsPerBar: numberOr(event.target.value, 4),
+                                })
+                              }
+                              aria-label="Pembilang birama"
+                            >
+                              {BAR_OPTIONS.map((option) => (
+                                <option key={option} value={option}>
+                                  {option}
+                                </option>
+                              ))}
+                            </select>
+                            <UiIcon name="chevron" size={12} />
+                          </span>
+                          <span className="birama-slash" aria-hidden="true">
+                            /
+                          </span>
+                          <span className="select-wrap birama-select">
+                            <select
+                              value={selectedSection.beatUnit}
+                              onChange={(event) =>
+                                updateSection(selectedSection.id, {
+                                  beatUnit: numberOr(event.target.value, 4),
+                                })
+                              }
+                              aria-label="Penyebut birama"
+                            >
+                              <option value={4}>4</option>
+                              <option value={8}>8</option>
+                            </select>
+                            <UiIcon name="chevron" size={12} />
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="field">
+                        <label htmlFor="section-bars">Jumlah bar</label>
+                        <div className="stepper">
+                          <input
+                            id="section-bars"
+                            className="stepper-input"
+                            type="number"
+                            min={1}
+                            max={999}
+                            step={1}
+                            value={selectedSection.bars}
+                            onChange={(event) =>
+                              updateSection(selectedSection.id, {
+                                bars: Math.min(
+                                  999,
+                                  Math.max(1, Math.round(numberOr(event.target.value, 4))),
+                                ),
+                              })
+                            }
+                          />
+                          <div className="stepper-actions">
+                            <button
+                              type="button"
+                              className="stepper-btn"
+                              onClick={() =>
+                                updateSection(selectedSection.id, {
+                                  bars: Math.max(1, selectedSection.bars - 1),
+                                })
+                              }
+                              aria-label="Kurangi jumlah bar"
+                            >
+                              −
+                            </button>
+                            <button
+                              type="button"
+                              className="stepper-btn"
+                              onClick={() =>
+                                updateSection(selectedSection.id, {
+                                  bars: Math.min(999, selectedSection.bars + 1),
+                                })
+                              }
+                              aria-label="Tambah jumlah bar"
+                            >
+                              +
+                            </button>
+                          </div>
+                          <span className="stepper-unit">bar</span>
+                        </div>
+                      </div>
+
+                      <div className="field">
+                        <label htmlFor="section-subdivision">Subdivisi click</label>
+                        <span className="select-wrap select-control">
+                          <select
+                            id="section-subdivision"
+                            value={selectedSection.subdivision}
+                            onChange={(event) =>
+                              updateSection(selectedSection.id, {
+                                subdivision: numberOr(event.target.value, 1) === 2 ? 2 : 1,
+                              })
+                            }
+                          >
+                            <option value={1}>Tiap ketukan</option>
+                            <option value={2}>2x (subdivisi)</option>
+                          </select>
+                          <UiIcon name="chevron" size={14} />
+                        </span>
+                      </div>
                     </div>
-                    <p className="hint">
-                      Durasi bagian ini {formatTime(selectedSectionDuration)}. Menghapus bagian juga
-                      menghapus cue di dalamnya.
-                    </p>
+
+                    <div className="inspector-note plain">
+                      <UiIcon name="info" size={15} />
+                      <p>
+                        Durasi bagian ini {formatTime(selectedSectionDuration)}. Menghapus bagian
+                        juga akan menghapus cue di dalamnya.
+                      </p>
+                    </div>
                   </>
                 ) : showReferenceCard ? (
                   <>
-                    <div className="inspector-title">
+                    <div className="inspector-title ref-card-head">
                       <div>
                         <span className="eyebrow">Audio</span>
                         <h2>Referensi lokal</h2>
                       </div>
                       {ref ? (
-                        <span className={`pill ${refConnected ? 'ok' : 'warn'}`}>
+                        <span className={`status-pill ${refConnected ? 'ok' : 'warn'}`}>
+                          <span className="status-dot" aria-hidden="true" />
                           {refConnected ? 'Terhubung' : 'Belum terhubung'}
                         </span>
                       ) : null}
                     </div>
 
-                {ref ? (
-                  <>
-                    <p className="ref-name">{ref.name}</p>
-                    <p className="hint">
-                      Sidik: {ref.sha256.slice(0, 12)}… · file tidak ikut tersimpan di .mcue
-                    </p>
-                  </>
-                ) : (
-                  <p className="hint">
-                    Belum ada backing track. File tetap di perangkat ini dan tidak di-upload.
-                  </p>
-                )}
-
-                <div className="reference-actions">
-                  {ref ? (
-                    <>
-                      {!refConnected ? (
+                    {ref ? (
+                      <div className="ref-file-card">
+                        <div className="ref-file-main">
+                          <span className="ref-file-icon" aria-hidden="true">
+                            <UiIcon name="waveform" size={18} />
+                          </span>
+                          <div className="ref-file-text">
+                            <p className="ref-file-name">{ref.name}</p>
+                            <p className="ref-file-meta">
+                              Sidik: {ref.sha256.slice(0, 12)}… · file tidak ikut tersimpan di
+                              .mcue
+                            </p>
+                          </div>
+                        </div>
+                        <div className="ref-file-actions">
+                          {!refConnected ? (
+                            <button
+                              type="button"
+                              className="btn primary small ref-connect-btn"
+                              onClick={linkReference}
+                              disabled={refBusy}
+                            >
+                              <UiIcon name="link" size={14} />
+                              {refBusy ? 'Memeriksa…' : 'Hubungkan file'}
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            className="btn subtle small"
+                            onClick={chooseNewReference}
+                            disabled={refBusy}
+                          >
+                            <UiIcon name="swap" size={14} />
+                            Ganti file
+                          </button>
+                          <button
+                            type="button"
+                            className="btn danger-soft small"
+                            onClick={removeReference}
+                          >
+                            <UiIcon name="trash" size={14} />
+                            Hapus
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="ref-file-card ref-file-empty">
+                        <div className="ref-file-main">
+                          <span className="ref-file-icon" aria-hidden="true">
+                            <UiIcon name="waveform" size={18} />
+                          </span>
+                          <p className="ref-file-meta">
+                            Belum ada backing track. File tetap di perangkat ini dan tidak di-upload.
+                          </p>
+                        </div>
                         <button
                           type="button"
                           className="btn primary small"
-                          onClick={linkReference}
+                          onClick={chooseNewReference}
                           disabled={refBusy}
                         >
-                          {refBusy ? 'Memeriksa…' : 'Hubungkan file'}
+                          {refBusy ? 'Membaca file…' : 'Pilih audio referensi'}
                         </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        className="btn subtle small"
-                        onClick={chooseNewReference}
-                        disabled={refBusy}
-                      >
-                        Ganti file
-                      </button>
-                      <button
-                        type="button"
-                        className="btn subtle small danger"
-                        onClick={removeReference}
-                      >
-                        Hapus
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn primary small"
-                      onClick={chooseNewReference}
-                      disabled={refBusy}
-                    >
-                      {refBusy ? 'Membaca file…' : 'Pilih audio referensi'}
-                    </button>
-                  )}
-                </div>
+                      </div>
+                    )}
 
-                {ref ? (
-                  <>
-                    <div className="offset-row">
-                      <button
-                        type="button"
-                        className="btn subtle small"
-                        onClick={() => setReferenceOffset(referenceOffset - 0.01)}
-                        aria-label="Geser referensi 10 milidetik lebih awal"
-                      >
-                        −10 ms
-                      </button>
-                      <label className="field offset-field">
-                        <span>Offset referensi (detik)</span>
-                        <input
-                          key={referenceOffset}
-                          type="number"
-                          min={-MAX_REFERENCE_OFFSET}
-                          max={MAX_REFERENCE_OFFSET}
-                          step={0.01}
-                          defaultValue={Number(referenceOffset.toFixed(3))}
-                          onBlur={(event) =>
-                            setReferenceOffset(numberOr(event.target.value, referenceOffset))
-                          }
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter') event.currentTarget.blur();
-                          }}
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        className="btn subtle small"
-                        onClick={() => setReferenceOffset(referenceOffset + 0.01)}
-                        aria-label="Geser referensi 10 milidetik lebih lambat"
-                      >
-                        +10 ms
-                      </button>
-                      <button
-                        type="button"
-                        className="btn subtle small"
-                        onClick={() => setReferenceOffset(0)}
-                      >
-                        Reset
-                      </button>
-                    </div>
-                    <label className="check">
-                      <input
-                        type="checkbox"
-                        checked={snapReference}
-                        onChange={(event) => setSnapReference(event.target.checked)}
-                      />
-                      <span>Snap ke grid ketuk saat waveform digeser</span>
-                    </label>
-                    <p className="hint">
-                      Positif = referensi mulai lebih lambat. Geser waveform di lane Referensi, atau
-                      pakai tombol/input ini.
-                    </p>
-                  </>
-                ) : null}
+                    {ref ? (
+                      <>
+                        <div className="ref-control-group">
+                          <span className="group-label">Offset referensi (detik)</span>
+                          <div className="offset-row">
+                            <button
+                              type="button"
+                              className="btn subtle small"
+                              onClick={() => setReferenceOffset(referenceOffset - 0.01)}
+                              aria-label="Geser referensi 10 milidetik lebih awal"
+                            >
+                              −10 ms
+                            </button>
+                            <span className="offset-input-wrap">
+                              <input
+                                key={referenceOffset}
+                                type="number"
+                                min={-MAX_REFERENCE_OFFSET}
+                                max={MAX_REFERENCE_OFFSET}
+                                step={0.01}
+                                defaultValue={Number(referenceOffset.toFixed(3))}
+                                aria-label="Offset referensi (detik)"
+                                onBlur={(event) =>
+                                  setReferenceOffset(numberOr(event.target.value, referenceOffset))
+                                }
+                                onKeyDown={(event) => {
+                                  if (event.key === 'Enter') event.currentTarget.blur();
+                                }}
+                              />
+                              <span className="offset-unit" aria-hidden="true">
+                                s
+                              </span>
+                            </span>
+                            <button
+                              type="button"
+                              className="btn subtle small"
+                              onClick={() => setReferenceOffset(referenceOffset + 0.01)}
+                              aria-label="Geser referensi 10 milidetik lebih lambat"
+                            >
+                              +10 ms
+                            </button>
+                            <button
+                              type="button"
+                              className="btn subtle small"
+                              onClick={() => setReferenceOffset(0)}
+                            >
+                              Reset
+                            </button>
+                          </div>
+                        </div>
 
-                    <label className="field compact">
-                      <span>
-                        Volume referensi (
-                        {Math.round(safeGain(project.song.referenceGain, 0.7) * 100)}%)
+                        <label className="check snap-check">
+                          <input
+                            type="checkbox"
+                            checked={snapReference}
+                            onChange={(event) => setSnapReference(event.target.checked)}
+                          />
+                          <span className="checkbox-box" aria-hidden="true">
+                            <UiIcon name="check" size={14} />
+                          </span>
+                          <span>Snap ke grid ketuk saat waveform digeser</span>
+                        </label>
+                      </>
+                    ) : null}
+
+                    <div className="ref-volume">
+                      <span className="group-label">
+                        Volume referensi ({Math.round(referenceGain * 100)}%)
                       </span>
-                      <input
-                        type="range"
-                        min={0}
-                        max={MAX_GAIN}
-                        step={0.05}
-                        value={safeGain(project.song.referenceGain, 0.7)}
-                        onChange={(event) => setTrackGain('reference', Number(event.target.value))}
-                        aria-label="Volume audio referensi"
-                      />
-                    </label>
+                      <div className="volume-row">
+                        <span className="volume-icon" aria-hidden="true">
+                          <SpeakerIcon muted={false} />
+                        </span>
+                        <input
+                          type="range"
+                          className="volume-range"
+                          min={0}
+                          max={MAX_GAIN}
+                          step={0.05}
+                          value={referenceGain}
+                          onChange={(event) =>
+                            setTrackGain('reference', Number(event.target.value))
+                          }
+                          aria-label="Volume audio referensi"
+                          style={
+                            {
+                              '--fill': `${Math.min(100, (referenceGain / MAX_GAIN) * 100)}%`,
+                            } as CSSProperties
+                          }
+                        />
+                        <span className="volume-value">
+                          {Math.round(referenceGain * 100)}%
+                        </span>
+                      </div>
+                    </div>
+
+                    {ref ? (
+                      <div className="inspector-note">
+                        <UiIcon name="info" size={15} />
+                        <p>
+                          Positif = referensi mulai lebih lambat. Geser waveform di lane Referensi,
+                          atau gunakan tombol/input ini.
+                        </p>
+                      </div>
+                    ) : null}
                   </>
                 ) : (
                   <>
