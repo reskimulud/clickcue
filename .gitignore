@@ -1,0 +1,21 @@
+# dependencies
+node_modules/
+
+# builds
+.next/
+dist/
+out/
+*.tsbuildinfo
+
+# env & logs
+.env
+.env.*
+!.env.example
+*.log
+npm-debug.log*
+
+# misc
+.DS_Store
+Thumbs.db
+coverage/
+.vercel/

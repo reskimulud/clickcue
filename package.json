@@ -1,0 +1,15 @@
+{
+  "name": "clickcue",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w @clickcue/web",
+    "dev:api": "npm run dev -w @clickcue/api",
+    "build": "npm run build -w @clickcue/api && npm run build -w @clickcue/web",
+    "test": "npm test -w @clickcue/web && npm test -w @clickcue/api",
+    "audit:ci": "npm audit --omit=dev --audit-level=high"
+  }
+}
