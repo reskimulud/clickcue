@@ -1,5 +1,5 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import type { Cue, CueAudio, Project } from './types';
+import type { Cue, CueAudio, Project, Section, Song } from './types';
 
 export const MCUE_EXTENSION = '.mcue';
 
@@ -72,10 +72,99 @@ export function buildMcue(project: Project, audio: Record<string, CueAudio>): Ui
   return zipSync(files, { level: 0 });
 }
 
+const MAX_MCUE_BYTES = 100 * 1024 * 1024;
+const MAX_PROJECT_JSON_BYTES = 5 * 1024 * 1024;
+const MAX_CUE_AUDIO_BYTES = 20 * 1024 * 1024;
+const AUDIO_KEY_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+const AUDIO_ENTRY_PATTERN = /^audio\/([A-Za-z0-9_-]{1,128})\.mp3$/;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function safeString(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
+}
+
+function safeNumber(value: unknown, fallback: number, min: number, max: number): number {
+  const num = typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+  return Math.min(max, Math.max(min, num));
+}
+
+function sanitizeSong(raw: unknown): Song {
+  if (!isRecord(raw)) throw new Error('Struktur lagu tidak valid.');
+  const rawSections = Array.isArray(raw.sections) ? raw.sections : [];
+  const sections: Section[] = [];
+  for (const item of rawSections) {
+    if (!isRecord(item) || typeof item.id !== 'string' || !item.id) continue;
+    sections.push({
+      id: item.id.slice(0, 128),
+      name: safeString(item.name, 'Bagian').slice(0, 40),
+      bpm: safeNumber(item.bpm, 120, 20, 320),
+      beatsPerBar: Math.round(safeNumber(item.beatsPerBar, 4, 1, 16)),
+      beatUnit: item.beatUnit === 8 ? 8 : 4,
+      bars: Math.round(safeNumber(item.bars, 4, 1, 999)),
+      subdivision: item.subdivision === 2 ? 2 : 1,
+    });
+  }
+  const sectionIds = new Set(sections.map((section) => section.id));
+
+  const rawCues = Array.isArray(raw.cues) ? raw.cues : [];
+  const cues: Cue[] = [];
+  for (const item of rawCues) {
+    if (!isRecord(item) || typeof item.id !== 'string' || !item.id) continue;
+    const sectionId = safeString(item.sectionId);
+    if (!sectionIds.has(sectionId)) continue;
+    const voice = safeString(item.voice).trim();
+    cues.push({
+      id: item.id.slice(0, 128),
+      sectionId,
+      bar: Math.round(safeNumber(item.bar, 1, 1, 999)),
+      beat: Math.round(safeNumber(item.beat, 1, 1, 16)),
+      text: safeString(item.text).slice(0, 300),
+      languageCode: /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(safeString(item.languageCode))
+        ? safeString(item.languageCode)
+        : 'id-ID',
+      voice: /^[A-Za-z0-9-]{1,64}$/.test(voice) ? voice : '',
+      speakingRate: safeNumber(item.speakingRate, 1, 0.5, 1.5),
+      gain: safeNumber(item.gain, 1, 0, 1.5),
+      pan: safeNumber(item.pan, 0, -1, 1),
+      ...(typeof item.audioKey === 'string' && AUDIO_KEY_PATTERN.test(item.audioKey)
+        ? { audioKey: item.audioKey }
+        : {}),
+    });
+  }
+
+  let reference = null;
+  if (isRecord(raw.reference) && typeof raw.reference.sha256 === 'string') {
+    reference = {
+      name: safeString(raw.reference.name, 'audio-referensi').slice(0, 255),
+      size: Math.round(safeNumber(raw.reference.size, 0, 0, Number.MAX_SAFE_INTEGER)),
+      sha256: raw.reference.sha256.slice(0, 128),
+    };
+  }
+
+  return {
+    title: safeString(raw.title, 'Lagu').slice(0, 120),
+    sections,
+    cues,
+    reference,
+    referenceGain: safeNumber(raw.referenceGain, 0.7, 0, 1),
+  };
+}
+
 export function parseMcue(bytes: Uint8Array): McueBundle {
+  if (bytes.byteLength === 0 || bytes.byteLength > MAX_MCUE_BYTES) {
+    throw new Error('File .mcue kosong atau terlalu besar (maksimal 100 MB).');
+  }
   let files: Record<string, Uint8Array>;
   try {
-    files = unzipSync(bytes);
+    files = unzipSync(bytes, {
+      filter: (file) =>
+        file.name === 'project.json'
+          ? file.originalSize <= MAX_PROJECT_JSON_BYTES
+          : AUDIO_ENTRY_PATTERN.test(file.name) && file.originalSize <= MAX_CUE_AUDIO_BYTES,
+    });
   } catch {
     throw new Error('File bukan arsip .mcue yang valid.');
   }
@@ -88,34 +177,30 @@ export function parseMcue(bytes: Uint8Array): McueBundle {
   } catch {
     throw new Error('project.json di dalam .mcue rusak.');
   }
-  if (!parsed || typeof parsed !== 'object') throw new Error('Format project tidak dikenal.');
-  const candidate = parsed as Partial<Project>;
-  if (candidate.format !== 1) throw new Error('Versi project tidak didukung.');
-  if (!candidate.id || !candidate.song || !Array.isArray(candidate.song.sections)) {
+  if (!isRecord(parsed)) throw new Error('Format project tidak dikenal.');
+  if (parsed.format !== 1) throw new Error('Versi project tidak didukung.');
+  if (typeof parsed.id !== 'string' || !parsed.id) {
     throw new Error('Struktur project tidak lengkap.');
   }
 
+  const song = sanitizeSong(parsed.song);
   const project: Project = {
     format: 1,
-    id: candidate.id,
-    updatedAt: candidate.updatedAt ?? new Date().toISOString(),
-    song: {
-      ...candidate.song,
-      sections: candidate.song.sections ?? [],
-      cues: candidate.song.cues ?? [],
-      reference: candidate.song.reference ?? null,
-      referenceGain: candidate.song.referenceGain ?? 0.7,
-    },
+    id: parsed.id.slice(0, 128),
+    updatedAt: safeString(parsed.updatedAt, new Date().toISOString()),
+    song,
     audio: {},
   };
 
   const audio: Record<string, CueAudio> = {};
-  const storedAudio = candidate.audio ?? {};
+  const storedAudio = isRecord(parsed.audio) ? parsed.audio : {};
   for (const key of Object.keys(storedAudio)) {
+    if (!AUDIO_KEY_PATTERN.test(key)) continue;
     const file = files[`audio/${key}.mp3`];
     if (!file) continue;
+    const meta = storedAudio[key];
     audio[key] = {
-      mimeType: storedAudio[key]?.mimeType ?? 'audio/mpeg',
+      mimeType: isRecord(meta) ? safeString(meta.mimeType, 'audio/mpeg') : 'audio/mpeg',
       base64: bytesToBase64(file),
     };
     project.audio[key] = { mimeType: audio[key]!.mimeType };

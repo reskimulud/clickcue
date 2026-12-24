@@ -612,12 +612,13 @@ export default function StudioClient() {
       const target = event.target as HTMLElement | null;
       if (
         target &&
-        (target.isContentEditable ||
-          ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(target.tagName))
+        (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
       ) {
         return;
       }
       if (event.code === 'Space') {
+        // Biarkan tombol/link yang sedang fokus memakai aktivasi Spasi native.
+        if (target && ['BUTTON', 'A'].includes(target.tagName)) return;
         event.preventDefault();
         if (playing) stopPlayback();
         else void startPlayback(liveSection);
@@ -717,7 +718,6 @@ export default function StudioClient() {
           <input
             ref={mcueInputRef}
             type="file"
-            accept=".mcue,application/zip"
             hidden
             onChange={(event) => {
               const file = event.target.files?.[0];

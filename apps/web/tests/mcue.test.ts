@@ -66,6 +66,40 @@ test('parseMcue menolak file rusak, tanpa project.json, atau versi asing', () =>
   assert.throws(() => parseMcue(future), /tidak didukung/);
 });
 
+test('parseMcue membersihkan field liar dan mengabaikan entri audio tidak aman', () => {
+  const files: Record<string, Uint8Array> = {
+    'project.json': strToU8(
+      JSON.stringify({
+        format: 1,
+        id: 'x',
+        song: {
+          title: 42,
+          sections: [{ id: 's1', bpm: 'cepat', bars: -5 }, { name: 'tanpa id' }],
+          cues: [
+            { id: 'c1', sectionId: 's1', text: 'ok', audioKey: 'aman', bar: 9999, languageCode: 'ID!!' },
+            { id: 'c2', sectionId: 'hantu', text: 'buang' },
+            { id: 'c3', sectionId: 's1', text: 'kunci jahat', audioKey: '../jahat' },
+          ],
+          reference: { name: 1 },
+        },
+        audio: { aman: { mimeType: 'audio/mpeg' }, '../jahat': { mimeType: 'audio/mpeg' } },
+      }),
+    ),
+    'audio/aman.mp3': strToU8('a'),
+    '../jahat.mp3': strToU8('b'),
+  };
+  const bundle = parseMcue(zipSync(files));
+  const song = bundle.project.song;
+  assert.equal(song.title, 'Lagu');
+  assert.deepEqual(song.sections.map((s) => [s.id, s.bpm, s.bars]), [['s1', 120, 1]]);
+  assert.deepEqual(song.cues.map((c) => [c.id, c.languageCode, c.bar, c.audioKey]), [
+    ['c1', 'id-ID', 999, 'aman'],
+    ['c3', 'id-ID', 1, undefined],
+  ]);
+  assert.equal(song.reference, null);
+  assert.deepEqual(Object.keys(bundle.audio), ['aman']);
+});
+
 test('sha256Hex konsisten dan berbeda untuk input berbeda', async () => {
   const a = await sha256Hex('halo');
   const b = await sha256Hex('halo');
