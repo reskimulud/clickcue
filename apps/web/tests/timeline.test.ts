@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildTimeline, formatTime, positionAt, beatDuration } from '../src/lib/timeline';
+import {
+  beatDuration,
+  buildTimeline,
+  cuePositionAt,
+  formatTime,
+  positionAt,
+  referenceSchedule,
+  snapToBeat,
+} from '../src/lib/timeline';
 import type { Song } from '../src/lib/types';
 
 function sampleSong(): Song {
@@ -8,6 +16,7 @@ function sampleSong(): Song {
     title: 'Tes',
     reference: null,
     referenceGain: 0.7,
+    referenceOffset: 0,
     sections: [
       { id: 'a', name: 'A', bpm: 120, beatsPerBar: 4, beatUnit: 4, bars: 2, subdivision: 2 },
       { id: 'b', name: 'B', bpm: 60, beatsPerBar: 3, beatUnit: 4, bars: 1, subdivision: 1 },
@@ -60,4 +69,59 @@ test('positionAt memetakan waktu ke bagian, bar, dan ketukan', () => {
     beat: 1,
   });
   assert.equal(formatTime(125.4), '2:05');
+});
+
+test('snapToBeat dan cuePositionAt menempel ke grid ketuk lintas bagian', () => {
+  const timeline = buildTimeline(sampleSong());
+  assert.equal(snapToBeat(timeline, 1.13), 1);
+  assert.equal(snapToBeat(timeline, 1.3), 1.5);
+  assert.equal(snapToBeat(timeline, -0.3), -0.5);
+  assert.equal(snapToBeat(timeline, 7.6), 8);
+  assert.equal(snapToBeat({ spans: [], clicks: [], cues: [], duration: 0 }, 2.3), 2.3);
+
+  assert.deepEqual(cuePositionAt(timeline, 0.01), {
+    sectionIndex: 0,
+    sectionId: 'a',
+    bar: 1,
+    beat: 1,
+  });
+  assert.deepEqual(cuePositionAt(timeline, 1.1), {
+    sectionIndex: 0,
+    sectionId: 'a',
+    bar: 1,
+    beat: 3,
+  });
+  // 3.9 detik di ujung bagian A membulat ke ketuk 4.0 yang menjadi milik bagian B.
+  assert.deepEqual(cuePositionAt(timeline, 3.9), {
+    sectionIndex: 1,
+    sectionId: 'b',
+    bar: 1,
+    beat: 1,
+  });
+  assert.deepEqual(cuePositionAt(timeline, 6.2), {
+    sectionIndex: 1,
+    sectionId: 'b',
+    bar: 1,
+    beat: 3,
+  });
+  assert.deepEqual(cuePositionAt(timeline, 999), {
+    sectionIndex: 1,
+    sectionId: 'b',
+    bar: 1,
+    beat: 3,
+  });
+  assert.equal(cuePositionAt({ spans: [], clicks: [], cues: [], duration: 0 }, 0), null);
+});
+
+test('referenceSchedule menghitung delay, offset buffer, dan melewati bagian kosong', () => {
+  assert.deepEqual(referenceSchedule(0, 10, 0), { delay: 0, bufferOffset: 0 });
+  assert.deepEqual(referenceSchedule(2, 10, 0), { delay: 2, bufferOffset: 0 });
+  assert.deepEqual(referenceSchedule(2, 10, 0.5), { delay: 1.5, bufferOffset: 0 });
+  assert.deepEqual(referenceSchedule(2, 10, 5), { delay: 0, bufferOffset: 3 });
+  assert.deepEqual(referenceSchedule(-2, 10, 0), { delay: 0, bufferOffset: 2 });
+  assert.deepEqual(referenceSchedule(12, 10, 0), { delay: 12, bufferOffset: 0 });
+  assert.equal(referenceSchedule(0, 10, 10), null);
+  assert.equal(referenceSchedule(0, 10, 12), null);
+  assert.equal(referenceSchedule(-5, 10, 20), null);
+  assert.equal(referenceSchedule(0, 0, 0), null);
 });

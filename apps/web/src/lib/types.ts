@@ -36,6 +36,8 @@ export interface Song {
   cues: Cue[];
   reference: ReferenceInfo | null;
   referenceGain: number;
+  /** Timeline second where the reference file's 0:00 starts (positive delays it). */
+  referenceOffset: number;
 }
 
 export interface CueAudio {
@@ -77,6 +79,7 @@ export function createDefaultProject(): Project {
       cues: [],
       reference: null,
       referenceGain: 0.7,
+      referenceOffset: 0,
     },
     audio: {},
   };

@@ -24,6 +24,7 @@ function projectWithAudio(): { project: Project; audio: Record<string, CueAudio>
       title: 'Lagu',
       reference: { name: 'backing.mp3', size: 10, sha256: 'abc' },
       referenceGain: 0.5,
+      referenceOffset: -1.25,
       sections: [
         { id: 's1', name: 'Verse', bpm: 100, beatsPerBar: 4, beatUnit: 4, bars: 4, subdivision: 1 },
       ],
@@ -48,6 +49,7 @@ test('buildMcue -> parseMcue mempertahankan project dan audio yang dipakai', () 
 
   assert.equal(bundle.project.song.title, 'Lagu');
   assert.deepEqual(bundle.project.song.reference, { name: 'backing.mp3', size: 10, sha256: 'abc' });
+  assert.equal(bundle.project.song.referenceOffset, -1.25);
   assert.deepEqual(Object.keys(bundle.audio), ['used']);
   assert.deepEqual(Array.from(base64ToBytes(bundle.audio.used!.base64)), Array.from(new TextEncoder().encode('audio-1')));
   assert.equal(bundle.project.song.cues[0]!.audioKey, 'used');
@@ -97,7 +99,27 @@ test('parseMcue membersihkan field liar dan mengabaikan entri audio tidak aman',
     ['c3', 'id-ID', 1, undefined],
   ]);
   assert.equal(song.reference, null);
+  assert.equal(song.referenceOffset, 0);
   assert.deepEqual(Object.keys(bundle.audio), ['aman']);
+});
+
+test('parseMcue membatasi referenceOffset ke ±3600 detik', () => {
+  const parseOffset = (referenceOffset: unknown) => {
+    const bytes = zipSync({
+      'project.json': strToU8(
+        JSON.stringify({
+          format: 1,
+          id: 'x',
+          song: { sections: [], referenceOffset },
+        }),
+      ),
+    });
+    return parseMcue(bytes).project.song.referenceOffset;
+  };
+  assert.equal(parseOffset(99999), 3600);
+  assert.equal(parseOffset(-99999), -3600);
+  assert.equal(parseOffset('bukan angka'), 0);
+  assert.equal(parseOffset(2.5), 2.5);
 });
 
 test('sha256Hex konsisten dan berbeda untuk input berbeda', async () => {

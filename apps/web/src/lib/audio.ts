@@ -1,5 +1,11 @@
 import { base64ToBytes } from './mcue';
-import { buildTimeline, positionAt, type Timeline, type TimelinePosition } from './timeline';
+import {
+  buildTimeline,
+  positionAt,
+  referenceSchedule,
+  type Timeline,
+  type TimelinePosition,
+} from './timeline';
 import type { Cue, CueAudio, Song } from './types';
 
 const LOOKAHEAD_SECONDS = 0.15;
@@ -16,6 +22,8 @@ export interface PlaybackOptions {
   cueAudio: Record<string, CueAudio>;
   referenceFile: Blob | null;
   startSectionIndex: number;
+  /** Optional timeline start (editor playhead). When set, count-in still uses that section. */
+  startTime?: number;
   countIn: boolean;
   onPosition: (position: PlaybackPosition) => void;
   onEnded: () => void;
@@ -47,11 +55,16 @@ export class PlaybackEngine {
     const runId = ++this.runId;
     const timeline = buildTimeline(options.song);
     if (timeline.spans.length === 0) throw new Error('Tambahkan minimal satu bagian lagu.');
-    const startIndex = Math.min(
-      Math.max(options.startSectionIndex, 0),
-      timeline.spans.length - 1,
-    );
+    const targetTime =
+      options.startTime !== undefined
+        ? Math.min(Math.max(options.startTime, 0), Math.max(0, timeline.duration - 1e-6))
+        : undefined;
+    const startIndex =
+      targetTime !== undefined
+        ? Math.max(0, positionAt(timeline, targetTime).sectionIndex)
+        : Math.min(Math.max(options.startSectionIndex, 0), timeline.spans.length - 1);
     const target = timeline.spans[startIndex]!;
+    const startAt = targetTime ?? target.start;
 
     // Create/resume inside the user gesture before awaiting decodes (required on iPadOS Safari).
     const ctx = new AudioContext({ latencyHint: 'interactive' });
@@ -75,7 +88,7 @@ export class PlaybackEngine {
       const countInDuration = countInBeats * target.beatDuration;
       const countInStart = ctx.currentTime + 0.12;
       const targetCtxTime = countInStart + countInDuration;
-      const origin = targetCtxTime - target.start;
+      const origin = targetCtxTime - startAt;
 
       for (let i = 0; i < countInBeats; i++) {
         this.scheduleClick(ctx, master, countInStart + i * target.beatDuration, i === 0 ? 'accent' : 'beat');
@@ -83,22 +96,30 @@ export class PlaybackEngine {
 
       const events: EngineEvent[] = [
         ...timeline.clicks
-          .filter((click) => click.time >= target.start - 1e-6)
+          .filter((click) => click.time >= startAt - 1e-6)
           .map((click) => ({ time: click.time, kind: click.kind })),
         ...timeline.cues
-          .filter((entry) => entry.time >= target.start - 1e-6)
+          .filter((entry) => entry.time >= startAt - 1e-6)
           .map((entry) => ({ time: entry.time, kind: 'cue' as const, cue: entry.cue })),
       ].sort((a, b) => a.time - b.time);
 
       if (this.referenceBuffer && options.referenceFile) {
         const buffer = this.referenceBuffer;
-        if (target.start < buffer.duration) {
+        const plan = referenceSchedule(
+          options.song.referenceOffset ?? 0,
+          buffer.duration,
+          startAt,
+        );
+        if (plan) {
           const source = ctx.createBufferSource();
           source.buffer = buffer;
           const gain = ctx.createGain();
           gain.gain.value = Math.min(1.5, Math.max(0, options.song.referenceGain));
           source.connect(gain).connect(master);
-          source.start(Math.max(targetCtxTime, ctx.currentTime + 0.01), target.start);
+          source.start(
+            Math.max(targetCtxTime + plan.delay, ctx.currentTime + 0.01),
+            Math.min(plan.bufferOffset, buffer.duration),
+          );
           this.sources.push(source);
         }
       }
@@ -122,13 +143,13 @@ export class PlaybackEngine {
       const report = () => {
         if (this.finished || this.ctx !== ctx) return;
         const elapsed = ctx.currentTime - origin;
-        const position = Math.max(target.start, elapsed);
+        const position = Math.max(startAt, elapsed);
         const clamped = Math.min(position, timeline.duration);
         const pos = positionAt(timeline, clamped);
         const countInLeft = Math.max(0, targetCtxTime - ctx.currentTime);
         let effectivePos = pos;
-        if (clamped <= target.start + 1e-6) {
-          effectivePos = positionAt(timeline, target.start);
+        if (clamped <= startAt + 1e-6) {
+          effectivePos = positionAt(timeline, startAt);
         }
         const now = performance.now();
         if (now - lastReport >= 60) {

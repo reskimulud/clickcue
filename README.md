@@ -51,18 +51,18 @@ UPSTASH_REDIS_REST_TOKEN=...
 
 ## Alur pakai
 
-1. `/studio` → isi bagian lagu (BPM, birama, jumlah bar, subdivisi click).
-2. Tambah cue di posisi bar/ketuk, isi teks, tekan **Generate** atau **Render semua cue**.
-3. Pilih audio referensi lokal (tidak di-upload; file project hanya menyimpan sidik SHA-256).
-4. **Simpan .mcue** → ZIP berisi `project.json` + `audio/*.mp3`; bisa dikirim ke perangkat lain.
-5. **Mode Live**: Spasi mulai/stop, panah kiri/kanan pindah bagian (mulai ulang dari bagian itu dengan hitung masuk), Esc stop.
+1. `/studio` → atur bagian lagu dan cue langsung di timeline arrangement (ruler untuk memindahkan playhead, blok cue dan waveform referensi bisa digeser). Detail bagian/cue ada di inspector bawah.
+2. Klik **+ Cue di playhead**, isi teks, tekan **Generate** atau **Render semua cue**.
+3. Pilih audio referensi lokal (tidak di-upload; file project hanya menyimpan sidik SHA-256). Offset referensi (detik, positif = mulai lebih lambat) disimpan di project; waveform hanya dihitung di memori.
+4. **Putar** di editor memutar click + cue + referensi mulai dari playhead tanpa hitung masuk. **Simpan .mcue** → ZIP berisi `project.json` + `audio/*.mp3`.
+5. **Mode Live**: Spasi mulai/stop, panah kiri/kanan pindah bagian (mulai ulang dari bagian itu dengan hitung masuk), Esc stop; offset referensi tetap dipakai.
 
 Output stereo ke audio interface → mixer/IEM. Bukan untuk Bluetooth atau speaker HP.
 
 ## Format `.mcue`
 
 - ZIP tanpa kompresi tambahan (MP3 sudah terkompresi).
-- `project.json`: `format`, `id`, `updatedAt`, `song` (title, sections, cues, reference fingerprint, referenceGain), `audio` (cache key → mimeType).
+- `project.json`: `format`, `id`, `updatedAt`, `song` (title, sections, cues, reference fingerprint, referenceGain, referenceOffset), `audio` (cache key → mimeType). Project lama tanpa `referenceOffset` dimigrasikan ke 0.
 - `audio/<cacheKey>.mp3`: hasil TTS yang direferensikan cue.
 - Audio referensi hanya disimpan sebagai `{ name, size, sha256 }`. Saat project dibuka di perangkat lain, app meminta file yang cocok (pencocokan hash); Chrome/Edge bisa mengingat `FileSystemFileHandle`, Safari/iPad memilih ulang file.
 - Cache TTS perangkat ada di IndexedDB (`tts`), autosave project di `kv`, handle referensi di `handles`.

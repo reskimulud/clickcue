@@ -1,7 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+import Waveform from '@/components/Waveform';
 import { PlaybackEngine, type PlaybackPosition } from '@/lib/audio';
 import {
   buildMcue,
@@ -10,8 +18,15 @@ import {
   parseMcue,
   sha256Hex,
 } from '@/lib/mcue';
+import { decodeReferencePeaks } from '@/lib/reference';
 import { idbGet, idbSet } from '@/lib/storage';
-import { buildTimeline, formatTime } from '@/lib/timeline';
+import {
+  buildTimeline,
+  cuePositionAt,
+  formatTime,
+  positionAt,
+  snapToBeat,
+} from '@/lib/timeline';
 import { cueCacheKey, synthesizeCue } from '@/lib/tts';
 import {
   createDefaultProject,
@@ -27,6 +42,12 @@ import {
 
 const SAVE_KEY = 'current';
 const BAR_OPTIONS = [2, 3, 4, 5, 6, 7, 9, 12];
+const MIN_PX_PER_SECOND = 16;
+const MAX_PX_PER_SECOND = 160;
+const MAX_REFERENCE_OFFSET = 3600;
+const RULER_HEIGHT = 48;
+const CLICK_LANE_HEIGHT = 46;
+const REF_LANE_HEIGHT = 72;
 const LANGUAGE_OPTIONS = [
   { value: 'id-ID', label: 'Indonesia (id-ID)' },
   { value: 'en-US', label: 'English US (en-US)' },
@@ -164,10 +185,31 @@ export default function StudioClient() {
   const [liveSection, setLiveSection] = useState(0);
   const [livePos, setLivePos] = useState<PlaybackPosition | null>(null);
   const [countIn, setCountIn] = useState(true);
+  const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
+  const [selectedCueId, setSelectedCueId] = useState<string | null>(null);
+  const [playhead, setPlayhead] = useState(0);
+  const [pxPerSecond, setPxPerSecond] = useState(40);
+  const [snapReference, setSnapReference] = useState(true);
+  const [waveform, setWaveform] = useState<{
+    key: string;
+    duration: number;
+    peaks: number[];
+  } | null>(null);
+  const [waveformBusy, setWaveformBusy] = useState(false);
 
   const engineRef = useRef<PlaybackEngine | null>(null);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const mcueInputRef = useRef<HTMLInputElement | null>(null);
+  const arrangeScrollRef = useRef<HTMLDivElement | null>(null);
+  const cueDragRef = useRef<{
+    id: string;
+    pointerId: number;
+    startX: number;
+    startTime: number;
+  } | null>(null);
+  const refDragRef = useRef<{ pointerId: number; startX: number; startOffset: number } | null>(
+    null,
+  );
 
   function notify(text: string, kind: 'ok' | 'err' = 'ok') {
     setNotice({ kind, text });
@@ -191,7 +233,19 @@ export default function StudioClient() {
       let next: Project | null = null;
       try {
         const saved = await idbGet<Project>('kv', SAVE_KEY);
-        if (saved && saved.format === 1 && saved.song) next = saved;
+        if (saved && saved.format === 1 && saved.song) {
+          const offset = saved.song.referenceOffset;
+          next = {
+            ...saved,
+            song: {
+              ...saved.song,
+              referenceOffset:
+                typeof offset === 'number' && Number.isFinite(offset)
+                  ? Math.min(MAX_REFERENCE_OFFSET, Math.max(-MAX_REFERENCE_OFFSET, offset))
+                  : 0,
+            },
+          };
+        }
       } catch {
         // IndexedDB unavailable: start fresh
       }
@@ -232,17 +286,44 @@ export default function StudioClient() {
     return () => window.clearTimeout(timer);
   }, [ready, project, audioMap]);
 
+  const referenceSha = project?.song.reference?.sha256 ?? null;
+
+  // Waveform peaks live in memory only; the audio file stays local.
+  useEffect(() => {
+    let cancelled = false;
+    if (!refFile || !referenceSha) {
+      setWaveform(null);
+      setWaveformBusy(false);
+      return;
+    }
+    setWaveformBusy(true);
+    decodeReferencePeaks(refFile)
+      .then((result) => {
+        if (!cancelled) setWaveform({ key: referenceSha, ...result });
+      })
+      .catch(() => {
+        if (!cancelled) setWaveform(null);
+      })
+      .finally(() => {
+        if (!cancelled) setWaveformBusy(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [refFile, referenceSha]);
+
   function updateSong(update: (song: Project['song']) => Project['song']) {
     setProject((prev) => (prev ? { ...prev, song: update(prev.song) } : prev));
   }
 
   function addSection() {
+    const id = newId();
     updateSong((song) => ({
       ...song,
       sections: [
         ...song.sections,
         {
-          id: newId(),
+          id,
           name: `Bagian ${song.sections.length + 1}`,
           bpm: 120,
           beatsPerBar: 4,
@@ -252,6 +333,8 @@ export default function StudioClient() {
         },
       ],
     }));
+    setSelectedSectionId(id);
+    setSelectedCueId(null);
   }
 
   function updateSection(id: string, patch: Partial<Section>) {
@@ -278,14 +361,24 @@ export default function StudioClient() {
       sections: song.sections.filter((item) => item.id !== id),
       cues: song.cues.filter((cue) => cue.sectionId !== id),
     }));
+    if (selectedSectionId === id) setSelectedSectionId(null);
+    if (selectedCueId && project?.song.cues.some((cue) => cue.id === selectedCueId && cue.sectionId === id)) {
+      setSelectedCueId(null);
+    }
     setLiveSection((index) => Math.max(0, Math.min(index, (project?.song.sections.length ?? 2) - 2)));
   }
 
-  function addCue(sectionId: string) {
-    updateSong((song) => ({
-      ...song,
-      cues: [...song.cues, defaultCue(sectionId)],
-    }));
+  function addCueAtPlayhead() {
+    if (!project || !timeline) return;
+    const pos = cuePositionAt(timeline, playhead);
+    if (!pos) {
+      notify('Tambahkan minimal satu bagian lagu dulu.', 'err');
+      return;
+    }
+    const cue: Cue = { ...defaultCue(pos.sectionId), bar: pos.bar, beat: pos.beat };
+    updateSong((song) => ({ ...song, cues: [...song.cues, cue] }));
+    setSelectedCueId(cue.id);
+    setSelectedSectionId(null);
   }
 
   function updateCue(id: string, patch: Partial<Cue>) {
@@ -305,6 +398,7 @@ export default function StudioClient() {
 
   function removeCue(id: string) {
     updateSong((song) => ({ ...song, cues: song.cues.filter((cue) => cue.id !== id) }));
+    if (selectedCueId === id) setSelectedCueId(null);
     if (previewingId === id) stopPreview();
   }
 
@@ -441,8 +535,9 @@ export default function StudioClient() {
         size: picked.file.size,
         sha256,
       };
+      if (playing) stopPlayback();
       setRefFile(picked.file);
-      updateSong((song) => ({ ...song, reference }));
+      updateSong((song) => ({ ...song, reference, referenceOffset: 0 }));
       if (picked.handle) await idbSet('handles', sha256, picked.handle).catch(() => undefined);
       notify('Audio referensi terhubung.');
     } catch (err) {
@@ -486,14 +581,65 @@ export default function StudioClient() {
 
   function removeReference() {
     if (!window.confirm('Hapus audio referensi dari project ini?')) return;
+    if (playing) stopPlayback();
     setRefFile(null);
-    updateSong((song) => ({ ...song, reference: null }));
+    updateSong((song) => ({ ...song, reference: null, referenceOffset: 0 }));
+  }
+
+  function setReferenceOffset(value: number) {
+    if (!project || !Number.isFinite(value)) return;
+    const clamped =
+      Math.round(
+        Math.min(MAX_REFERENCE_OFFSET, Math.max(-MAX_REFERENCE_OFFSET, value)) * 1000,
+      ) / 1000;
+    if (playing) stopPlayback();
+    updateSong((song) => ({ ...song, referenceOffset: clamped || 0 }));
   }
 
   function stopPlayback() {
     engineRef.current?.stop();
     setPlaying(false);
     setLivePos(null);
+  }
+
+  async function startEditorPlayback() {
+    if (!project || !timeline) return;
+    if (project.song.sections.length === 0) {
+      notify('Tambahkan minimal satu bagian lagu.', 'err');
+      return;
+    }
+    if (playing) {
+      stopPlayback();
+      return;
+    }
+    const total = timeline.duration;
+    let from = playhead >= total - 0.01 ? 0 : playhead;
+    from = Math.min(Math.max(0, from), Math.max(0, total - 1e-6));
+    stopPreview();
+    engineRef.current ??= new PlaybackEngine();
+    setPlaying(true);
+    setLivePos(null);
+    setPlayhead(from);
+    try {
+      await engineRef.current.start({
+        song: project.song,
+        cueAudio: audioMap,
+        referenceFile: refFile,
+        startSectionIndex: Math.max(0, positionAt(timeline, from).sectionIndex),
+        startTime: from,
+        countIn: false,
+        onPosition: (position) => setPlayhead(position.time),
+        onEnded: () => {
+          setPlaying(false);
+          setLivePos(null);
+          setPlayhead(total);
+        },
+      });
+    } catch (err) {
+      setPlaying(false);
+      setLivePos(null);
+      notify((err as Error).message || 'Gagal memulai pemutaran.', 'err');
+    }
   }
 
   function newProject() {
@@ -510,6 +656,9 @@ export default function StudioClient() {
     setAudioMap({});
     setRefFile(null);
     setLiveSection(0);
+    setSelectedSectionId(null);
+    setSelectedCueId(null);
+    setPlayhead(0);
     setMode('editor');
     notify('Project baru dibuat.');
   }
@@ -530,6 +679,9 @@ export default function StudioClient() {
       setAudioMap(bundle.audio);
       setRefFile(null);
       setLiveSection(0);
+      setSelectedSectionId(null);
+      setSelectedCueId(null);
+      setPlayhead(0);
       setMode('editor');
       await Promise.all(
         Object.entries(bundle.audio).map(([key, item]) =>
@@ -590,12 +742,10 @@ export default function StudioClient() {
   }
 
   useEffect(() => {
-    if (mode === 'editor') {
-      if (previewAudioRef.current) stopPreview();
-      engineRef.current?.stop();
-      setPlaying(false);
-      setLivePos(null);
-    }
+    if (previewAudioRef.current) stopPreview();
+    engineRef.current?.stop();
+    setPlaying(false);
+    setLivePos(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
@@ -638,7 +788,94 @@ export default function StudioClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, playing, liveSection, project, audioMap, refFile, countIn]);
 
+  function handleRulerClick(event: ReactMouseEvent<HTMLDivElement>) {
+    if (!project || !timeline || timeline.spans.length === 0) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const raw = (event.clientX - rect.left) / pxPerSecond;
+    const snapped = Math.min(
+      Math.max(0, snapToBeat(timeline, raw)),
+      Math.max(0, timeline.duration - 1e-6),
+    );
+    if (playing) stopPlayback();
+    setPlayhead(snapped);
+    const pos = positionAt(timeline, snapped);
+    const section = project.song.sections[pos.sectionIndex];
+    if (section) setSelectedSectionId(section.id);
+    setSelectedCueId(null);
+  }
+
+  function handleCuePointerDown(
+    event: ReactPointerEvent<HTMLButtonElement>,
+    cue: Cue,
+    time: number,
+  ) {
+    event.stopPropagation();
+    if (playing) stopPlayback();
+    setSelectedCueId(cue.id);
+    setSelectedSectionId(null);
+    event.currentTarget.setPointerCapture(event.pointerId);
+    cueDragRef.current = {
+      id: cue.id,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startTime: time,
+    };
+  }
+
+  function handleCuePointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
+    const drag = cueDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId || !timeline) return;
+    const time = drag.startTime + (event.clientX - drag.startX) / pxPerSecond;
+    const pos = cuePositionAt(timeline, time);
+    if (!pos) return;
+    updateCue(drag.id, { sectionId: pos.sectionId, bar: pos.bar, beat: pos.beat });
+  }
+
+  function handleCuePointerEnd(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (cueDragRef.current?.pointerId === event.pointerId) cueDragRef.current = null;
+  }
+
+  function handleRefPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!project?.song.reference) return;
+    if (playing) stopPlayback();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    refDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startOffset: project.song.referenceOffset ?? 0,
+    };
+  }
+
+  function handleRefPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const drag = refDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    let next = drag.startOffset + (event.clientX - drag.startX) / pxPerSecond;
+    if (snapReference && timeline) next = snapToBeat(timeline, next);
+    setReferenceOffset(next);
+  }
+
+  function handleRefPointerEnd(event: ReactPointerEvent<HTMLDivElement>) {
+    if (refDragRef.current?.pointerId === event.pointerId) refDragRef.current = null;
+  }
+
   const timeline = useMemo(() => (project ? buildTimeline(project.song) : null), [project]);
+
+  useEffect(() => {
+    if (!timeline) return;
+    const max = Math.max(0, timeline.duration - 1e-6);
+    setPlayhead((current) => Math.min(Math.max(0, current), max));
+  }, [timeline]);
+
+  useEffect(() => {
+    if (mode !== 'editor' || !playing) return;
+    const el = arrangeScrollRef.current;
+    if (!el) return;
+    const x = playhead * pxPerSecond;
+    if (x < el.scrollLeft + 32 || x > el.scrollLeft + el.clientWidth - 48) {
+      el.scrollLeft = Math.max(0, x - el.clientWidth * 0.25);
+    }
+  }, [mode, playing, playhead, pxPerSecond]);
+
   const sections = project?.song.sections ?? [];
   const totalDuration = timeline?.duration ?? 0;
   const selectedSectionIndex = Math.min(liveSection, Math.max(0, sections.length - 1));
@@ -665,6 +902,45 @@ export default function StudioClient() {
 
   const ref = project.song.reference;
   const refConnected = Boolean(ref && refFile);
+  const referenceOffset = project.song.referenceOffset ?? 0;
+  const waveformForRef = waveform && waveform.key === ref?.sha256 ? waveform : null;
+  const referenceEnd = Math.max(0, referenceOffset + (waveformForRef?.duration ?? 0));
+  const contentWidth = Math.max(320, Math.max(totalDuration, referenceEnd) * pxPerSecond + 80);
+  const playheadLeft = Math.min(playhead, totalDuration) * pxPerSecond;
+
+  const cueItems: Array<{
+    time: number;
+    cue: Cue;
+    left: number;
+    width: number;
+    row: number;
+  }> = [];
+  const cueRowEnds: number[] = [];
+  for (const entry of timeline?.cues ?? []) {
+    const text = entry.cue.text.trim() || '(cue kosong)';
+    const width = Math.min(220, Math.max(84, text.length * 6.5 + 38));
+    const left = entry.time * pxPerSecond;
+    let row = cueRowEnds.findIndex((end) => left >= end + 6);
+    if (row === -1) {
+      row = cueRowEnds.length;
+      cueRowEnds.push(0);
+    }
+    cueRowEnds[row] = left + width;
+    cueItems.push({ time: entry.time, cue: entry.cue, left, width, row });
+  }
+  const cueLaneHeight = 16 + Math.max(1, cueRowEnds.length) * 46;
+
+  const selectedSection = sections.find((section) => section.id === selectedSectionId) ?? null;
+  const selectedSectionIndexInSong = selectedSection
+    ? sections.findIndex((section) => section.id === selectedSection.id)
+    : -1;
+  const selectedSectionDuration = selectedSection
+    ? (timeline?.spans[selectedSectionIndexInSong]?.duration ?? 0)
+    : 0;
+  const selectedCue = project.song.cues.find((cue) => cue.id === selectedCueId) ?? null;
+  const selectedCueSection = selectedCue
+    ? (sections.find((section) => section.id === selectedCue.sectionId) ?? null)
+    : null;
 
   return (
     <main className="studio">
@@ -739,20 +1015,280 @@ export default function StudioClient() {
 
       {mode === 'editor' ? (
         <div className="editor">
-          <section className="panel song-panel" aria-label="Identitas lagu dan audio referensi">
-            <div className="song-row">
+          <section className="panel arrange-panel" aria-label="Arrangement lagu">
+            <div className="transport">
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => void startEditorPlayback()}
+                disabled={sections.length === 0 || rendering !== null}
+              >
+                {playing ? (
+                  <>
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor">
+                      <rect x="7" y="7" width="10" height="10" rx="2" />
+                    </svg>
+                    Stop
+                  </>
+                ) : (
+                  <>
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor">
+                      <path d="M8 5.5v13l11-6.5z" />
+                    </svg>
+                    Putar
+                  </>
+                )}
+              </button>
+              <span className="transport-time" aria-live="off">
+                {formatTime(playhead)} / {formatTime(totalDuration)}
+              </span>
+              <span className="pill">{project.song.cues.length} cue</span>
+              <div className="transport-tools">
+                <button type="button" className="btn subtle small" onClick={addSection}>
+                  + Bagian
+                </button>
+                <button type="button" className="btn subtle small" onClick={addCueAtPlayhead}>
+                  + Cue di playhead
+                </button>
+                <button
+                  type="button"
+                  className="btn subtle small"
+                  onClick={() => void renderAllCues()}
+                  disabled={rendering !== null || project.song.cues.length === 0}
+                >
+                  {rendering ? `Merender ${rendering.done}/${rendering.total}…` : 'Render semua cue'}
+                </button>
+                <label className="zoom-control">
+                  <span>Zoom</span>
+                  <input
+                    type="range"
+                    min={MIN_PX_PER_SECOND}
+                    max={MAX_PX_PER_SECOND}
+                    step={4}
+                    value={pxPerSecond}
+                    onChange={(event) => setPxPerSecond(Number(event.target.value))}
+                    aria-label="Zoom timeline"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="arrange-grid">
+              <div className="track-heads" aria-hidden="true">
+                <div className="track-head ruler-head" style={{ height: RULER_HEIGHT }}>
+                  Bar
+                </div>
+                <div className="track-head" style={{ height: CLICK_LANE_HEIGHT }}>
+                  Click
+                </div>
+                <div className="track-head" style={{ height: cueLaneHeight }}>
+                  Cue
+                </div>
+                <div className="track-head" style={{ height: REF_LANE_HEIGHT }}>
+                  Referensi
+                </div>
+              </div>
+
+              <div className="arrange-scroll" ref={arrangeScrollRef}>
+                <div className="arrange-content" style={{ width: contentWidth }}>
+                  <div
+                    className="arrange-ruler"
+                    style={{ height: RULER_HEIGHT }}
+                    onClick={handleRulerClick}
+                    title="Klik untuk memindahkan playhead dan memilih bagian"
+                  >
+                    {timeline?.spans.map((span, index) => {
+                      const left = span.start * pxPerSecond;
+                      const width = Math.max(1, span.duration * pxPerSecond);
+                      const barWidth = span.section.beatsPerBar * span.beatDuration * pxPerSecond;
+                      const step = barWidth >= 24 ? 1 : Math.max(1, Math.ceil(24 / Math.max(barWidth, 1)));
+                      const bars: number[] = [];
+                      for (let bar = 1; bar <= span.section.bars; bar += step) bars.push(bar);
+                      return (
+                        <div
+                          key={span.section.id}
+                          className={`ruler-section ${
+                            selectedSectionId === span.section.id ? 'active' : ''
+                          }`}
+                          style={{ left, width }}
+                        >
+                          <span className="ruler-section-name">
+                            {index + 1}. {span.section.name || 'Bagian'}
+                          </span>
+                          {bars.map((bar) => (
+                            <span
+                              key={bar}
+                              className="ruler-bar-label"
+                              style={{ left: (bar - 1) * barWidth }}
+                            >
+                              {bar}
+                            </span>
+                          ))}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div
+                    className="arrange-lane click-lane"
+                    style={{ height: CLICK_LANE_HEIGHT }}
+                    aria-label="Pola click"
+                  >
+                    {timeline?.spans.map((span) => {
+                      const beatWidth = span.beatDuration * pxPerSecond;
+                      const barWidth = span.section.beatsPerBar * beatWidth;
+                      const layers = [
+                        'linear-gradient(to right, rgba(236,72,153,.95) 0 2px, transparent 2px)',
+                      ];
+                      const sizes = [`${Math.max(1, barWidth)}px 82%`];
+                      if (beatWidth >= 3) {
+                        layers.push(
+                          'linear-gradient(to right, rgba(147,197,253,.6) 0 1.5px, transparent 1.5px)',
+                        );
+                        sizes.push(`${beatWidth}px 50%`);
+                      }
+                      if (span.section.subdivision === 2 && beatWidth / 2 >= 3) {
+                        layers.push(
+                          'linear-gradient(to right, rgba(148,163,184,.45) 0 1px, transparent 1px)',
+                        );
+                        sizes.push(`${beatWidth / 2}px 28%`);
+                      }
+                      return (
+                        <div
+                          key={span.section.id}
+                          className="click-section"
+                          style={{
+                            left: span.start * pxPerSecond,
+                            width: Math.max(1, span.duration * pxPerSecond),
+                            backgroundImage: layers.join(','),
+                            backgroundSize: sizes.join(','),
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  <div
+                    className="arrange-lane cue-lane"
+                    style={{ height: cueLaneHeight }}
+                    aria-label="Cue"
+                    onClick={(event) => {
+                      if (event.target === event.currentTarget) setSelectedCueId(null);
+                    }}
+                  >
+                    {cueItems.length === 0 ? (
+                      <span className="lane-empty">
+                        Belum ada cue. Klik &ldquo;+ Cue di playhead&rdquo; lalu isi teksnya di inspector.
+                      </span>
+                    ) : null}
+                    {cueItems.map((item) => {
+                      const cue = item.cue;
+                      const section = sections.find((entry) => entry.id === cue.sectionId);
+                      const ready = hasAudio(cue);
+                      const positionLabel = `${section?.name || 'Bagian'} · bar ${cue.bar} ketuk ${cue.beat}`;
+                      return (
+                        <button
+                          key={cue.id}
+                          type="button"
+                          className={`cue-block ${selectedCueId === cue.id ? 'active' : ''} ${
+                            ready ? '' : 'pending'
+                          }`}
+                          style={{
+                            left: item.left,
+                            top: 8 + item.row * 46,
+                            width: item.width,
+                          }}
+                          title={`${cue.text.trim() || '(cue kosong)'} — ${positionLabel}`}
+                          aria-label={`Cue ${cue.text.trim() || 'kosong'} di ${positionLabel}`}
+                          onFocus={() => {
+                            setSelectedCueId(cue.id);
+                            setSelectedSectionId(null);
+                          }}
+                          onPointerDown={(event) => handleCuePointerDown(event, cue, item.time)}
+                          onPointerMove={handleCuePointerMove}
+                          onPointerUp={handleCuePointerEnd}
+                          onPointerCancel={handleCuePointerEnd}
+                        >
+                          <span className="cue-block-text">{cue.text.trim() || '(cue kosong)'}</span>
+                          <span className="cue-block-meta">
+                            {cue.bar}.{cue.beat}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div
+                    className="arrange-lane ref-lane"
+                    style={{ height: REF_LANE_HEIGHT }}
+                    aria-label="Audio referensi"
+                  >
+                    {ref && refConnected ? (
+                      <div
+                        className="ref-block"
+                        style={{
+                          left: referenceOffset * pxPerSecond,
+                          width: waveformForRef
+                            ? Math.max(24, waveformForRef.duration * pxPerSecond)
+                            : 220,
+                        }}
+                        title="Geser waveform untuk mengubah offset referensi"
+                        onPointerDown={handleRefPointerDown}
+                        onPointerMove={handleRefPointerMove}
+                        onPointerUp={handleRefPointerEnd}
+                        onPointerCancel={handleRefPointerEnd}
+                      >
+                        {waveformForRef ? (
+                          <Waveform peaks={waveformForRef.peaks} />
+                        ) : (
+                          <span className="ref-placeholder">
+                            {waveformBusy ? 'Membaca waveform…' : 'Waveform tidak tersedia'}
+                          </span>
+                        )}
+                        <span className="ref-block-label">{ref.name}</span>
+                      </div>
+                    ) : (
+                      <span className="lane-empty">
+                        {ref
+                          ? 'Audio referensi belum terhubung di sesi ini — hubungkan lewat inspector.'
+                          : 'Belum ada audio referensi. Pilih file lokal lewat inspector.'}
+                      </span>
+                    )}
+                  </div>
+
+                  <div
+                    className="playhead"
+                    style={{ left: playheadLeft }}
+                    aria-hidden="true"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <p className="hint arrange-help">
+              Klik ruler untuk memindahkan playhead dan memilih bagian. Tombol Putar mulai dari
+              playhead. Geser blok cue atau waveform referensi langsung di timeline; detailnya ada di
+              inspector.
+            </p>
+          </section>
+
+          <section className="panel inspector" aria-label="Inspector project">
+            <div className="inspector-head">
               <label className="field grow">
                 <span>Judul lagu</span>
                 <input
                   value={project.song.title}
-                  onChange={(event) => updateSong((song) => ({ ...song, title: event.target.value }))}
+                  onChange={(event) =>
+                    updateSong((song) => ({ ...song, title: event.target.value }))
+                  }
                   placeholder="Nama lagu"
                   maxLength={120}
                 />
               </label>
               <div className="song-meta">
                 <span>
-                  {sections.length} bagian · {formatTime(totalDuration)} · {project.song.cues.length} cue
+                  {sections.length} bagian · {formatTime(totalDuration)} · {project.song.cues.length}{' '}
+                  cue
                 </span>
                 <span>
                   Output: click + cue stereo ke audio interface. Rekomendasi: Chrome/Edge desktop atau
@@ -761,390 +1297,483 @@ export default function StudioClient() {
               </div>
             </div>
 
-            <div className="reference-row">
-              <div className="reference-info">
-                <strong>Audio referensi (lokal)</strong>
-                {ref ? (
+            <div className="inspector-grid">
+              <div className="inspector-card">
+                {selectedCue ? (
                   <>
-                    <span className="ref-name">{ref.name}</span>
-                    <span className={`pill ${refConnected ? 'ok' : 'warn'}`}>
-                      {refConnected ? 'Terhubung' : 'Belum terhubung di sesi ini'}
-                    </span>
-                    <span className="hint">
-                      Sidik: {ref.sha256.slice(0, 12)}… · tidak ikut tersimpan di file .mcue
-                    </span>
-                  </>
-                ) : (
-                  <span className="hint">Belum ada backing track. File tetap di perangkat ini.</span>
-                )}
-              </div>
-              <div className="reference-actions">
-                {ref ? (
-                  <>
-                    {!refConnected ? (
-                      <button type="button" className="btn primary" onClick={linkReference} disabled={refBusy}>
-                        {refBusy ? 'Memeriksa…' : 'Hubungkan file'}
-                      </button>
-                    ) : null}
-                    <button type="button" className="btn subtle" onClick={chooseNewReference} disabled={refBusy}>
-                      Ganti file
-                    </button>
-                    <button type="button" className="btn subtle danger" onClick={removeReference}>
-                      Hapus
-                    </button>
-                  </>
-                ) : (
-                  <button type="button" className="btn primary" onClick={chooseNewReference} disabled={refBusy}>
-                    {refBusy ? 'Membaca file…' : 'Pilih audio referensi'}
-                  </button>
-                )}
-              </div>
-              <label className="field compact">
-                <span>Volume referensi ({Math.round(project.song.referenceGain * 100)}%)</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={project.song.referenceGain}
-                  onChange={(event) =>
-                    updateSong((song) => ({ ...song, referenceGain: numberOr(event.target.value, 0.7) }))
-                  }
-                />
-              </label>
-            </div>
-          </section>
-
-          <section className="panel" aria-label="Bagian lagu">
-            <div className="panel-head">
-              <div>
-                <h2>Bagian lagu</h2>
-                <p className="hint">Setiap bagian punya tempo dan birama sendiri. Click berbunyi aksen di ketuk pertama.</p>
-              </div>
-              <button type="button" className="btn subtle" onClick={addSection}>
-                + Tambah bagian
-              </button>
-            </div>
-
-            {sections.length === 0 ? (
-              <p className="empty">Belum ada bagian. Tambahkan minimal satu bagian untuk memasang click dan cue.</p>
-            ) : (
-              <div className="section-list">
-                {sections.map((section, index) => {
-                  const span = timeline?.spans[index];
-                  return (
-                    <article className="section-card" key={section.id}>
-                      <div className="section-card-head">
-                        <div className="section-title">
-                          <span className="index-badge">{index + 1}</span>
-                          <input
-                            aria-label={`Nama bagian ${index + 1}`}
-                            value={section.name}
-                            maxLength={40}
-                            onChange={(event) => updateSection(section.id, { name: event.target.value })}
-                          />
-                          <span className="section-time">{formatTime(span?.duration ?? 0)}</span>
-                        </div>
-                        <button
-                          type="button"
-                          className="btn subtle danger small"
-                          onClick={() => removeSection(section.id)}
-                          aria-label={`Hapus bagian ${section.name}`}
-                        >
-                          Hapus bagian
-                        </button>
+                    <div className="inspector-title">
+                      <div>
+                        <span className="eyebrow">Cue</span>
+                        <h2>
+                          {selectedCueSection?.name || 'Bagian'} · bar {selectedCue.bar} ketuk{' '}
+                          {selectedCue.beat}
+                        </h2>
                       </div>
+                      <span className={`pill ${hasAudio(selectedCue) ? 'ok' : 'warn'}`}>
+                        {hasAudio(selectedCue) ? 'Audio siap' : 'Belum di-render'}
+                      </span>
+                    </div>
 
-                      <div className="section-grid">
+                    <div className="inspector-fields">
+                      <label className="field">
+                        <span>Bagian</span>
+                        <select
+                          value={selectedCue.sectionId}
+                          onChange={(event) =>
+                            updateCue(selectedCue.id, {
+                              sectionId: event.target.value,
+                              bar: 1,
+                              beat: 1,
+                            })
+                          }
+                        >
+                          {sections.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.name || 'Tanpa nama'}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="field">
+                        <span>Bar</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={selectedCueSection?.bars ?? 1}
+                          value={selectedCue.bar}
+                          onChange={(event) =>
+                            updateCue(selectedCue.id, {
+                              bar: Math.min(
+                                selectedCueSection?.bars ?? 1,
+                                Math.max(1, Math.round(numberOr(event.target.value, 1))),
+                              ),
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="field">
+                        <span>Ketuk</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={selectedCueSection?.beatsPerBar ?? 4}
+                          value={selectedCue.beat}
+                          onChange={(event) =>
+                            updateCue(selectedCue.id, {
+                              beat: Math.min(
+                                selectedCueSection?.beatsPerBar ?? 4,
+                                Math.max(1, Math.round(numberOr(event.target.value, 1))),
+                              ),
+                            })
+                          }
+                        />
+                      </label>
+                    </div>
+
+                    <label className="field">
+                      <span>
+                        Teks cue (TTS) · {selectedCue.text.length}/{MAX_CUE_CHARS}
+                      </span>
+                      <textarea
+                        rows={3}
+                        value={selectedCue.text}
+                        maxLength={MAX_CUE_CHARS}
+                        placeholder='Contoh: "Reff, 1 2 3 4" atau "Gitar solo, 4 bar"'
+                        onChange={(event) =>
+                          updateCue(selectedCue.id, { text: event.target.value })
+                        }
+                      />
+                    </label>
+
+                    <div className="inspector-actions">
+                      <button
+                        type="button"
+                        className="btn primary small"
+                        onClick={() => void generateCue(selectedCue)}
+                        disabled={rendering !== null || !selectedCue.text.trim()}
+                      >
+                        Generate
+                      </button>
+                      <button
+                        type="button"
+                        className="btn subtle small"
+                        onClick={() => previewCue(selectedCue)}
+                        disabled={!hasAudio(selectedCue)}
+                      >
+                        {previewingId === selectedCue.id ? 'Memutar…' : 'Putar cue'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn subtle small danger"
+                        onClick={() => removeCue(selectedCue.id)}
+                      >
+                        Hapus cue
+                      </button>
+                    </div>
+
+                    <details className="cue-adv">
+                      <summary>Suara, kecepatan, dan level</summary>
+                      <div className="cue-adv-grid">
                         <label className="field">
-                          <span>BPM</span>
-                          <input
-                            type="number"
-                            min={30}
-                            max={320}
-                            step={1}
-                            value={section.bpm}
-                            onChange={(event) =>
-                              updateSection(section.id, {
-                                bpm: Math.min(320, Math.max(30, numberOr(event.target.value, 120))),
-                              })
-                            }
-                          />
-                        </label>
-                        <label className="field">
-                          <span>Pembilang</span>
+                          <span>Bahasa</span>
                           <select
-                            value={section.beatsPerBar}
+                            value={selectedCue.languageCode}
                             onChange={(event) =>
-                              updateSection(section.id, { beatsPerBar: numberOr(event.target.value, 4) })
+                              updateCue(selectedCue.id, { languageCode: event.target.value })
                             }
                           >
-                            {BAR_OPTIONS.map((option) => (
-                              <option key={option} value={option}>
-                                {option}
+                            {LANGUAGE_OPTIONS.some(
+                              (option) => option.value === selectedCue.languageCode,
+                            ) ? null : (
+                              <option value={selectedCue.languageCode}>
+                                {selectedCue.languageCode}
+                              </option>
+                            )}
+                            {LANGUAGE_OPTIONS.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
                               </option>
                             ))}
                           </select>
                         </label>
                         <label className="field">
-                          <span>Penyebut</span>
-                          <select
-                            value={section.beatUnit}
+                          <span>Voice (opsional)</span>
+                          <input
+                            value={selectedCue.voice}
+                            placeholder="Default Google"
                             onChange={(event) =>
-                              updateSection(section.id, { beatUnit: numberOr(event.target.value, 4) })
+                              updateCue(selectedCue.id, { voice: event.target.value })
                             }
-                          >
-                            <option value={4}>4</option>
-                            <option value={8}>8</option>
-                          </select>
+                          />
                         </label>
                         <label className="field">
-                          <span>Jumlah bar</span>
+                          <span>Kecepatan ({selectedCue.speakingRate.toFixed(2)}x)</span>
                           <input
                             type="number"
-                            min={1}
-                            max={999}
-                            step={1}
-                            value={section.bars}
+                            min={0.5}
+                            max={1.5}
+                            step={0.05}
+                            value={selectedCue.speakingRate}
                             onChange={(event) =>
-                              updateSection(section.id, {
-                                bars: Math.min(999, Math.max(1, Math.round(numberOr(event.target.value, 4)))),
+                              updateCue(selectedCue.id, {
+                                speakingRate: Math.min(
+                                  1.5,
+                                  Math.max(0.5, numberOr(event.target.value, 1)),
+                                ),
                               })
                             }
                           />
                         </label>
                         <label className="field">
-                          <span>Subdivisi click</span>
-                          <select
-                            value={section.subdivision}
+                          <span>Volume cue ({Math.round(selectedCue.gain * 100)}%)</span>
+                          <input
+                            type="range"
+                            min={0}
+                            max={1.5}
+                            step={0.05}
+                            value={selectedCue.gain}
                             onChange={(event) =>
-                              updateSection(section.id, {
-                                subdivision: numberOr(event.target.value, 1) === 2 ? 2 : 1,
+                              updateCue(selectedCue.id, {
+                                gain: numberOr(event.target.value, 1),
                               })
                             }
-                          >
-                            <option value={1}>Tiap ketukan</option>
-                            <option value={2}>2x (subdivisi)</option>
-                          </select>
+                          />
+                        </label>
+                        <label className="field">
+                          <span>
+                            Pan (
+                            {selectedCue.pan === 0
+                              ? 'tengah'
+                              : selectedCue.pan < 0
+                                ? `kiri ${Math.round(Math.abs(selectedCue.pan) * 100)}%`
+                                : `kanan ${Math.round(selectedCue.pan * 100)}%`}
+                            )
+                          </span>
+                          <input
+                            type="range"
+                            min={-1}
+                            max={1}
+                            step={0.1}
+                            value={selectedCue.pan}
+                            onChange={(event) =>
+                              updateCue(selectedCue.id, {
+                                pan: numberOr(event.target.value, 0),
+                              })
+                            }
+                          />
                         </label>
                       </div>
-
-                      <div className="cue-block">
-                        <div className="cue-block-head">
-                          <h3>Cue di {section.name || `Bagian ${index + 1}`}</h3>
-                          <button
-                            type="button"
-                            className="btn subtle small"
-                            onClick={() => addCue(section.id)}
-                          >
-                            + Tambah cue
-                          </button>
-                        </div>
-                        {project.song.cues.filter((cue) => cue.sectionId === section.id).length === 0 ? (
-                          <p className="hint">Belum ada cue di bagian ini.</p>
-                        ) : (
-                          sectionCues(project, section).map((cue) => (
-                            <div className="cue-card" key={cue.id}>
-                              <div className="cue-main">
-                                <label className="pos-input">
-                                  <span>Bar</span>
-                                  <input
-                                    type="number"
-                                    min={1}
-                                    max={section.bars}
-                                    value={cue.bar}
-                                    onChange={(event) =>
-                                      updateCue(cue.id, {
-                                        bar: Math.min(
-                                          section.bars,
-                                          Math.max(1, Math.round(numberOr(event.target.value, 1))),
-                                        ),
-                                      })
-                                    }
-                                  />
-                                </label>
-                                <label className="pos-input">
-                                  <span>Ketuk</span>
-                                  <input
-                                    type="number"
-                                    min={1}
-                                    max={section.beatsPerBar}
-                                    value={cue.beat}
-                                    onChange={(event) =>
-                                      updateCue(cue.id, {
-                                        beat: Math.min(
-                                          section.beatsPerBar,
-                                          Math.max(1, Math.round(numberOr(event.target.value, 1))),
-                                        ),
-                                      })
-                                    }
-                                  />
-                                </label>
-                                <label className="field grow cue-text-field">
-                                  <span>Teks cue (TTS)</span>
-                                  <textarea
-                                    rows={2}
-                                    value={cue.text}
-                                    maxLength={MAX_CUE_CHARS}
-                                    placeholder='Contoh: "Reff, 1 2 3 4" atau "Gitar solo, 4 bar"'
-                                    onChange={(event) => updateCue(cue.id, { text: event.target.value })}
-                                  />
-                                </label>
-                              </div>
-
-                              <div className="cue-actions">
-                                <span className={`pill ${hasAudio(cue) ? 'ok' : 'warn'}`}>
-                                  {hasAudio(cue) ? 'Audio siap' : 'Belum di-render'}
-                                </span>
-                                <span className="hint">{cue.text.length}/{MAX_CUE_CHARS}</span>
-                                <div className="cue-buttons">
-                                  <button
-                                    type="button"
-                                    className="btn subtle small"
-                                    onClick={() => void generateCue(cue)}
-                                    disabled={rendering !== null || !cue.text.trim()}
-                                  >
-                                    Generate
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="btn subtle small"
-                                    onClick={() => previewCue(cue)}
-                                    disabled={!hasAudio(cue)}
-                                  >
-                                    {previewingId === cue.id ? 'Memutar…' : 'Putar'}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="btn subtle small danger"
-                                    onClick={() => removeCue(cue.id)}
-                                  >
-                                    Hapus cue
-                                  </button>
-                                </div>
-                              </div>
-
-                              <details className="cue-adv">
-                                <summary>Suara, kecepatan, dan level</summary>
-                                <div className="cue-adv-grid">
-                                  <label className="field">
-                                    <span>Bagian</span>
-                                    <select
-                                      value={cue.sectionId}
-                                      onChange={(event) =>
-                                        updateCue(cue.id, {
-                                          sectionId: event.target.value,
-                                          bar: 1,
-                                          beat: 1,
-                                        })
-                                      }
-                                    >
-                                      {sections.map((item) => (
-                                        <option key={item.id} value={item.id}>
-                                          {item.name || 'Tanpa nama'}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  </label>
-                                  <label className="field">
-                                    <span>Bahasa</span>
-                                    <select
-                                      value={cue.languageCode}
-                                      onChange={(event) =>
-                                        updateCue(cue.id, { languageCode: event.target.value })
-                                      }
-                                    >
-                                      {LANGUAGE_OPTIONS.some((option) => option.value === cue.languageCode) ? null : (
-                                        <option value={cue.languageCode}>{cue.languageCode}</option>
-                                      )}
-                                      {LANGUAGE_OPTIONS.map((option) => (
-                                        <option key={option.value} value={option.value}>
-                                          {option.label}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  </label>
-                                  <label className="field">
-                                    <span>Voice (opsional)</span>
-                                    <input
-                                      value={cue.voice}
-                                      placeholder="Default Google"
-                                      onChange={(event) => updateCue(cue.id, { voice: event.target.value })}
-                                    />
-                                  </label>
-                                  <label className="field">
-                                    <span>Kecepatan ({cue.speakingRate.toFixed(2)}x)</span>
-                                    <input
-                                      type="number"
-                                      min={0.5}
-                                      max={1.5}
-                                      step={0.05}
-                                      value={cue.speakingRate}
-                                      onChange={(event) =>
-                                        updateCue(cue.id, {
-                                          speakingRate: Math.min(
-                                            1.5,
-                                            Math.max(0.5, numberOr(event.target.value, 1)),
-                                          ),
-                                        })
-                                      }
-                                    />
-                                  </label>
-                                  <label className="field">
-                                    <span>Volume cue ({Math.round(cue.gain * 100)}%)</span>
-                                    <input
-                                      type="range"
-                                      min={0}
-                                      max={1.5}
-                                      step={0.05}
-                                      value={cue.gain}
-                                      onChange={(event) =>
-                                        updateCue(cue.id, { gain: numberOr(event.target.value, 1) })
-                                      }
-                                    />
-                                  </label>
-                                  <label className="field">
-                                    <span>Pan ({cue.pan === 0 ? 'tengah' : cue.pan < 0 ? `kiri ${Math.round(Math.abs(cue.pan) * 100)}%` : `kanan ${Math.round(cue.pan * 100)}%`})</span>
-                                    <input
-                                      type="range"
-                                      min={-1}
-                                      max={1}
-                                      step={0.1}
-                                      value={cue.pan}
-                                      onChange={(event) =>
-                                        updateCue(cue.id, { pan: numberOr(event.target.value, 0) })
-                                      }
-                                    />
-                                  </label>
-                                </div>
-                              </details>
-                            </div>
-                          ))
-                        )}
+                    </details>
+                  </>
+                ) : selectedSection ? (
+                  <>
+                    <div className="inspector-title">
+                      <div>
+                        <span className="eyebrow">
+                          Bagian {selectedSectionIndexInSong + 1}
+                        </span>
+                        <h2>{selectedSection.name || 'Tanpa nama'}</h2>
                       </div>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </section>
+                      <button
+                        type="button"
+                        className="btn subtle small danger"
+                        onClick={() => removeSection(selectedSection.id)}
+                      >
+                        Hapus bagian
+                      </button>
+                    </div>
 
-          <section className="panel render-panel" aria-label="Render semua cue">
-            <div>
-              <h2>Render TTS</h2>
-              <p className="hint">
-                Cue dibuat lewat tombol Generate atau sekaligus di sini. Audio yang sudah pernah dibuat
-                diambil dari cache perangkat tanpa memanggil server lagi.
-              </p>
+                    <div className="inspector-fields">
+                      <label className="field inspector-name">
+                        <span>Nama bagian</span>
+                        <input
+                          value={selectedSection.name}
+                          maxLength={40}
+                          onChange={(event) =>
+                            updateSection(selectedSection.id, { name: event.target.value })
+                          }
+                        />
+                      </label>
+                      <label className="field">
+                        <span>BPM</span>
+                        <input
+                          type="number"
+                          min={30}
+                          max={320}
+                          step={1}
+                          value={selectedSection.bpm}
+                          onChange={(event) =>
+                            updateSection(selectedSection.id, {
+                              bpm: Math.min(
+                                320,
+                                Math.max(30, numberOr(event.target.value, 120)),
+                              ),
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="field">
+                        <span>Pembilang</span>
+                        <select
+                          value={selectedSection.beatsPerBar}
+                          onChange={(event) =>
+                            updateSection(selectedSection.id, {
+                              beatsPerBar: numberOr(event.target.value, 4),
+                            })
+                          }
+                        >
+                          {BAR_OPTIONS.map((option) => (
+                            <option key={option} value={option}>
+                              {option}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="field">
+                        <span>Penyebut</span>
+                        <select
+                          value={selectedSection.beatUnit}
+                          onChange={(event) =>
+                            updateSection(selectedSection.id, {
+                              beatUnit: numberOr(event.target.value, 4),
+                            })
+                          }
+                        >
+                          <option value={4}>4</option>
+                          <option value={8}>8</option>
+                        </select>
+                      </label>
+                      <label className="field">
+                        <span>Jumlah bar</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={999}
+                          step={1}
+                          value={selectedSection.bars}
+                          onChange={(event) =>
+                            updateSection(selectedSection.id, {
+                              bars: Math.min(
+                                999,
+                                Math.max(1, Math.round(numberOr(event.target.value, 4))),
+                              ),
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="field">
+                        <span>Subdivisi click</span>
+                        <select
+                          value={selectedSection.subdivision}
+                          onChange={(event) =>
+                            updateSection(selectedSection.id, {
+                              subdivision: numberOr(event.target.value, 1) === 2 ? 2 : 1,
+                            })
+                          }
+                        >
+                          <option value={1}>Tiap ketukan</option>
+                          <option value={2}>2x (subdivisi)</option>
+                        </select>
+                      </label>
+                    </div>
+                    <p className="hint">
+                      Durasi bagian ini {formatTime(selectedSectionDuration)}. Menghapus bagian juga
+                      menghapus cue di dalamnya.
+                    </p>
+                  </>
+                ) : (
+                  <p className="hint">
+                    Klik ruler untuk memindahkan playhead dan memilih bagian. Klik blok cue untuk
+                    mengedit teks, suara, dan levelnya. Blok cue dan waveform referensi bisa langsung
+                    digeser di timeline.
+                  </p>
+                )}
+              </div>
+
+              <div className="inspector-card reference-card">
+                <div className="inspector-title">
+                  <div>
+                    <span className="eyebrow">Audio</span>
+                    <h2>Referensi lokal</h2>
+                  </div>
+                  {ref ? (
+                    <span className={`pill ${refConnected ? 'ok' : 'warn'}`}>
+                      {refConnected ? 'Terhubung' : 'Belum terhubung'}
+                    </span>
+                  ) : null}
+                </div>
+
+                {ref ? (
+                  <>
+                    <p className="ref-name">{ref.name}</p>
+                    <p className="hint">
+                      Sidik: {ref.sha256.slice(0, 12)}… · file tidak ikut tersimpan di .mcue
+                    </p>
+                  </>
+                ) : (
+                  <p className="hint">
+                    Belum ada backing track. File tetap di perangkat ini dan tidak di-upload.
+                  </p>
+                )}
+
+                <div className="reference-actions">
+                  {ref ? (
+                    <>
+                      {!refConnected ? (
+                        <button
+                          type="button"
+                          className="btn primary small"
+                          onClick={linkReference}
+                          disabled={refBusy}
+                        >
+                          {refBusy ? 'Memeriksa…' : 'Hubungkan file'}
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="btn subtle small"
+                        onClick={chooseNewReference}
+                        disabled={refBusy}
+                      >
+                        Ganti file
+                      </button>
+                      <button
+                        type="button"
+                        className="btn subtle small danger"
+                        onClick={removeReference}
+                      >
+                        Hapus
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn primary small"
+                      onClick={chooseNewReference}
+                      disabled={refBusy}
+                    >
+                      {refBusy ? 'Membaca file…' : 'Pilih audio referensi'}
+                    </button>
+                  )}
+                </div>
+
+                {ref ? (
+                  <>
+                    <div className="offset-row">
+                      <button
+                        type="button"
+                        className="btn subtle small"
+                        onClick={() => setReferenceOffset(referenceOffset - 0.01)}
+                        aria-label="Geser referensi 10 milidetik lebih awal"
+                      >
+                        −10 ms
+                      </button>
+                      <label className="field offset-field">
+                        <span>Offset referensi (detik)</span>
+                        <input
+                          key={referenceOffset}
+                          type="number"
+                          min={-MAX_REFERENCE_OFFSET}
+                          max={MAX_REFERENCE_OFFSET}
+                          step={0.01}
+                          defaultValue={Number(referenceOffset.toFixed(3))}
+                          onBlur={(event) =>
+                            setReferenceOffset(numberOr(event.target.value, referenceOffset))
+                          }
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter') event.currentTarget.blur();
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="btn subtle small"
+                        onClick={() => setReferenceOffset(referenceOffset + 0.01)}
+                        aria-label="Geser referensi 10 milidetik lebih lambat"
+                      >
+                        +10 ms
+                      </button>
+                      <button
+                        type="button"
+                        className="btn subtle small"
+                        onClick={() => setReferenceOffset(0)}
+                      >
+                        Reset
+                      </button>
+                    </div>
+                    <label className="check">
+                      <input
+                        type="checkbox"
+                        checked={snapReference}
+                        onChange={(event) => setSnapReference(event.target.checked)}
+                      />
+                      <span>Snap ke grid ketuk saat waveform digeser</span>
+                    </label>
+                    <p className="hint">
+                      Positif = referensi mulai lebih lambat. Geser waveform di lane Referensi, atau
+                      pakai tombol/input ini.
+                    </p>
+                  </>
+                ) : null}
+
+                <label className="field compact">
+                  <span>Volume referensi ({Math.round(project.song.referenceGain * 100)}%)</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={project.song.referenceGain}
+                    onChange={(event) =>
+                      updateSong((song) => ({
+                        ...song,
+                        referenceGain: numberOr(event.target.value, 0.7),
+                      }))
+                    }
+                  />
+                </label>
+              </div>
             </div>
-            <button
-              type="button"
-              className="btn primary"
-              onClick={() => void renderAllCues()}
-              disabled={rendering !== null || project.song.cues.length === 0}
-            >
-              {rendering ? `Merender ${rendering.done}/${rendering.total}…` : 'Render semua cue'}
-            </button>
           </section>
         </div>
       ) : (
@@ -1305,8 +1934,3 @@ export default function StudioClient() {
   );
 }
 
-function sectionCues(project: Project, section: Section): Cue[] {
-  return project.song.cues
-    .filter((cue) => cue.sectionId === section.id)
-    .sort((a, b) => a.bar - b.bar || a.beat - b.beat);
-}

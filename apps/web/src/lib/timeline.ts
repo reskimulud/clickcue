@@ -31,6 +31,17 @@ export interface TimelinePosition {
   beat: number;
 }
 
+export interface CuePosition extends TimelinePosition {
+  sectionId: string;
+}
+
+export interface ReferenceSchedule {
+  /** Seconds after timeline start to wait before starting the reference source. */
+  delay: number;
+  /** Offset inside the reference buffer to start from. */
+  bufferOffset: number;
+}
+
 /** BPM counts beats of `beatUnit` per minute (e.g. 6/8 at 120 = eighth-note beats). */
 export function beatDuration(section: Pick<Section, 'bpm' | 'beatUnit'>): number {
   const safeBpm = Math.max(20, section.bpm || 120);
@@ -114,4 +125,67 @@ export function formatTime(seconds: number): string {
   const m = Math.floor(total / 60);
   const s = total % 60;
   return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+/** Snaps any time to the nearest beat, extending the first/last section's grid beyond the song. */
+export function snapToBeat(timeline: Timeline, time: number): number {
+  const { spans } = timeline;
+  if (spans.length === 0) return time;
+  if (time <= 0) {
+    const bd = spans[0]!.beatDuration;
+    return Math.round(time / bd) * bd;
+  }
+  if (time >= timeline.duration) {
+    const last = spans[spans.length - 1]!;
+    const bd = last.beatDuration;
+    return last.start + last.duration + Math.round((time - timeline.duration) / bd) * bd;
+  }
+  let span = spans[spans.length - 1]!;
+  for (let i = 0; i < spans.length; i++) {
+    if (time < spans[i]!.start + spans[i]!.duration) {
+      span = spans[i]!;
+      break;
+    }
+  }
+  const beat = Math.round((time - span.start) / span.beatDuration);
+  return Math.min(span.start + beat * span.beatDuration, span.start + span.duration);
+}
+
+/** Maps a timeline time to a beat-snapped cue slot (section, bar, beat). */
+export function cuePositionAt(timeline: Timeline, time: number): CuePosition | null {
+  const { spans } = timeline;
+  if (spans.length === 0) return null;
+  const snapped = Math.max(0, Math.min(snapToBeat(timeline, time), timeline.duration - 1e-6));
+  let index = spans.length - 1;
+  for (let i = 0; i < spans.length; i++) {
+    if (snapped < spans[i]!.start + spans[i]!.duration) {
+      index = i;
+      break;
+    }
+  }
+  const span = spans[index]!;
+  const beatsPerBar = Math.max(1, span.section.beatsPerBar);
+  const beatIndex = Math.min(
+    span.beatCount - 1,
+    Math.max(0, Math.round((snapped - span.start) / span.beatDuration)),
+  );
+  return {
+    sectionIndex: index,
+    sectionId: span.section.id,
+    bar: Math.floor(beatIndex / beatsPerBar) + 1,
+    beat: (beatIndex % beatsPerBar) + 1,
+  };
+}
+
+/** Where the reference buffer should start when the timeline starts at `timelineStart`. */
+export function referenceSchedule(
+  referenceOffset: number,
+  bufferDuration: number,
+  timelineStart: number,
+): ReferenceSchedule | null {
+  if (!(bufferDuration > 0)) return null;
+  const bufferOffset = timelineStart - referenceOffset;
+  if (bufferOffset >= bufferDuration - 1e-6) return null;
+  if (bufferOffset <= 0) return { delay: -bufferOffset || 0, bufferOffset: 0 };
+  return { delay: 0, bufferOffset };
 }

@@ -150,6 +150,7 @@ function sanitizeSong(raw: unknown): Song {
     cues,
     reference,
     referenceGain: safeNumber(raw.referenceGain, 0.7, 0, 1),
+    referenceOffset: safeNumber(raw.referenceOffset, 0, -3600, 3600),
   };
 }
 
