@@ -1299,31 +1299,7 @@ export default function StudioClient() {
           </div>
         </div>
         <div className="studio-top-actions">
-          <button type="button" className="btn subtle" onClick={newProject}>
-            {tt('studio.new-project')}
-          </button>
-          <button
-            type="button"
-            className="btn subtle"
-            onClick={() => mcueInputRef.current?.click()}
-            disabled={rendering !== null}
-          >
-            {tt('studio.open')}
-          </button>
-          <button type="button" className="btn primary" onClick={saveMcue} disabled={rendering !== null}>
-            {tt('studio.save')}
-          </button>
           <LanguageToggle locale={locale} onChange={setAppLocale} label={tt('studio.language')} />
-          <input
-            ref={mcueInputRef}
-            type="file"
-            hidden
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = '';
-              if (file) void openMcueFile(file);
-            }}
-          />
         </div>
       </header>
 
@@ -1350,11 +1326,44 @@ export default function StudioClient() {
                 maxLength={120}
               />
             </label>
-            <div className="song-meta">
-              <span>
-                {tt('project.sections-count', sections.length, formatTime(totalDuration), project.song.cues.length)}
-                <InfoTooltip text={tt('tooltip.output')} label={tt('tooltip.info')} />
-              </span>
+            <div className="project-actions">
+              <div className="project-actions-buttons">
+                <button type="button" className="btn subtle" onClick={newProject}>
+                  {tt('studio.new-project')}
+                </button>
+                <button
+                  type="button"
+                  className="btn subtle"
+                  onClick={() => mcueInputRef.current?.click()}
+                  disabled={rendering !== null}
+                >
+                  {tt('studio.open')}
+                </button>
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={saveMcue}
+                  disabled={rendering !== null}
+                >
+                  {tt('studio.save')}
+                </button>
+                <input
+                  ref={mcueInputRef}
+                  type="file"
+                  hidden
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = '';
+                    if (file) void openMcueFile(file);
+                  }}
+                />
+              </div>
+              <div className="song-meta">
+                <span>
+                  {tt('project.sections-count', sections.length, formatTime(totalDuration), project.song.cues.length)}
+                  <InfoTooltip text={tt('tooltip.output')} label={tt('tooltip.info')} />
+                </span>
+              </div>
             </div>
           </div>
 

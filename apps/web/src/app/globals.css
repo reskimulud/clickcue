@@ -1247,25 +1247,57 @@ p {
 .project-bar {
   flex: none;
   display: flex;
-  align-items: flex-end;
-  gap: 10px 24px;
+  align-items: center;
+  gap: 8px 16px;
   flex-wrap: wrap;
 }
 
 .project-title {
-  flex: 1 1 280px;
+  flex: 1 1 240px;
   max-width: 560px;
 }
 
-.project-title input {
-  font-size: 17px;
+.editor .project-title input {
+  min-height: 36px;
+  height: 36px;
+  padding: 6px 10px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
-.project-bar .song-meta {
-  flex: 1 1 320px;
-  padding-bottom: 4px;
+.project-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.project-actions-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.project-actions .btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
+.project-actions .song-meta {
+  flex: none;
+  align-items: flex-end;
+  min-width: 0;
+  padding-bottom: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  text-align: right;
 }
 
 .editor-workspace {
