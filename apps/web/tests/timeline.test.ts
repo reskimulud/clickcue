@@ -33,12 +33,12 @@ function sampleSong(): Song {
   };
 }
 
-test('beatDuration mengikuti beatUnit', () => {
+test('beatDuration follows beatUnit', () => {
   assert.equal(beatDuration({ bpm: 120, beatUnit: 4 }), 0.5);
   assert.equal(beatDuration({ bpm: 120, beatUnit: 8 }), 0.25);
 });
 
-test('timeline menghitung durasi, click, dan posisi cue', () => {
+test('timeline computes duration, click, and cue positions', () => {
   const timeline = buildTimeline(sampleSong());
   assert.equal(timeline.spans.length, 2);
   assert.equal(timeline.spans[0]!.duration, 4);
@@ -59,7 +59,7 @@ test('timeline menghitung durasi, click, dan posisi cue', () => {
   ]);
 });
 
-test('positionAt memetakan waktu ke bagian, bar, dan ketukan', () => {
+test('positionAt maps time to section, bar, and beat', () => {
   const timeline = buildTimeline(sampleSong());
   assert.deepEqual(positionAt(timeline, 0), { sectionIndex: 0, bar: 1, beat: 1 });
   assert.deepEqual(positionAt(timeline, 2.5), { sectionIndex: 0, bar: 2, beat: 2 });
@@ -74,7 +74,7 @@ test('positionAt memetakan waktu ke bagian, bar, dan ketukan', () => {
   assert.equal(formatTime(125.4), '2:05');
 });
 
-test('snapToBeat dan cuePositionAt menempel ke grid ketuk lintas bagian', () => {
+test('snapToBeat and cuePositionAt snap to the beat grid across sections', () => {
   const timeline = buildTimeline(sampleSong());
   assert.equal(snapToBeat(timeline, 1.13), 1);
   assert.equal(snapToBeat(timeline, 1.3), 1.5);
@@ -94,7 +94,7 @@ test('snapToBeat dan cuePositionAt menempel ke grid ketuk lintas bagian', () => 
     bar: 1,
     beat: 3,
   });
-  // 3.9 detik di ujung bagian A membulat ke ketuk 4.0 yang menjadi milik bagian B.
+  // 3.9 seconds at the end of section A rounds to beat 4.0, which belongs to section B.
   assert.deepEqual(cuePositionAt(timeline, 3.9), {
     sectionIndex: 1,
     sectionId: 'b',
@@ -116,17 +116,17 @@ test('snapToBeat dan cuePositionAt menempel ke grid ketuk lintas bagian', () => 
   assert.equal(cuePositionAt({ spans: [], clicks: [], cues: [], duration: 0 }, 0), null);
 });
 
-test('cueBlockWidth mengikuti durasi audio dan fallback ke teks', () => {
+test('cueBlockWidth follows audio duration and falls back to text', () => {
   assert.equal(cueBlockWidth('Reff', 2, 40), 80);
   assert.equal(cueBlockWidth('Reff', 0.5, 40), 44);
   assert.equal(cueBlockWidth('Reff', 10, 20), 200);
-  // Tanpa durasi valid: lebar berbasis teks 84..220px.
+  // Without valid duration: text-based width 84..220px.
   assert.equal(cueBlockWidth('A', undefined, 40), 84);
   assert.equal(cueBlockWidth('Reff panjang sekali', 0, 40), Math.min(220, Math.max(84, 'Reff panjang sekali'.length * 6.5 + 38)));
   assert.equal(cueBlockWidth('x'.repeat(100), Number.NaN, 40), 220);
 });
 
-test('referenceSchedule menghitung delay, offset buffer, dan melewati bagian kosong', () => {
+test('referenceSchedule computes delay, buffer offset, and skips empty sections', () => {
   assert.deepEqual(referenceSchedule(0, 10, 0), { delay: 0, bufferOffset: 0 });
   assert.deepEqual(referenceSchedule(2, 10, 0), { delay: 2, bufferOffset: 0 });
   assert.deepEqual(referenceSchedule(2, 10, 0.5), { delay: 1.5, bufferOffset: 0 });

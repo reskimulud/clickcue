@@ -1,5 +1,10 @@
+'use client';
+
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { useEffect, useState } from 'react';
+import { getLocale, setLocale, t, type Locale } from '@/lib/i18n';
+import LanguageToggle from '@/components/LanguageToggle';
 
 function Mark() {
   return (
@@ -63,50 +68,65 @@ function FeatureIcon({ name }: { name: 'click' | 'voice' | 'file' | 'local' | 'l
 const features = [
   {
     icon: 'click' as const,
-    title: 'Click presisi, bukan timer JavaScript',
-    body: 'Semua click dijadwalkan di jam Web Audio. Aksen ketuk pertama, subdivisi, BPM, dan birama bisa beda per bagian lagu.',
+    title: 'feature.click.title',
+    body: 'feature.click.body',
   },
   {
     icon: 'voice' as const,
-    title: 'Cue suara dari teks',
-    body: 'Tulis "Reff, 1 2 3 4" atau "Gitar solo, 4 bar". Google TTS merender suaranya, lalu audio disimpan di project dan cache perangkat.',
+    title: 'feature.voice.title',
+    body: 'feature.voice.body',
   },
   {
     icon: 'file' as const,
-    title: 'Project .mcue yang bisa dibagi',
-    body: 'Satu file berisi sequence, posisi click dan cue, plus audio TTS-nya. Kirim ke band lewat chat atau cloud drive.',
+    title: 'feature.file.title',
+    body: 'feature.file.body',
   },
   {
     icon: 'local' as const,
-    title: 'Backing track tetap di perangkatmu',
-    body: 'Audio referensi tidak pernah di-upload. File project hanya menyimpan sidiknya, lalu app meminta file yang cocok.',
+    title: 'feature.local.title',
+    body: 'feature.local.body',
   },
   {
     icon: 'live' as const,
-    title: 'Mode live dengan keyboard',
-    body: 'Hitung masuk, mulai, stop, lompat bagian pakai Spasi dan panah. Layar panggung menunjukkan bagian, bar, ketuk, dan cue berikutnya.',
+    title: 'feature.live.title',
+    body: 'feature.live.body',
   },
   {
     icon: 'offline' as const,
-    title: 'Jalan offline saat tampil',
-    body: 'Setelah dibuka sekali, app shell, cue, dan project tersedia tanpa internet. Cocok untuk panggung dengan wifi seadanya.',
+    title: 'feature.offline.title',
+    body: 'feature.offline.body',
   },
 ];
 
 export default function LandingPage() {
+  const [locale, setLocaleState] = useState<Locale>('en');
+  const tt = (key: string, ...args: unknown[]) => t(key, locale, ...args);
+
+  useEffect(() => {
+    setLocaleState(getLocale());
+  }, []);
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+  const handleLocaleChange = (next: Locale) => {
+    setLocaleState(next);
+    setLocale(next);
+  };
+
   return (
     <div className="landing">
       <header className="nav">
         <div className="nav-inner">
-          <Link href="/" className="brand" aria-label="ClickCue beranda">
+          <Link href="/" className="brand" aria-label={tt('aria.home')}>
             <Mark />
-            <span>ClickCue</span>
+            <span>{tt('brand.name')}</span>
           </Link>
-          <nav className="nav-links" aria-label="Navigasi utama">
-            <a href="#fitur">Fitur</a>
-            <a href="#cara-kerja">Cara kerja</a>
+          <nav className="nav-links" aria-label={tt('aria.main-nav')}>
+            <a href="#fitur">{tt('nav.features')}</a>
+            <a href="#cara-kerja">{tt('nav.how-it-works')}</a>
+            <LanguageToggle locale={locale} onChange={handleLocaleChange} label={tt('studio.language')} />
             <Link href="/studio" className="btn primary small">
-              Buka Studio
+              {tt('nav.open-studio')}
             </Link>
           </nav>
         </div>
@@ -116,45 +136,34 @@ export default function LandingPage() {
         <section className="hero">
           <div className="hero-glow" aria-hidden="true" />
           <div className="hero-copy">
-            <span className="badge">Tanpa login · Offline-first · File .mcue</span>
-            <h1>
-              Click dan cue di telinga,
-              <br />
-              <span className="grad-text">tempo tetap terkunci.</span>
-            </h1>
-            <p className="lead">
-              ClickCue menyusun click track dan cue suara untuk in-ear monitoring musisi. Atur tempo per
-              bagian, tulis cue, render suaranya, lalu tampil dengan backing track yang tetap di
-              perangkatmu.
-            </p>
+            <span className="badge">{tt('badge')}</span>
+            <h1 dangerouslySetInnerHTML={{ __html: tt('hero.title') }} />
+            <p className="lead">{tt('hero.lead')}</p>
             <div className="hero-cta">
               <Link href="/studio" className="btn primary big">
-                Buka Studio
+                {tt('hero.cta.open-studio')}
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </Link>
               <a href="#cara-kerja" className="btn subtle big">
-                Lihat cara kerjanya
+                {tt('hero.cta.how-it-works')}
               </a>
             </div>
-            <p className="hero-note">
-              Butuh Chrome/Edge di laptop atau Safari di iPad. Output stereo ke audio interface, bukan
-              Bluetooth.
-            </p>
+            <p className="hero-note">{tt('hero.note')}</p>
           </div>
 
           <div className="hero-visual" aria-hidden="true">
             <div className="mock-window">
               <div className="mock-bar">
                 <span className="mock-dot" />
-                <span className="mock-title">lagu-baru.mcue</span>
-                <span className="pill ok">Siap offline</span>
+                <span className="mock-title">{tt('mock.title')}</span>
+                <span className="pill ok">{tt('mock.pill')}</span>
               </div>
               <div className="mock-body">
                 <div className="mock-row">
-                  <span className="mock-label">Verse</span>
-                  <span className="mock-meta">120 BPM · 4/4 · 8 bar</span>
+                  <span className="mock-label">{tt('mock.label.verse')}</span>
+                  <span className="mock-meta">{tt('mock.meta')}</span>
                 </div>
                 <div className="mock-clicks">
                   {Array.from({ length: 16 }).map((_, index) => (
@@ -165,8 +174,8 @@ export default function LandingPage() {
                   ))}
                 </div>
                 <div className="mock-cue">
-                  <span className="mock-cue-tag">Bar 5 · ketuk 1</span>
-                  <strong>“Reff, 1 2 3 4”</strong>
+                  <span className="mock-cue-tag">{tt('mock.cue.tag')}</span>
+                  <strong>{tt('mock.cue.text')}</strong>
                   <span className="mock-wave">
                     {[6, 14, 20, 10, 24, 16, 8, 22, 12, 18, 6, 14, 20, 9, 16, 7].map((height, index) => (
                       <i key={index} style={{ height: `${height}px` }} />
@@ -174,47 +183,47 @@ export default function LandingPage() {
                   </span>
                 </div>
                 <div className="mock-controls">
-                  <span className="mock-play">Mulai</span>
+                  <span className="mock-play">{tt('mock.play')}</span>
                   <span className="mock-rect">
                     <i />
                     <i />
                     <i />
                     <i />
                   </span>
-                  <span className="mock-meta">Bar 5 · ketuk 1</span>
+                  <span className="mock-meta">{tt('mock.meta2')}</span>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <section className="strip" aria-label="Keunggulan singkat">
+        <section className="strip" aria-label={tt('aria.highlights')}>
           <div className="strip-item">
-            <strong>Mulai tanpa akun</strong>
-            <span>Buka, susun lagu, langsung dipakai latihan.</span>
+            <strong>{tt('strip.account')}</strong>
+            <span>{tt('strip.account.body')}</span>
           </div>
           <div className="strip-item">
-            <strong>Backing track tidak di-upload</strong>
-            <span>File tetap lokal dan dihubungkan lagi saat buka project.</span>
+            <strong>{tt('strip.backing')}</strong>
+            <span>{tt('strip.backing.body')}</span>
           </div>
           <div className="strip-item">
-            <strong>Sequence bisa dibagikan</strong>
-            <span>File .mcue membawa susunan cue beserta audionya.</span>
+            <strong>{tt('strip.share')}</strong>
+            <span>{tt('strip.share.body')}</span>
           </div>
         </section>
 
         <section id="fitur" className="features">
           <div className="section-head">
-            <span className="eyebrow">Fitur</span>
-            <h2>Semua yang dibutuhkan untuk tetap di jalur</h2>
-            <p>Dibuat untuk pemakaian panggung: cepat, bisa diandalkan, dan tidak bergantung internet.</p>
+            <span className="eyebrow">{tt('features.title')}</span>
+            <h2>{tt('features.heading')}</h2>
+            <p>{tt('features.body')}</p>
           </div>
           <div className="feature-grid">
             {features.map((feature) => (
               <article className="feature-card" key={feature.title}>
                 <FeatureIcon name={feature.icon} />
-                <h3>{feature.title}</h3>
-                <p>{feature.body}</p>
+                <h3>{tt(feature.title)}</h3>
+                <p>{tt(feature.body)}</p>
               </article>
             ))}
           </div>
@@ -222,36 +231,36 @@ export default function LandingPage() {
 
         <section id="cara-kerja" className="steps">
           <div className="section-head">
-            <span className="eyebrow">Cara kerja</span>
-            <h2>Dari ide lagu ke panggung dalam tiga langkah</h2>
+            <span className="eyebrow">{tt('steps.title')}</span>
+            <h2>{tt('steps.heading')}</h2>
           </div>
           <ol className="step-grid">
             <li>
               <span className="step-num">1</span>
-              <h3>Susun bagian dan tempo</h3>
-              <p>Tambah Verse, Reff, Bridge. Isi BPM, birama, jumlah bar, dan subdivisi click per bagian.</p>
+              <h3>{tt('step1.title')}</h3>
+              <p>{tt('step1.body')}</p>
             </li>
             <li>
               <span className="step-num">2</span>
-              <h3>Tulis dan render cue</h3>
-              <p>Letakkan cue di bar dan ketuk tertentu, lalu generate suaranya. Audio ikut tersimpan di project.</p>
+              <h3>{tt('step2.title')}</h3>
+              <p>{tt('step2.body')}</p>
             </li>
             <li>
               <span className="step-num">3</span>
-              <h3>Pilih backing, masuk mode live</h3>
-              <p>Hubungkan audio referensi lokal, mulai dengan hitung masuk, dan kendalikan bagian dari keyboard.</p>
+              <h3>{tt('step3.title')}</h3>
+              <p>{tt('step3.body')}</p>
             </li>
           </ol>
         </section>
 
         <section className="cta-band">
           <div>
-            <span className="eyebrow">Gratis dipakai</span>
-            <h2>Siap bikin click track pertamamu?</h2>
-            <p>Tidak perlu daftar. Project tersimpan di perangkatmu dan bisa dibawa dalam satu file .mcue.</p>
+            <span className="eyebrow">{tt('cta.title')}</span>
+            <h2>{tt('cta.heading')}</h2>
+            <p>{tt('cta.body')}</p>
           </div>
           <Link href="/studio" className="btn primary big">
-            Buka Studio
+            {tt('cta.button')}
           </Link>
         </section>
       </main>
@@ -260,9 +269,9 @@ export default function LandingPage() {
         <div className="footer-inner">
           <Link href="/" className="brand">
             <Mark />
-            <span>ClickCue</span>
+            <span>{tt('brand.name')}</span>
           </Link>
-          <p>Click track &amp; cue suara untuk in-ear monitoring musisi.</p>
+          <p>{tt('footer.tagline')}</p>
         </div>
       </footer>
     </div>

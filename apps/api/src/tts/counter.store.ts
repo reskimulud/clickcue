@@ -68,7 +68,7 @@ export function createCounterStore(): CounterStore {
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
   if (url && token) return new UpstashCounter(url, token);
   new Logger('CounterStore').warn(
-    'UPSTASH_REDIS_REST_URL/TOKEN kosong: rate limit & budget hanya in-memory per proses.',
+    'UPSTASH_REDIS_REST_URL/TOKEN is empty: rate limit & budget are in-memory per process only.',
   );
   return new MemoryCounter();
 }

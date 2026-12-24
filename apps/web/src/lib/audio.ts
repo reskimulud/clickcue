@@ -105,7 +105,7 @@ export class PlaybackEngine {
       },
     );
     const timeline = buildTimeline(options.song);
-    if (timeline.spans.length === 0) throw new Error('Tambahkan minimal satu bagian lagu.');
+    if (timeline.spans.length === 0) throw new Error('Add at least one song section.');
     const targetTime =
       options.startTime !== undefined
         ? Math.min(Math.max(options.startTime, 0), Math.max(0, timeline.duration - 1e-6))
@@ -323,7 +323,7 @@ export class PlaybackEngine {
         const buffer = await ctx.decodeAudioData(decodeBase64Audio(audio.base64));
         this.cueBuffers.set(key, buffer);
       } catch {
-        console.warn(`Audio cue ${key} gagal didekode dan akan dilewati.`);
+        console.warn(`Audio cue ${key} failed to decode and will be skipped.`);
       }
     }
   }
@@ -343,7 +343,7 @@ export class PlaybackEngine {
       this.referenceBuffer = null;
       this.referenceFile = null;
       throw new Error(
-        'Audio referensi tidak bisa dibaca browser. Coba format MP3/WAV lain atau hubungkan ulang filenya.',
+        'Reference audio could not be read by the browser. Try another MP3/WAV format or reconnect the file.',
       );
     }
   }

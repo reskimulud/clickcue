@@ -26,7 +26,7 @@ export class TtsService {
   async synthesize(input: TtsInput, ip: string): Promise<TtsResult> {
     if (!this.apiKey) {
       throw new ServiceUnavailableException(
-        'Layanan TTS belum dikonfigurasi (GOOGLE_TTS_API_KEY kosong).',
+        'TTS service is not configured (GOOGLE_TTS_API_KEY is empty).',
       );
     }
 
@@ -53,20 +53,20 @@ export class TtsService {
         },
       );
     } catch (err) {
-      this.logger.warn(`Google TTS fetch gagal: ${(err as Error).message}`);
-      throw new BadGatewayException('Tidak bisa menghubungi layanan TTS Google.');
+      this.logger.warn(`Google TTS fetch failed: ${(err as Error).message}`);
+      throw new BadGatewayException('Unable to reach Google TTS service.');
     }
 
     if (!res.ok) {
       const detail = (await res.text().catch(() => '')).slice(0, 400);
       this.logger.warn(`Google TTS ${res.status}: ${detail}`);
       throw new BadGatewayException(
-        'Permintaan TTS ditolak. Periksa kode bahasa atau nama voice, lalu coba lagi.',
+        'TTS request was rejected. Check the language code or voice name, then try again.',
       );
     }
 
     const data = (await res.json()) as { audioContent?: string };
-    if (!data.audioContent) throw new BadGatewayException('Respons TTS tidak berisi audio.');
+    if (!data.audioContent) throw new BadGatewayException('TTS response contains no audio.');
     return { audioBase64: data.audioContent, mimeType: 'audio/mpeg' };
   }
 
@@ -77,14 +77,14 @@ export class TtsService {
       const { count } = await this.store.incr(key, this.rateWindowSeconds * 2);
       if (count > this.rateLimit) {
         throw new HttpException(
-          'Terlalu banyak permintaan TTS. Coba lagi beberapa menit lagi.',
+          'Too many TTS requests. Try again in a few minutes.',
           HttpStatus.TOO_MANY_REQUESTS,
         );
       }
     } catch (err) {
       if (err instanceof HttpException) throw err;
-      this.logger.error(`Rate limit store gagal: ${(err as Error).message}`);
-      throw new ServiceUnavailableException('Pembatas permintaan sedang tidak tersedia.');
+      this.logger.error(`Rate limit store failed: ${(err as Error).message}`);
+      throw new ServiceUnavailableException('Rate limiter is temporarily unavailable.');
     }
   }
 
@@ -94,14 +94,14 @@ export class TtsService {
       const { count } = await this.store.incrBy(`cc:budget:${day}`, chars, 172_800);
       if (exceedsBudget(count, this.dailyCharLimit)) {
         throw new HttpException(
-          'Kuota TTS harian sudah habis. Cue yang sudah pernah dibuat tetap bisa dipakai.',
+          'Daily TTS quota has been exceeded. Cues that were already generated can still be used.',
           HttpStatus.TOO_MANY_REQUESTS,
         );
       }
     } catch (err) {
       if (err instanceof HttpException) throw err;
-      this.logger.error(`Budget store gagal: ${(err as Error).message}`);
-      throw new ServiceUnavailableException('Pembatas kuota sedang tidak tersedia.');
+      this.logger.error(`Budget store failed: ${(err as Error).message}`);
+      throw new ServiceUnavailableException('Quota limiter is temporarily unavailable.');
     }
   }
 }

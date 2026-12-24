@@ -27,8 +27,8 @@ export async function cueCacheKey(req: TtsRequest): Promise<string> {
 export async function synthesizeCue(req: TtsRequest): Promise<CueAudio> {
   const apiUrl = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001').replace(/\/$/, '');
   const text = normalizeCueText(req.text);
-  if (!text) throw new Error('Teks cue wajib diisi.');
-  if (text.length > 300) throw new Error('Teks cue maksimal 300 karakter.');
+  if (!text) throw new Error('Cue text is required.');
+  if (text.length > 300) throw new Error('Cue text is limited to 300 characters.');
 
   let res: Response;
   try {
@@ -45,7 +45,7 @@ export async function synthesizeCue(req: TtsRequest): Promise<CueAudio> {
     });
   } catch {
     throw new Error(
-      'Tidak bisa menghubungi server TTS. Pastikan API berjalan dan koneksi tersedia.',
+      'Unable to reach TTS server. Make sure the API is running and the connection is available.',
     );
   }
 
@@ -56,8 +56,8 @@ export async function synthesizeCue(req: TtsRequest): Promise<CueAudio> {
   } | null;
   if (!res.ok) {
     const message = Array.isArray(data?.message) ? data.message.join(' ') : data?.message;
-    throw new Error(message || `Permintaan TTS gagal (${res.status}).`);
+    throw new Error(message || `TTS request failed (${res.status}).`);
   }
-  if (!data?.audioBase64) throw new Error('Respons TTS tidak berisi audio.');
+  if (!data?.audioBase64) throw new Error('TTS response contains no audio.');
   return { base64: data.audioBase64, mimeType: data.mimeType ?? 'audio/mpeg' };
 }

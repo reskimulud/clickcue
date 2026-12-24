@@ -39,12 +39,12 @@ function projectWithAudio(): { project: Project; audio: Record<string, CueAudio>
   return { project, audio };
 }
 
-test('base64 dan bytes roundtrip', () => {
+test('base64 and bytes roundtrip', () => {
   const bytes = new Uint8Array([0, 1, 2, 250, 255, 128]);
   assert.deepEqual(Array.from(base64ToBytes(bytesToBase64(bytes))), Array.from(bytes));
 });
 
-test('buildMcue -> parseMcue mempertahankan project dan audio yang dipakai', () => {
+test('buildMcue -> parseMcue preserves project and used audio', () => {
   const { project, audio } = projectWithAudio();
   const bytes = buildMcue(project, audio);
   const bundle = parseMcue(bytes);
@@ -58,22 +58,22 @@ test('buildMcue -> parseMcue mempertahankan project dan audio yang dipakai', () 
   assert.deepEqual(Object.keys(bundle.audio), ['used']);
   assert.deepEqual(Array.from(base64ToBytes(bundle.audio.used!.base64)), Array.from(new TextEncoder().encode('audio-1')));
   assert.equal(bundle.project.song.cues[0]!.audioKey, 'used');
-  // cue dengan audio hilang dibersihkan agar UI meminta render ulang
+  // cue with missing audio is cleaned so the UI asks for a re-render
   assert.equal(bundle.project.song.cues[1]!.audioKey, undefined);
   assert.equal(Object.keys(bundle.project.audio).length, 1);
 });
 
-test('parseMcue menolak file rusak, tanpa project.json, atau versi asing', () => {
+test('parseMcue rejects corrupt files, missing project.json, or foreign versions', () => {
   assert.throws(() => parseMcue(new Uint8Array([1, 4, 5, 6])), /valid/);
   const emptyZip = zipSync({ 'lain.txt': strToU8('x') });
   assert.throws(() => parseMcue(emptyZip), /project\.json/);
   const future = zipSync({
     'project.json': strToU8(JSON.stringify({ format: 2, id: 'x', song: { sections: [] } })),
   });
-  assert.throws(() => parseMcue(future), /tidak didukung/);
+  assert.throws(() => parseMcue(future), /Unsupported project version/);
 });
 
-test('parseMcue membersihkan field liar dan mengabaikan entri audio tidak aman', () => {
+test('parseMcue cleans rogue fields and ignores unsafe audio entries', () => {
   const files: Record<string, Uint8Array> = {
     'project.json': strToU8(
       JSON.stringify({
@@ -97,7 +97,7 @@ test('parseMcue membersihkan field liar dan mengabaikan entri audio tidak aman',
   };
   const bundle = parseMcue(zipSync(files));
   const song = bundle.project.song;
-  assert.equal(song.title, 'Lagu');
+  assert.equal(song.title, 'Song');
   assert.deepEqual(song.sections.map((s) => [s.id, s.bpm, s.bars]), [['s1', 120, 1]]);
   assert.deepEqual(song.cues.map((c) => [c.id, c.languageCode, c.bar, c.audioKey]), [
     ['c1', 'id-ID', 999, 'aman'],
@@ -105,14 +105,14 @@ test('parseMcue membersihkan field liar dan mengabaikan entri audio tidak aman',
   ]);
   assert.equal(song.reference, null);
   assert.equal(song.referenceOffset, 0);
-  // Project lama tanpa field gain memakai default.
+  // Legacy projects without gain fields use defaults.
   assert.equal(song.referenceGain, 0.7);
   assert.equal(song.clickGain, 1);
   assert.equal(song.cueGain, 1);
   assert.deepEqual(Object.keys(bundle.audio), ['aman']);
 });
 
-test('parseMcue membatasi gain bus ke 0..1.5', () => {
+test('parseMcue clamps bus gains to 0..1.5', () => {
   const parseGains = (gains: Record<string, unknown>) => {
     const bytes = zipSync({
       'project.json': strToU8(
@@ -130,7 +130,7 @@ test('parseMcue membatasi gain bus ke 0..1.5', () => {
   assert.deepEqual(parseGains({ clickGain: 0.5, cueGain: 1.4, referenceGain: 3 }), [0.5, 1.4, 1.5]);
 });
 
-test('parseMcue membatasi referenceOffset ke ±3600 detik', () => {
+test('parseMcue clamps referenceOffset to ±3600 seconds', () => {
   const parseOffset = (referenceOffset: unknown) => {
     const bytes = zipSync({
       'project.json': strToU8(
@@ -149,7 +149,7 @@ test('parseMcue membatasi referenceOffset ke ±3600 detik', () => {
   assert.equal(parseOffset(2.5), 2.5);
 });
 
-test('sha256Hex konsisten dan berbeda untuk input berbeda', async () => {
+test('sha256Hex is consistent and differs for different inputs', async () => {
   const a = await sha256Hex('halo');
   const b = await sha256Hex('halo');
   const c = await sha256Hex('halo ');

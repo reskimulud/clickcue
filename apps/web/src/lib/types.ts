@@ -1,3 +1,5 @@
+import type { Locale } from './i18n';
+
 export const MAX_CUE_CHARS = 300;
 
 export interface Section {
@@ -60,13 +62,13 @@ export function newId(): string {
   return crypto.randomUUID();
 }
 
-export function createDefaultProject(): Project {
+export function createDefaultProject(locale: Locale = 'en'): Project {
   return {
     format: 1,
     id: newId(),
     updatedAt: new Date().toISOString(),
     song: {
-      title: 'Lagu Baru',
+      title: locale === 'id' ? 'Lagu Baru' : 'New Song',
       sections: [
         {
           id: newId(),

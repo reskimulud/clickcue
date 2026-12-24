@@ -9,7 +9,7 @@ function assertPeaks(actual: number[], expected: number[]) {
   });
 }
 
-test('computePeaks menghitung puncak per bucket dan menggabungkan kanal', () => {
+test('computePeaks computes peaks per bucket and merges channels', () => {
   assertPeaks(computePeaks([new Float32Array([0.1, -0.5, 0.2, 0.9])], 2), [0.5, 0.9]);
 
   const stereo = computePeaks(
@@ -19,7 +19,7 @@ test('computePeaks menghitung puncak per bucket dan menggabungkan kanal', () => 
   assertPeaks(stereo, [0.8, 0.3]);
 });
 
-test('computePeaks mengembalikan nol untuk audio kosong', () => {
+test('computePeaks returns zeros for empty audio', () => {
   assert.deepEqual(computePeaks([], 4), [0, 0, 0, 0]);
   assert.deepEqual(computePeaks([new Float32Array(0)], 3), [0, 0, 0]);
 });

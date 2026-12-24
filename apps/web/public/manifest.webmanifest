@@ -1,8 +1,8 @@
 {
   "name": "ClickCue",
   "short_name": "ClickCue",
-  "description": "Click track dan cue suara untuk in-ear monitoring musisi.",
-  "lang": "id",
+  "description": "Click track and cue audio for in-ear monitoring musicians.",
+  "lang": "en",
   "start_url": "/studio",
   "scope": "/",
   "display": "standalone",

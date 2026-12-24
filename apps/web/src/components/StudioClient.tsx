@@ -10,8 +10,10 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { getLocale, setLocale, t, type Locale } from '@/lib/i18n';
 import LevelMeter from '@/components/LevelMeter';
 import Waveform from '@/components/Waveform';
+import LanguageToggle from '@/components/LanguageToggle';
 import {
   PlaybackEngine,
   type PlaybackPosition,
@@ -336,6 +338,19 @@ export default function StudioClient() {
   } | null>(null);
   const [waveformBusy, setWaveformBusy] = useState(false);
 
+  const [locale, setLocaleState] = useState<Locale>('en');
+  const tt = (key: string, ...args: unknown[]) => t(key, locale, ...args);
+  useEffect(() => {
+    setLocaleState(getLocale());
+  }, []);
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+  const setAppLocale = (next: Locale) => {
+    setLocaleState(next);
+    setLocale(next);
+  };
+
   const engineRef = useRef<PlaybackEngine | null>(null);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const mcueInputRef = useRef<HTMLInputElement | null>(null);
@@ -398,7 +413,7 @@ export default function StudioClient() {
       } catch {
         // IndexedDB unavailable: start fresh
       }
-      if (!next) next = createDefaultProject();
+      if (!next) next = createDefaultProject(getLocale());
 
       const restored: Record<string, CueAudio> = {};
       for (const key of Object.keys(next.audio ?? {})) {
@@ -512,7 +527,7 @@ export default function StudioClient() {
         ...song.sections,
         {
           id,
-          name: `Bagian ${song.sections.length + 1}`,
+          name: tt('inspector.section-number', song.sections.length + 1),
           bpm: 120,
           beatsPerBar: 4,
           beatUnit: 4,
@@ -539,7 +554,7 @@ export default function StudioClient() {
     const cueCount = project?.song.cues.filter((cue) => cue.sectionId === id).length ?? 0;
     if (
       cueCount > 0 &&
-      !window.confirm(`Hapus bagian "${section.name}" beserta ${cueCount} cue di dalamnya?`)
+      !window.confirm(tt('notify.remove-section.confirm', section.name, cueCount))
     ) {
       return;
     }
@@ -566,7 +581,7 @@ export default function StudioClient() {
     if (!project || !timeline) return;
     const pos = cuePositionAt(timeline, playhead);
     if (!pos) {
-      notify('Tambahkan minimal satu bagian lagu dulu.', 'err');
+      notify(tt('notify.section-added'), 'err');
       return;
     }
     const cue: Cue = { ...defaultCue(pos.sectionId), bar: pos.bar, beat: pos.beat };
@@ -616,11 +631,11 @@ export default function StudioClient() {
     audio.onended = () => setPreviewingId((current) => (current === cue.id ? null : current));
     audio.onerror = () => {
       setPreviewingId(null);
-      notify('Audio cue gagal diputar di browser ini.', 'err');
+      notify(tt('notify.preview-error'), 'err');
     };
     audio.play().catch(() => {
       setPreviewingId(null);
-      notify('Pemutaran diblokir browser. Coba tekan Putar sekali lagi.', 'err');
+      notify(tt('notify.preview-blocked'), 'err');
     });
   }
 
@@ -630,9 +645,9 @@ export default function StudioClient() {
     baseAudio: Record<string, CueAudio>,
   ): Promise<{ project: Project; audio: Record<string, CueAudio>; fromServer: boolean }> {
     const text = cue.text.trim();
-    if (!text) throw new Error('Teks cue masih kosong.');
+    if (!text) throw new Error(tt('notify.cue-empty-error'));
     if (text.length > MAX_CUE_CHARS) {
-      throw new Error(`Teks cue melebihi ${MAX_CUE_CHARS} karakter.`);
+      throw new Error(tt('notify.cue-too-long', MAX_CUE_CHARS));
     }
     const request = {
       text,
@@ -673,9 +688,9 @@ export default function StudioClient() {
       const result = await renderOne(cue, project, audioMap);
       setProject(result.project);
       setAudioMap(result.audio);
-      notify(result.fromServer ? 'Cue selesai dibuat.' : 'Cue siap (diambil dari cache).');
+      notify(result.fromServer ? tt('notify.cue-created') : tt('notify.cue-cached'));
     } catch (err) {
-      notify((err as Error).message || 'Gagal membuat cue.', 'err');
+      notify((err as Error).message || tt('notify.cue-error'), 'err');
     } finally {
       setRendering(null);
     }
@@ -685,7 +700,7 @@ export default function StudioClient() {
     if (!project || rendering) return;
     const targets = project.song.cues.filter((cue) => cue.text.trim() && !hasAudio(cue));
     if (targets.length === 0) {
-      notify('Semua cue sudah punya audio.');
+      notify(tt('notify.cues-all-have-audio'));
       return;
     }
     let currentProject = project;
@@ -707,13 +722,18 @@ export default function StudioClient() {
         setAudioMap(currentAudio);
       } catch (err) {
         failed++;
-        lastError = (err as Error).message || 'Gagal membuat cue.';
-        if (/kuota|terlalu banyak|belum dikonfigurasi|tidak bisa menghubungi/i.test(lastError)) break;
+        lastError = (err as Error).message || tt('notify.cue-render-error');
+        if (
+          /quota|too many|not configured|unable to reach|could not reach|kuota|terlalu banyak|belum dikonfigurasi|tidak bisa menghubungi/i.test(
+            lastError,
+          )
+        )
+          break;
       }
     }
     setRendering(null);
-    if (failed === 0) notify(`${ok} cue selesai dibuat.`);
-    else notify(`${ok} cue berhasil, ${failed} gagal. ${lastError}`, 'err');
+    if (failed === 0) notify(tt('notify.cues-rendered', ok));
+    else notify(tt('notify.cues-partial', ok, failed, lastError), 'err');
   }
 
   async function chooseNewReference() {
@@ -733,9 +753,9 @@ export default function StudioClient() {
       updateSong((song) => ({ ...song, reference, referenceOffset: 0 }));
       setSelection({ kind: 'reference' });
       if (picked.handle) await idbSet('handles', sha256, picked.handle).catch(() => undefined);
-      notify('Audio referensi terhubung.');
+      notify(tt('notify.reference-connected'));
     } catch (err) {
-      notify((err as Error).message || 'Gagal memilih audio referensi.', 'err');
+      notify((err as Error).message || tt('notify.reference-choose-error'), 'err');
     } finally {
       setRefBusy(false);
     }
@@ -750,16 +770,13 @@ export default function StudioClient() {
       if (fromHandle) {
         setRefFile(fromHandle);
         setSelection({ kind: 'reference' });
-        notify('Audio referensi terhubung.');
+        notify(tt('notify.reference-connected'));
         return;
       }
       const picked = await pickAudioFile();
       if (!picked) return;
       if (!(await fileMatchesReference(picked.file, reference))) {
-        notify(
-          `File tidak cocok dengan audio referensi "${reference.name}". Pilih file yang sama persis.`,
-          'err',
-        );
+        notify(tt('notify.reference-file-mismatch', reference.name), 'err');
         return;
       }
       setRefFile(picked.file);
@@ -767,16 +784,16 @@ export default function StudioClient() {
       if (picked.handle) {
         await idbSet('handles', reference.sha256, picked.handle).catch(() => undefined);
       }
-      notify('Audio referensi terhubung.');
+      notify(tt('notify.reference-connected'));
     } catch (err) {
-      notify((err as Error).message || 'Gagal menghubungkan audio referensi.', 'err');
+      notify((err as Error).message || tt('notify.reference-link-error'), 'err');
     } finally {
       setRefBusy(false);
     }
   }
 
   function removeReference() {
-    if (!window.confirm('Hapus audio referensi dari project ini?')) return;
+    if (!window.confirm(tt('notify.remove-reference.confirm'))) return;
     if (playing) stopPlayback();
     setRefFile(null);
     updateSong((song) => ({ ...song, reference: null, referenceOffset: 0 }));
@@ -801,7 +818,7 @@ export default function StudioClient() {
   async function startEditorPlayback() {
     if (!project || !timeline) return;
     if (project.song.sections.length === 0) {
-      notify('Tambahkan minimal satu bagian lagu.', 'err');
+      notify(tt('notify.section-added'), 'err');
       return;
     }
     if (playing) {
@@ -835,21 +852,21 @@ export default function StudioClient() {
     } catch (err) {
       setPlaying(false);
       setLivePos(null);
-      notify((err as Error).message || 'Gagal memulai pemutaran.', 'err');
+      notify((err as Error).message || tt('notify.playback-error'), 'err');
     }
   }
 
   function newProject() {
     if (
       !window.confirm(
-        'Mulai project baru? Project yang sedang terbuka akan diganti (simpan .mcue dulu kalau perlu).',
+        tt('notify.new-project.confirm'),
       )
     ) {
       return;
     }
     stopPlayback();
     stopPreview();
-    setProject(createDefaultProject());
+    setProject(createDefaultProject(locale));
     setAudioMap({});
     setRefFile(null);
     setLiveSection(0);
@@ -857,14 +874,14 @@ export default function StudioClient() {
     setMuted(UNMUTED);
     setPlayhead(0);
     setMode('editor');
-    notify('Project baru dibuat.');
+    notify(tt('notify.new-project.created'));
   }
 
   function saveMcue() {
     if (!project) return;
     const bytes = buildMcue(project, audioMap);
     downloadBytes(bytes, `${slugify(project.song.title)}${MCUE_EXTENSION}`, 'application/zip');
-    notify('File .mcue diunduh. Audio referensi tetap di perangkat ini.');
+    notify(tt('notify.project-saved'));
   }
 
   async function openMcueFile(file: File) {
@@ -889,16 +906,16 @@ export default function StudioClient() {
         const resolved = await resolveStoredHandle(bundle.project.song.reference, false);
         if (resolved) setRefFile(resolved);
       }
-      notify('Project berhasil dibuka.');
+      notify(tt('notify.project-opened'));
     } catch (err) {
-      notify((err as Error).message || 'Gagal membuka file .mcue.', 'err');
+      notify((err as Error).message || tt('notify.project-open-error'));
     }
   }
 
   async function startPlayback(index: number) {
     if (!project) return;
     if (project.song.sections.length === 0) {
-      notify('Tambahkan minimal satu bagian lagu.', 'err');
+      notify(tt('notify.section-added'), 'err');
       return;
     }
     const clamped = Math.min(Math.max(index, 0), project.song.sections.length - 1);
@@ -924,7 +941,7 @@ export default function StudioClient() {
     } catch (err) {
       setPlaying(false);
       setLivePos(null);
-      notify((err as Error).message || 'Gagal memulai pemutaran.', 'err');
+      notify((err as Error).message || tt('notify.playback-error'), 'err');
     }
   }
 
@@ -965,7 +982,7 @@ export default function StudioClient() {
         return;
       }
       if (event.code === 'Space') {
-        // Biarkan tombol/link yang sedang fokus memakai aktivasi Spasi native.
+        // Let a focused button/link use native Space activation.
         if (target && ['BUTTON', 'A'].includes(target.tagName)) return;
         event.preventDefault();
         if (playing) stopPlayback();
@@ -1087,12 +1104,12 @@ export default function StudioClient() {
   }, [timeline, livePos, selectedSectionIndex]);
   const missingCues = (project?.song.cues ?? []).filter((cue) => cue.text.trim() && !hasAudio(cue));
   const sectionName = (sectionId: string) =>
-    project?.song.sections.find((section) => section.id === sectionId)?.name ?? 'Bagian';
+    project?.song.sections.find((section) => section.id === sectionId)?.name ?? tt('inspector.section');
 
   if (!ready || !project) {
     return (
       <main className="studio-loading">
-        <p>Memuat studio…</p>
+        <p>{tt('studio.loading')}</p>
       </main>
     );
   }
@@ -1113,7 +1130,7 @@ export default function StudioClient() {
   }> = [];
   const cueRowEnds: number[] = [];
   for (const entry of timeline?.cues ?? []) {
-    const text = entry.cue.text.trim() || '(cue kosong)';
+    const text = entry.cue.text.trim() || tt('arrange.cue-empty-placeholder');
     const duration = entry.cue.audioKey ? cueDurations[entry.cue.audioKey] : undefined;
     const width = cueBlockWidth(text, duration, pxPerSecond);
     const left = entry.time * pxPerSecond;
@@ -1156,7 +1173,7 @@ export default function StudioClient() {
     <main className="studio">
       <header className="studio-header">
         <div className="studio-brand">
-          <Link href="/" className="brand" aria-label="ClickCue — kembali ke beranda">
+          <Link href="/" className="brand" aria-label={tt('aria.home')}>
             <span className="brand-mark" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M5 15l7-10 7 10" strokeLinecap="round" strokeLinejoin="round" />
@@ -1165,7 +1182,7 @@ export default function StudioClient() {
             </span>
             <span>ClickCue</span>
           </Link>
-          <div className="studio-tabs" role="tablist" aria-label="Mode studio">
+          <div className="studio-tabs" role="tablist" aria-label={tt('aria.studio-mode')}>
             <button
               type="button"
               role="tab"
@@ -1173,7 +1190,7 @@ export default function StudioClient() {
               className={mode === 'editor' ? 'active' : ''}
               onClick={() => setMode('editor')}
             >
-              Editor
+              {tt('studio.editor')}
             </button>
             <button
               type="button"
@@ -1182,13 +1199,13 @@ export default function StudioClient() {
               className={mode === 'live' ? 'active' : ''}
               onClick={() => setMode('live')}
             >
-              Mode Live
+              {tt('studio.live-mode')}
             </button>
           </div>
         </div>
         <div className="studio-top-actions">
           <button type="button" className="btn subtle" onClick={newProject}>
-            Baru
+            {tt('studio.new-project')}
           </button>
           <button
             type="button"
@@ -1196,11 +1213,12 @@ export default function StudioClient() {
             onClick={() => mcueInputRef.current?.click()}
             disabled={rendering !== null}
           >
-            Buka
+            {tt('studio.open')}
           </button>
           <button type="button" className="btn primary" onClick={saveMcue} disabled={rendering !== null}>
-            Simpan .mcue
+            {tt('studio.save')}
           </button>
+          <LanguageToggle locale={locale} onChange={setAppLocale} label={tt('studio.language')} />
           <input
             ref={mcueInputRef}
             type="file"
@@ -1217,7 +1235,7 @@ export default function StudioClient() {
       {notice ? (
         <div className={`notice ${notice.kind}`} role="status" aria-live="polite">
           <span>{notice.text}</span>
-          <button type="button" onClick={() => setNotice(null)} aria-label="Tutup notifikasi">
+          <button type="button" onClick={() => setNotice(null)} aria-label={tt('aria.close-notification')}>
             ×
           </button>
         </div>
@@ -1227,30 +1245,26 @@ export default function StudioClient() {
         <div className="editor">
           <div className="project-bar">
             <label className="field project-title">
-              <span>Judul lagu</span>
+              <span>{tt('project.title-label')}</span>
               <input
                 value={project.song.title}
                 onChange={(event) =>
                   updateSong((song) => ({ ...song, title: event.target.value }))
                 }
-                placeholder="Nama lagu"
+                placeholder={tt('project.title-placeholder')}
                 maxLength={120}
               />
             </label>
             <div className="song-meta">
               <span>
-                {sections.length} bagian · {formatTime(totalDuration)} · {project.song.cues.length}{' '}
-                cue
+                {tt('project.sections-count', sections.length, formatTime(totalDuration), project.song.cues.length)}
               </span>
-              <span>
-                Output: click + cue stereo ke audio interface. Rekomendasi: Chrome/Edge desktop atau
-                iPad, bukan Bluetooth.
-              </span>
+              <span>{tt('project.output')}</span>
             </div>
           </div>
 
           <div className="editor-workspace">
-          <section className="panel arrange-panel" aria-label="Arrangement lagu">
+          <section className="panel arrange-panel" aria-label={tt('aria.arrangement')}>
             <div className="transport">
               <button
                 type="button"
@@ -1263,27 +1277,29 @@ export default function StudioClient() {
                     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor">
                       <rect x="7" y="7" width="10" height="10" rx="2" />
                     </svg>
-                    Stop
+                    {tt('transport.stop')}
                   </>
                 ) : (
                   <>
                     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor">
                       <path d="M8 5.5v13l11-6.5z" />
                     </svg>
-                    Putar
+                    {tt('transport.play')}
                   </>
                 )}
               </button>
               <span className="transport-time" aria-live="off">
                 {formatTime(playhead)} / {formatTime(totalDuration)}
               </span>
-              <span className="pill">{project.song.cues.length} cue</span>
+              <span className="pill">
+                {tt('transport.cue-count', project.song.cues.length)}
+              </span>
               <div className="transport-tools">
                 <button type="button" className="btn subtle small" onClick={addSection}>
-                  + Bagian
+                  {tt('transport.add-section')}
                 </button>
                 <button type="button" className="btn subtle small" onClick={addCueAtPlayhead}>
-                  + Cue di playhead
+                  {tt('transport.add-cue')}
                 </button>
                 <button
                   type="button"
@@ -1291,10 +1307,12 @@ export default function StudioClient() {
                   onClick={() => void renderAllCues()}
                   disabled={rendering !== null || project.song.cues.length === 0}
                 >
-                  {rendering ? `Merender ${rendering.done}/${rendering.total}…` : 'Render semua cue'}
+                  {rendering
+                    ? tt('transport.rendering', rendering.done, rendering.total)
+                    : tt('transport.render-all')}
                 </button>
                 <label className="zoom-control">
-                  <span>Zoom</span>
+                  <span>{tt('transport.zoom')}</span>
                   <input
                     type="range"
                     min={MIN_PX_PER_SECOND}
@@ -1303,7 +1321,7 @@ export default function StudioClient() {
                     value={pxPerSecond}
                     style={rangeFill(pxPerSecond, MIN_PX_PER_SECOND, MAX_PX_PER_SECOND)}
                     onChange={(event) => setPxPerSecond(Number(event.target.value))}
-                    aria-label="Zoom timeline"
+                    aria-label={tt('aria.zoom')}
                   />
                 </label>
               </div>
@@ -1312,13 +1330,28 @@ export default function StudioClient() {
             <div className="arrange-grid">
               <div className="track-heads">
                 <div className="track-head ruler-head" style={{ height: RULER_HEIGHT }}>
-                  <span className="track-label">Bar</span>
+                  <span className="track-label">{tt('arrange.ruler-title')}</span>
                 </div>
                 {(
                   [
-                    { name: 'click', label: 'Click', title: 'Click (metronom)', height: CLICK_LANE_HEIGHT },
-                    { name: 'cue', label: 'Cue', title: 'Cue TTS', height: cueLaneHeight },
-                    { name: 'reference', label: 'Ref', title: 'Audio referensi', height: REF_LANE_HEIGHT },
+                    {
+                      name: 'click',
+                      label: tt('arrange.track.click'),
+                      title: tt('arrange.track.click-title'),
+                      height: CLICK_LANE_HEIGHT,
+                    },
+                    {
+                      name: 'cue',
+                      label: tt('arrange.track.cue'),
+                      title: tt('arrange.track.cue-title'),
+                      height: cueLaneHeight,
+                    },
+                    {
+                      name: 'reference',
+                      label: tt('arrange.track.reference'),
+                      title: tt('arrange.track.reference-title'),
+                      height: REF_LANE_HEIGHT,
+                    },
                   ] as const
                 ).map((track) => {
                   const gain =
@@ -1328,6 +1361,8 @@ export default function StudioClient() {
                         ? safeGain(project.song.cueGain, 1)
                         : safeGain(project.song.referenceGain, 0.7);
                   const isMuted = Boolean(muted[track.name]);
+                  const muteLabel = `${isMuted ? tt('arrange.unmute') : tt('arrange.mute')} ${track.title}`;
+                  const volumeLabel = tt('arrange.volume', track.title, Math.round(gain * 100));
                   return (
                     <div
                       key={track.name}
@@ -1344,8 +1379,8 @@ export default function StudioClient() {
                         className="mute-btn"
                         onClick={() => toggleMute(track.name)}
                         aria-pressed={isMuted}
-                        aria-label={`${isMuted ? 'Unmute' : 'Mute'} ${track.title}`}
-                        title={`${isMuted ? 'Unmute' : 'Mute'} ${track.title}`}
+                        aria-label={muteLabel}
+                        title={muteLabel}
                       >
                         <SpeakerIcon muted={isMuted} />
                       </button>
@@ -1360,8 +1395,8 @@ export default function StudioClient() {
                         onChange={(event) =>
                           setTrackGain(track.name, Number(event.target.value))
                         }
-                        aria-label={`Volume ${track.title} (${Math.round(gain * 100)}%)`}
-                        title={`Volume ${track.title}: ${Math.round(gain * 100)}%`}
+                        aria-label={volumeLabel}
+                        title={volumeLabel}
                       />
                       <LevelMeter engineRef={engineRef} source={track.name} active={playing} />
                     </div>
@@ -1375,7 +1410,7 @@ export default function StudioClient() {
                     className="arrange-ruler"
                     style={{ height: RULER_HEIGHT }}
                     onClick={handleRulerClick}
-                    title="Klik untuk memindahkan playhead dan memilih bagian"
+                    title={tt('arrange.ruler-click')}
                   >
                     {timeline?.spans.map((span, index) => {
                       const left = span.start * pxPerSecond;
@@ -1395,7 +1430,7 @@ export default function StudioClient() {
                           style={{ left, width }}
                         >
                           <span className="ruler-section-name">
-                            {index + 1}. {span.section.name || 'Bagian'}
+                            {index + 1}. {span.section.name || tt('inspector.section')}
                           </span>
                           {bars.map((bar) => (
                             <span
@@ -1414,7 +1449,7 @@ export default function StudioClient() {
                   <div
                     className="arrange-lane click-lane"
                     style={{ height: CLICK_LANE_HEIGHT }}
-                    aria-label="Pola click"
+                    aria-label={tt('aria.click-pattern')}
                   >
                     {timeline?.spans.map((span) => {
                       const beatWidth = span.beatDuration * pxPerSecond;
@@ -1453,21 +1488,25 @@ export default function StudioClient() {
                   <div
                     className="arrange-lane cue-lane"
                     style={{ height: cueLaneHeight }}
-                    aria-label="Cue"
+                    aria-label={tt('inspector.cue')}
                     onClick={(event) => {
                       if (event.target === event.currentTarget) setSelection(null);
                     }}
                   >
                     {cueItems.length === 0 ? (
-                      <span className="lane-empty">
-                        Belum ada cue. Klik &ldquo;+ Cue di playhead&rdquo; lalu isi teksnya di inspector.
-                      </span>
+                      <span className="lane-empty">{tt('arrange.cue-empty')}</span>
                     ) : null}
                     {cueItems.map((item) => {
                       const cue = item.cue;
                       const section = sections.find((entry) => entry.id === cue.sectionId);
                       const ready = hasAudio(cue);
-                      const positionLabel = `${section?.name || 'Bagian'} · bar ${cue.bar} ketuk ${cue.beat}`;
+                      const cueText = cue.text.trim() || tt('arrange.cue-empty-placeholder');
+                      const positionLabel = tt(
+                        'arrange.position-label',
+                        section?.name || tt('inspector.section'),
+                        cue.bar,
+                        cue.beat,
+                      );
                       return (
                         <button
                           key={cue.id}
@@ -1480,15 +1519,15 @@ export default function StudioClient() {
                             top: 3 + item.row * CUE_ROW_STEP,
                             width: item.width,
                           }}
-                          title={`${cue.text.trim() || '(cue kosong)'} — ${positionLabel}`}
-                          aria-label={`Cue ${cue.text.trim() || 'kosong'} di ${positionLabel}`}
+                          title={`${cueText} — ${positionLabel}`}
+                          aria-label={tt('arrange.cue-aria', cueText, positionLabel)}
                           onFocus={() => setSelection({ kind: 'cue', id: cue.id })}
                           onPointerDown={(event) => handleCuePointerDown(event, cue, item.time)}
                           onPointerMove={handleCuePointerMove}
                           onPointerUp={handleCuePointerEnd}
                           onPointerCancel={handleCuePointerEnd}
                         >
-                          <span className="cue-block-text">{cue.text.trim() || '(cue kosong)'}</span>
+                          <span className="cue-block-text">{cueText}</span>
                           <span className="cue-block-meta">
                             {cue.bar}.{cue.beat}
                           </span>
@@ -1500,7 +1539,7 @@ export default function StudioClient() {
                   <div
                     className="arrange-lane ref-lane"
                     style={{ height: REF_LANE_HEIGHT }}
-                    aria-label="Audio referensi"
+                    aria-label={tt('aria.reference-audio')}
                     onClick={() => {
                       if (ref) setSelection({ kind: 'reference' });
                     }}
@@ -1517,8 +1556,8 @@ export default function StudioClient() {
                             ? Math.max(24, waveformForRef.duration * pxPerSecond)
                             : 220,
                         }}
-                        title="Klik untuk pengaturan referensi; geser untuk mengubah offset"
-                        aria-label={`Audio referensi ${ref.name}; klik untuk pengaturan, geser untuk offset`}
+                        title={tt('aria.reference-block-title')}
+                        aria-label={tt('aria.reference-block', ref.name)}
                         onFocus={() => setSelection({ kind: 'reference' })}
                         onPointerDown={handleRefPointerDown}
                         onPointerMove={handleRefPointerMove}
@@ -1529,7 +1568,9 @@ export default function StudioClient() {
                           <Waveform peaks={waveformForRef.peaks} />
                         ) : (
                           <span className="ref-placeholder">
-                            {waveformBusy ? 'Membaca waveform…' : 'Waveform tidak tersedia'}
+                            {waveformBusy
+                              ? tt('arrange.reading-waveform')
+                              : tt('arrange.waveform-unavailable')}
                           </span>
                         )}
                         <span className="ref-block-label">{ref.name}</span>
@@ -1542,9 +1583,7 @@ export default function StudioClient() {
                         }`}
                         onClick={() => setSelection({ kind: 'reference' })}
                       >
-                        {ref
-                          ? 'Audio referensi belum terhubung di sesi ini — hubungkan lewat inspector.'
-                          : 'Belum ada audio referensi. Pilih file lokal lewat inspector.'}
+                        {ref ? tt('aria.reference-unconnected') : tt('aria.reference-none')}
                       </button>
                     )}
                   </div>
@@ -1557,9 +1596,9 @@ export default function StudioClient() {
                 </div>
               </div>
 
-              <div className="master-meter" aria-label="Level master (RMS)">
+              <div className="master-meter" aria-label={tt('aria.master-level')}>
                 <div className="master-head" style={{ height: RULER_HEIGHT }}>
-                  dB
+                  {tt('arrange.master-db')}
                 </div>
                 <div className="master-body">
                   <LevelMeter engineRef={engineRef} source="master" active={playing} vertical />
@@ -1574,33 +1613,35 @@ export default function StudioClient() {
               </div>
             </div>
 
-            <p className="hint arrange-help">
-              Klik ruler untuk memindahkan playhead dan memilih bagian. Tombol Putar mulai dari
-              playhead. Klik waveform referensi untuk pengaturan, geser blok/waveform langsung di
-              timeline.
-            </p>
+            <p className="hint arrange-help">{tt('arrange.help')}</p>
           </section>
 
-          <section className="panel inspector" aria-label="Inspector project">
+          <section className="panel inspector" aria-label={tt('aria.project-inspector')}>
             <div className="inspector-card">
               {selectedCue ? (
                   <>
                     <div className="inspector-title">
                       <div>
-                        <span className="eyebrow">Cue</span>
+                        <span className="eyebrow">{tt('inspector.cue')}</span>
                         <h2>
-                          {selectedCueSection?.name || 'Bagian'} · bar {selectedCue.bar} ketuk{' '}
-                          {selectedCue.beat}
+                          {tt(
+                            'inspector.cue-position',
+                            selectedCueSection?.name || tt('inspector.section'),
+                            selectedCue.bar,
+                            selectedCue.beat,
+                          )}
                         </h2>
                       </div>
                       <span className={`pill ${hasAudio(selectedCue) ? 'ok' : 'warn'}`}>
-                        {hasAudio(selectedCue) ? 'Audio siap' : 'Belum di-render'}
+                        {hasAudio(selectedCue)
+                          ? tt('inspector.audio-ready')
+                          : tt('inspector.not-rendered')}
                       </span>
                     </div>
 
                     <div className="inspector-fields">
                       <label className="field">
-                        <span>Bagian</span>
+                        <span>{tt('inspector.section')}</span>
                         <select
                           value={selectedCue.sectionId}
                           onChange={(event) =>
@@ -1613,13 +1654,13 @@ export default function StudioClient() {
                         >
                           {sections.map((item) => (
                             <option key={item.id} value={item.id}>
-                              {item.name || 'Tanpa nama'}
+                              {item.name || tt('notify.section-empty-name')}
                             </option>
                           ))}
                         </select>
                       </label>
                       <label className="field">
-                        <span>Bar</span>
+                        <span>{tt('inspector.bar')}</span>
                         <input
                           type="number"
                           min={1}
@@ -1636,7 +1677,7 @@ export default function StudioClient() {
                         />
                       </label>
                       <label className="field">
-                        <span>Ketuk</span>
+                        <span>{tt('inspector.beat')}</span>
                         <input
                           type="number"
                           min={1}
@@ -1656,13 +1697,13 @@ export default function StudioClient() {
 
                     <label className="field">
                       <span>
-                        Teks cue (TTS) · {selectedCue.text.length}/{MAX_CUE_CHARS}
+                        {tt('inspector.cue-text', selectedCue.text.length, MAX_CUE_CHARS)}
                       </span>
                       <textarea
                         rows={3}
                         value={selectedCue.text}
                         maxLength={MAX_CUE_CHARS}
-                        placeholder='Contoh: "Reff, 1 2 3 4" atau "Gitar solo, 4 bar"'
+                        placeholder={tt('inspector.cue-placeholder')}
                         onChange={(event) =>
                           updateCue(selectedCue.id, { text: event.target.value })
                         }
@@ -1676,7 +1717,7 @@ export default function StudioClient() {
                         onClick={() => void generateCue(selectedCue)}
                         disabled={rendering !== null || !selectedCue.text.trim()}
                       >
-                        Generate
+                        {tt('inspector.generate')}
                       </button>
                       <button
                         type="button"
@@ -1684,7 +1725,9 @@ export default function StudioClient() {
                         onClick={() => previewCue(selectedCue)}
                         disabled={!hasAudio(selectedCue)}
                       >
-                        {previewingId === selectedCue.id ? 'Memutar…' : 'Putar cue'}
+                        {previewingId === selectedCue.id
+                          ? tt('inspector.playing')
+                          : tt('inspector.play-cue')}
                       </button>
                       <button
                         type="button"
@@ -1692,15 +1735,15 @@ export default function StudioClient() {
                         onClick={() => removeCue(selectedCue.id)}
                       >
                         <UiIcon name="trash" size={14} />
-                        Hapus cue
+                        {tt('inspector.delete-cue')}
                       </button>
                     </div>
 
                     <details className="cue-adv">
-                      <summary>Suara, kecepatan, dan level</summary>
+                      <summary>{tt('inspector.advanced')}</summary>
                       <div className="cue-adv-grid">
                         <label className="field">
-                          <span>Bahasa</span>
+                          <span>{tt('inspector.language')}</span>
                           <select
                             value={selectedCue.languageCode}
                             onChange={(event) =>
@@ -1722,17 +1765,17 @@ export default function StudioClient() {
                           </select>
                         </label>
                         <label className="field">
-                          <span>Voice (opsional)</span>
+                          <span>{tt('inspector.voice')}</span>
                           <input
                             value={selectedCue.voice}
-                            placeholder="Default Google"
+                            placeholder={tt('inspector.voice-placeholder')}
                             onChange={(event) =>
                               updateCue(selectedCue.id, { voice: event.target.value })
                             }
                           />
                         </label>
                         <label className="field">
-                          <span>Kecepatan ({selectedCue.speakingRate.toFixed(2)}x)</span>
+                          <span>{tt('inspector.speed', selectedCue.speakingRate.toFixed(2))}</span>
                           <input
                             type="number"
                             min={0.5}
@@ -1750,7 +1793,7 @@ export default function StudioClient() {
                           />
                         </label>
                         <label className="field">
-                          <span>Volume cue ({Math.round(selectedCue.gain * 100)}%)</span>
+                          <span>{tt('inspector.volume', Math.round(selectedCue.gain * 100))}</span>
                           <input
                             type="range"
                             min={0}
@@ -1767,12 +1810,15 @@ export default function StudioClient() {
                         </label>
                         <label className="field">
                           <span>
-                            Pan (
+                            {tt('inspector.pan')} (
                             {selectedCue.pan === 0
-                              ? 'tengah'
+                              ? tt('inspector.pan-center')
                               : selectedCue.pan < 0
-                                ? `kiri ${Math.round(Math.abs(selectedCue.pan) * 100)}%`
-                                : `kanan ${Math.round(selectedCue.pan * 100)}%`}
+                                ? tt(
+                                    'inspector.pan-left',
+                                    Math.round(Math.abs(selectedCue.pan) * 100),
+                                  )
+                                : tt('inspector.pan-right', Math.round(selectedCue.pan * 100))}
                             )
                           </span>
                           <input
@@ -1797,13 +1843,16 @@ export default function StudioClient() {
                     <div className="inspector-title section-card-head">
                       <div>
                         <span className="eyebrow">
-                          Bagian {selectedSectionIndexInSong + 1}
+                          {tt('inspector.section-number', selectedSectionIndexInSong + 1)}
                         </span>
                         <div className="card-title-row">
-                          <h2>{selectedSection.name || 'Tanpa nama'}</h2>
+                          <h2>{selectedSection.name || tt('notify.section-empty-name')}</h2>
                           <span
                             className="duration-pill"
-                            aria-label={`Durasi ${formatTime(selectedSectionDuration)}`}
+                            aria-label={tt(
+                              'inspector.duration',
+                              formatTime(selectedSectionDuration),
+                            )}
                           >
                             <UiIcon name="stopwatch" size={13} />
                             {formatTime(selectedSectionDuration)}
@@ -1816,12 +1865,12 @@ export default function StudioClient() {
                         onClick={() => removeSection(selectedSection.id)}
                       >
                         <UiIcon name="trash" size={14} />
-                        Hapus bagian
+                        {tt('inspector.delete-section')}
                       </button>
                     </div>
 
                     <label className="field section-name-field">
-                      <span>Nama bagian</span>
+                      <span>{tt('inspector.section-name')}</span>
                       <span className="input-with-icon">
                         <input
                           value={selectedSection.name}
@@ -1836,7 +1885,7 @@ export default function StudioClient() {
 
                     <div className="section-settings-grid">
                       <div className="field">
-                        <label htmlFor="section-bpm">BPM</label>
+                        <label htmlFor="section-bpm">{tt('inspector.bpm')}</label>
                         <div className="stepper">
                           <input
                             id="section-bpm"
@@ -1864,7 +1913,7 @@ export default function StudioClient() {
                                   bpm: Math.max(30, selectedSection.bpm - 1),
                                 })
                               }
-                              aria-label="Kurangi BPM"
+                              aria-label={tt('inspector.bpm-decrease')}
                             >
                               −
                             </button>
@@ -1876,7 +1925,7 @@ export default function StudioClient() {
                                   bpm: Math.min(320, selectedSection.bpm + 1),
                                 })
                               }
-                              aria-label="Tambah BPM"
+                              aria-label={tt('inspector.bpm-increase')}
                             >
                               +
                             </button>
@@ -1886,7 +1935,7 @@ export default function StudioClient() {
                       </div>
 
                       <div className="field">
-                        <span>Birama</span>
+                        <span>{tt('inspector.time-signature')}</span>
                         <div className="birama-control">
                           <span className="birama-select">
                             <select
@@ -1896,7 +1945,7 @@ export default function StudioClient() {
                                   beatsPerBar: numberOr(event.target.value, 4),
                                 })
                               }
-                              aria-label="Pembilang birama"
+                              aria-label={tt('inspector.time-signature-numerator')}
                             >
                               {BAR_OPTIONS.map((option) => (
                                 <option key={option} value={option}>
@@ -1916,7 +1965,7 @@ export default function StudioClient() {
                                   beatUnit: numberOr(event.target.value, 4),
                                 })
                               }
-                              aria-label="Penyebut birama"
+                              aria-label={tt('inspector.time-signature-denominator')}
                             >
                               <option value={4}>4</option>
                               <option value={8}>8</option>
@@ -1926,7 +1975,7 @@ export default function StudioClient() {
                       </div>
 
                       <div className="field">
-                        <label htmlFor="section-bars">Jumlah bar</label>
+                        <label htmlFor="section-bars">{tt('inspector.bars')}</label>
                         <div className="stepper">
                           <input
                             id="section-bars"
@@ -1954,7 +2003,7 @@ export default function StudioClient() {
                                   bars: Math.max(1, selectedSection.bars - 1),
                                 })
                               }
-                              aria-label="Kurangi jumlah bar"
+                              aria-label={tt('inspector.bars-decrease')}
                             >
                               −
                             </button>
@@ -1966,17 +2015,17 @@ export default function StudioClient() {
                                   bars: Math.min(999, selectedSection.bars + 1),
                                 })
                               }
-                              aria-label="Tambah jumlah bar"
+                              aria-label={tt('inspector.bars-increase')}
                             >
                               +
                             </button>
                           </div>
-                          <span className="stepper-unit">bar</span>
+                          <span className="stepper-unit">{tt('inspector.bar')}</span>
                         </div>
                       </div>
 
                       <div className="field">
-                        <label htmlFor="section-subdivision">Subdivisi click</label>
+                        <label htmlFor="section-subdivision">{tt('inspector.subdivision')}</label>
                         <select
                           id="section-subdivision"
                           value={selectedSection.subdivision}
@@ -1986,8 +2035,8 @@ export default function StudioClient() {
                             })
                           }
                         >
-                          <option value={1}>Tiap ketukan</option>
-                          <option value={2}>2x (subdivisi)</option>
+                          <option value={1}>{tt('inspector.subdivision-1')}</option>
+                          <option value={2}>{tt('inspector.subdivision-2')}</option>
                         </select>
                       </div>
                     </div>
@@ -1995,8 +2044,10 @@ export default function StudioClient() {
                     <div className="inspector-note plain">
                       <UiIcon name="info" size={15} />
                       <p>
-                        Durasi bagian ini {formatTime(selectedSectionDuration)}. Menghapus bagian
-                        juga akan menghapus cue di dalamnya.
+                        {tt(
+                          'inspector.section-deleted-note',
+                          formatTime(selectedSectionDuration),
+                        )}
                       </p>
                     </div>
                   </>
@@ -2004,13 +2055,15 @@ export default function StudioClient() {
                   <>
                     <div className="inspector-title ref-card-head">
                       <div>
-                        <span className="eyebrow">Audio</span>
-                        <h2>Referensi lokal</h2>
+                        <span className="eyebrow">{tt('inspector.audio')}</span>
+                        <h2>{tt('inspector.local-reference')}</h2>
                       </div>
                       {ref ? (
                         <span className={`status-pill ${refConnected ? 'ok' : 'warn'}`}>
                           <span className="status-dot" aria-hidden="true" />
-                          {refConnected ? 'Terhubung' : 'Belum terhubung'}
+                          {refConnected
+                            ? tt('inspector.reference-connected')
+                            : tt('inspector.reference-disconnected')}
                         </span>
                       ) : null}
                     </div>
@@ -2024,8 +2077,7 @@ export default function StudioClient() {
                           <div className="ref-file-text">
                             <p className="ref-file-name">{ref.name}</p>
                             <p className="ref-file-meta">
-                              Sidik: {ref.sha256.slice(0, 12)}… · file tidak ikut tersimpan di
-                              .mcue
+                              {tt('inspector.reference-name', ref.sha256.slice(0, 12))}
                             </p>
                           </div>
                         </div>
@@ -2038,7 +2090,9 @@ export default function StudioClient() {
                               disabled={refBusy}
                             >
                               <UiIcon name="link" size={14} />
-                              {refBusy ? 'Memeriksa…' : 'Hubungkan file'}
+                              {refBusy
+                                ? tt('inspector.checking')
+                                : tt('inspector.connect-file')}
                             </button>
                           ) : null}
                           <button
@@ -2048,7 +2102,7 @@ export default function StudioClient() {
                             disabled={refBusy}
                           >
                             <UiIcon name="swap" size={14} />
-                            Ganti file
+                            {tt('inspector.change-file')}
                           </button>
                           <button
                             type="button"
@@ -2056,7 +2110,7 @@ export default function StudioClient() {
                             onClick={removeReference}
                           >
                             <UiIcon name="trash" size={14} />
-                            Hapus
+                            {tt('inspector.delete')}
                           </button>
                         </div>
                       </div>
@@ -2066,9 +2120,7 @@ export default function StudioClient() {
                           <span className="ref-file-icon" aria-hidden="true">
                             <UiIcon name="waveform" size={18} />
                           </span>
-                          <p className="ref-file-meta">
-                            Belum ada backing track. File tetap di perangkat ini dan tidak di-upload.
-                          </p>
+                          <p className="ref-file-meta">{tt('inspector.no-backing-track')}</p>
                         </div>
                         <button
                           type="button"
@@ -2076,7 +2128,9 @@ export default function StudioClient() {
                           onClick={chooseNewReference}
                           disabled={refBusy}
                         >
-                          {refBusy ? 'Membaca file…' : 'Pilih audio referensi'}
+                          {refBusy
+                            ? tt('inspector.reading-file')
+                            : tt('inspector.choose-reference')}
                         </button>
                       </div>
                     )}
@@ -2084,15 +2138,15 @@ export default function StudioClient() {
                     {ref ? (
                       <>
                         <div className="ref-control-group">
-                          <span className="group-label">Offset referensi (detik)</span>
+                          <span className="group-label">{tt('inspector.offset-label')}</span>
                           <div className="offset-row">
                             <button
                               type="button"
                               className="btn subtle small"
                               onClick={() => setReferenceOffset(referenceOffset - 0.01)}
-                              aria-label="Geser referensi 10 milidetik lebih awal"
+                              aria-label={tt('inspector.offset-earlier')}
                             >
-                              −10 ms
+                              {tt('inspector.offset-minus')}
                             </button>
                             <span className="offset-input-wrap">
                               <input
@@ -2102,7 +2156,7 @@ export default function StudioClient() {
                                 max={MAX_REFERENCE_OFFSET}
                                 step={0.01}
                                 defaultValue={Number(referenceOffset.toFixed(3))}
-                                aria-label="Offset referensi (detik)"
+                                aria-label={tt('inspector.offset-label')}
                                 onBlur={(event) =>
                                   setReferenceOffset(numberOr(event.target.value, referenceOffset))
                                 }
@@ -2111,23 +2165,23 @@ export default function StudioClient() {
                                 }}
                               />
                               <span className="offset-unit" aria-hidden="true">
-                                s
+                                {tt('inspector.offset-unit')}
                               </span>
                             </span>
                             <button
                               type="button"
                               className="btn subtle small"
                               onClick={() => setReferenceOffset(referenceOffset + 0.01)}
-                              aria-label="Geser referensi 10 milidetik lebih lambat"
+                              aria-label={tt('inspector.offset-later')}
                             >
-                              +10 ms
+                              {tt('inspector.offset-plus')}
                             </button>
                             <button
                               type="button"
                               className="btn subtle small"
                               onClick={() => setReferenceOffset(0)}
                             >
-                              Reset
+                              {tt('inspector.offset-reset')}
                             </button>
                           </div>
                         </div>
@@ -2138,14 +2192,14 @@ export default function StudioClient() {
                             checked={snapReference}
                             onChange={(event) => setSnapReference(event.target.checked)}
                           />
-                          <span>Snap ke grid ketuk saat waveform digeser</span>
+                          <span>{tt('inspector.snap')}</span>
                         </label>
                       </>
                     ) : null}
 
                     <div className="ref-volume">
                       <span className="group-label">
-                        Volume referensi ({Math.round(referenceGain * 100)}%)
+                        {tt('inspector.volume-label', Math.round(referenceGain * 100))}
                       </span>
                       <div className="volume-row">
                         <span className="volume-icon" aria-hidden="true">
@@ -2161,7 +2215,7 @@ export default function StudioClient() {
                           onChange={(event) =>
                             setTrackGain('reference', Number(event.target.value))
                           }
-                          aria-label="Volume audio referensi"
+                          aria-label={tt('inspector.volume-aria')}
                           style={rangeFill(referenceGain, 0, MAX_GAIN)}
                         />
                         <span className="volume-value">
@@ -2173,10 +2227,7 @@ export default function StudioClient() {
                     {ref ? (
                       <div className="inspector-note">
                         <UiIcon name="info" size={15} />
-                        <p>
-                          Positif = referensi mulai lebih lambat. Geser waveform di lane Referensi,
-                          atau gunakan tombol/input ini.
-                        </p>
+                        <p>{tt('inspector.offset-note')}</p>
                       </div>
                     ) : null}
                   </>
@@ -2184,15 +2235,11 @@ export default function StudioClient() {
                   <>
                     <div className="inspector-title">
                       <div>
-                        <span className="eyebrow">Inspector</span>
-                        <h2>Pilih item di timeline</h2>
+                        <span className="eyebrow">{tt('inspector.title')}</span>
+                        <h2>{tt('inspector.choose-item')}</h2>
                       </div>
                     </div>
-                    <p className="hint">
-                      Klik ruler untuk memilih bagian dan memindah playhead. Klik blok cue untuk
-                      mengedit teks, suara, dan levelnya. Klik waveform atau lane referensi untuk
-                      mengatur file, offset, dan volumenya.
-                    </p>
+                    <p className="hint">{tt('inspector.choose-item-body')}</p>
                   </>
                 )}
             </div>
@@ -2201,31 +2248,35 @@ export default function StudioClient() {
         </div>
       ) : (
         <div className="live">
-          <section className="live-panel" aria-label="Mode live">
+          <section className="live-panel" aria-label={tt('aria.live-mode')}>
             <div className="live-top">
               <div>
-                <span className="eyebrow">{playing ? 'Sedang berjalan' : 'Siap dimulai'}</span>
+                <span className="eyebrow">
+                  {playing ? tt('live.status-playing') : tt('live.status-ready')}
+                </span>
                 <div className="live-section-name">
-                  {displaySpan?.section.name || 'Belum ada bagian'}
+                  {displaySpan?.section.name || tt('live.no-section')}
                 </div>
                 <div className="live-position" aria-live="off">
                   {livePos
-                    ? `Bar ${livePos.bar} · Ketuk ${livePos.beat}`
-                    : `Mulai dari bagian ${selectedSectionIndex + 1}`}
+                    ? tt('live.bar-beat', livePos.bar, livePos.beat)
+                    : tt('live.start-from-section', selectedSectionIndex + 1)}
                 </div>
                 {livePos && livePos.countInLeft > 0 ? (
-                  <div className="count-in">Hitung masuk… mulai dalam {livePos.countInLeft.toFixed(1)} detik</div>
+                  <div className="count-in">
+                    {tt('live.count-in', livePos.countInLeft.toFixed(1))}
+                  </div>
                 ) : null}
               </div>
               <div className="live-clock">
                 <span>
                   {livePos ? formatTime(livePos.time) : '0:00'} / {formatTime(totalDuration)}
                 </span>
-                <span className="hint">Kiri-kanan keluaran ke mixer/IEM</span>
+                <span className="hint">{tt('live.output-hint')}</span>
               </div>
             </div>
 
-            <div className="live-chips" aria-label="Pilih bagian">
+            <div className="live-chips" aria-label={tt('aria.choose-section')}>
               {sections.map((section, index) => (
                 <button
                   key={section.id}
@@ -2234,7 +2285,7 @@ export default function StudioClient() {
                   onClick={() => goToSection(index)}
                 >
                   <span>{index + 1}</span>
-                  {section.name || `Bagian ${index + 1}`}
+                  {section.name || tt('inspector.section-number', index + 1)}
                 </button>
               ))}
             </div>
@@ -2246,14 +2297,14 @@ export default function StudioClient() {
                 onClick={() => goToSection(selectedSectionIndex - 1)}
                 disabled={selectedSectionIndex <= 0}
               >
-                Sebelumnya
+                {tt('live.previous')}
               </button>
               {playing ? (
                 <button type="button" className="btn primary live-main" onClick={stopPlayback}>
                   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor">
                     <rect x="7" y="7" width="10" height="10" rx="2" />
                   </svg>
-                  Stop
+                  {tt('transport.stop')}
                 </button>
               ) : (
                 <button
@@ -2264,7 +2315,7 @@ export default function StudioClient() {
                   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor">
                     <path d="M8 5.5v13l11-6.5z" />
                   </svg>
-                  Mulai
+                  {tt('live.start')}
                 </button>
               )}
               <button
@@ -2273,7 +2324,7 @@ export default function StudioClient() {
                 onClick={() => goToSection(selectedSectionIndex + 1)}
                 disabled={selectedSectionIndex >= sections.length - 1}
               >
-                Berikutnya
+                {tt('live.next')}
               </button>
             </div>
 
@@ -2284,71 +2335,81 @@ export default function StudioClient() {
                   checked={countIn}
                   onChange={(event) => setCountIn(event.target.checked)}
                 />
-                <span>Hitung masuk 1 bar sebelum mulai</span>
+                <span>{tt('live.count-in-option')}</span>
               </label>
               {ref ? (
                 <span className={`pill ${refConnected ? 'ok' : 'warn'}`}>
-                  Audio referensi {refConnected ? 'terhubung' : 'belum terhubung'}
+                  {refConnected
+                    ? tt('live.reference-connected')
+                    : tt('live.reference-disconnected')}
                 </span>
               ) : (
-                <span className="pill">Tanpa audio referensi</span>
+                <span className="pill">{tt('live.no-reference')}</span>
               )}
             </div>
 
             {!refConnected && ref ? (
               <div className="live-warning">
-                <span>
-                  Audio referensi belum terhubung di sesi ini. Hubungkan lewat tab Editor agar ikut
-                  berbunyi.
-                </span>
+                <span>{tt('live.reference-warning')}</span>
                 <button type="button" className="btn subtle small" onClick={() => setMode('editor')}>
-                  Ke Editor
+                  {tt('inspector.go-editor')}
                 </button>
               </div>
             ) : null}
 
             {missingCues.length > 0 ? (
               <div className="live-warning error">
-                <span>
-                  {missingCues.length} cue belum punya audio dan tidak akan berbunyi. Render dulu di
-                  Editor.
-                </span>
+                <span>{tt('live.missing-cues', missingCues.length)}</span>
                 <button type="button" className="btn subtle small" onClick={() => setMode('editor')}>
-                  Ke Editor
+                  {tt('inspector.go-editor')}
                 </button>
               </div>
             ) : null}
 
             <div className="next-cue">
-              <span className="eyebrow">Cue berikutnya</span>
+              <span className="eyebrow">{tt('inspector.next-cue')}</span>
               {nextCue ? (
                 <p>
-                  <strong>{nextCue.cue.text || '(teks kosong)'}</strong>
+                  <strong>{nextCue.cue.text || tt('live.cue-empty')}</strong>
                   <span className="hint">
                     {' '}
-                    · {sectionName(nextCue.cue.sectionId)} bar {nextCue.cue.bar} ketuk {nextCue.cue.beat}
-                    {nextCue.cue.audioKey && audioMap[nextCue.cue.audioKey] ? '' : ' · belum di-render'}
+                    ·{' '}
+                    {tt(
+                      'live.cue-position',
+                      sectionName(nextCue.cue.sectionId),
+                      nextCue.cue.bar,
+                      nextCue.cue.beat,
+                    )}
+                    {nextCue.cue.audioKey && audioMap[nextCue.cue.audioKey]
+                      ? ''
+                      : tt('inspector.next-cue-not-rendered')}
                   </span>
                 </p>
               ) : (
-                <p className="hint">Tidak ada cue setelah posisi ini.</p>
+                <p className="hint">{tt('inspector.next-cue-empty')}</p>
               )}
             </div>
 
             <div className="live-shortcuts">
-              <span><kbd>Spasi</kbd> mulai / stop</span>
-              <span><kbd>←</kbd> <kbd>→</kbd> pindah bagian</span>
-              <span><kbd>Esc</kbd> stop</span>
+              <span>
+                <kbd>Space</kbd> {tt('inspector.shortcuts-space')}
+              </span>
+              <span>
+                <kbd>←</kbd> <kbd>→</kbd> {tt('inspector.shortcuts-arrows')}
+              </span>
+              <span>
+                <kbd>Esc</kbd> {tt('inspector.shortcuts-esc')}
+              </span>
             </div>
           </section>
 
-          <aside className="panel live-notes" aria-label="Catatan panggung">
-            <h2>Sebelum tampil</h2>
+          <aside className="panel live-notes" aria-label={tt('aria.stage-notes')}>
+            <h2>{tt('inspector.stage-notes-title')}</h2>
             <ul>
-              <li>Gunakan kabel USB audio interface ke mixer/IEM, bukan Bluetooth.</li>
-              <li>Layar tetap menyala dan jangan kunci perangkat; pasang app sebagai PWA.</li>
-              <li>Semua cue dan audio referensi sudah tersedia offline setelah dibuka sekali.</li>
-              <li>Tidak ada export WAV: file .mcue menyimpan sequence, bukan audio referensi.</li>
+              <li>{tt('inspector.stage-notes-1')}</li>
+              <li>{tt('inspector.stage-notes-2')}</li>
+              <li>{tt('inspector.stage-notes-3')}</li>
+              <li>{tt('inspector.stage-notes-4')}</li>
             </ul>
           </aside>
         </div>

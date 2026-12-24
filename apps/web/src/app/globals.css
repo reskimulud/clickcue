@@ -963,6 +963,57 @@ p {
   flex-wrap: wrap;
 }
 
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.lang-toggle:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(148, 163, 184, 0.34);
+}
+
+.lang-toggle > span {
+  color: var(--muted);
+}
+
+.lang-toggle select {
+  width: auto;
+  min-height: 0;
+  padding: 0 20px 0 2px;
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+  background-position: right 2px center;
+  background-size: 11px 11px;
+  color: var(--fg);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lang-toggle select:hover {
+  border: none;
+}
+
+.lang-toggle select:focus-visible {
+  outline: 2px solid var(--primary-text);
+  outline-offset: 2px;
+  border: none;
+  box-shadow: none;
+}
+
 .notice {
   position: sticky;
   top: 66px;

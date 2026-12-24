@@ -3,7 +3,7 @@ import StudioClient from '@/components/StudioClient';
 
 export const metadata: Metadata = {
   title: 'Studio',
-  description: 'Editor click track dan cue TTS ClickCue.',
+  description: 'ClickCue click track and TTS cue editor.',
 };
 
 export default function StudioPage() {

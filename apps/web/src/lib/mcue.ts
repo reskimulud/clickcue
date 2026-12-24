@@ -92,14 +92,14 @@ function safeNumber(value: unknown, fallback: number, min: number, max: number):
 }
 
 function sanitizeSong(raw: unknown): Song {
-  if (!isRecord(raw)) throw new Error('Struktur lagu tidak valid.');
+  if (!isRecord(raw)) throw new Error('Invalid song structure.');
   const rawSections = Array.isArray(raw.sections) ? raw.sections : [];
   const sections: Section[] = [];
   for (const item of rawSections) {
     if (!isRecord(item) || typeof item.id !== 'string' || !item.id) continue;
     sections.push({
       id: item.id.slice(0, 128),
-      name: safeString(item.name, 'Bagian').slice(0, 40),
+      name: safeString(item.name, 'Section').slice(0, 40),
       bpm: safeNumber(item.bpm, 120, 20, 320),
       beatsPerBar: Math.round(safeNumber(item.beatsPerBar, 4, 1, 16)),
       beatUnit: item.beatUnit === 8 ? 8 : 4,
@@ -145,7 +145,7 @@ function sanitizeSong(raw: unknown): Song {
   }
 
   return {
-    title: safeString(raw.title, 'Lagu').slice(0, 120),
+    title: safeString(raw.title, 'Song').slice(0, 120),
     sections,
     cues,
     reference,
@@ -158,7 +158,7 @@ function sanitizeSong(raw: unknown): Song {
 
 export function parseMcue(bytes: Uint8Array): McueBundle {
   if (bytes.byteLength === 0 || bytes.byteLength > MAX_MCUE_BYTES) {
-    throw new Error('File .mcue kosong atau terlalu besar (maksimal 100 MB).');
+    throw new Error('Empty or oversized .mcue file (max 100 MB).');
   }
   let files: Record<string, Uint8Array>;
   try {
@@ -169,21 +169,21 @@ export function parseMcue(bytes: Uint8Array): McueBundle {
           : AUDIO_ENTRY_PATTERN.test(file.name) && file.originalSize <= MAX_CUE_AUDIO_BYTES,
     });
   } catch {
-    throw new Error('File bukan arsip .mcue yang valid.');
+    throw new Error('File is not a valid .mcue archive.');
   }
   const projectBytes = files['project.json'];
-  if (!projectBytes) throw new Error('File .mcue tidak berisi project.json.');
+  if (!projectBytes) throw new Error('.mcue file does not contain project.json.');
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(strFromU8(projectBytes));
   } catch {
-    throw new Error('project.json di dalam .mcue rusak.');
+    throw new Error('project.json inside .mcue is corrupted.');
   }
-  if (!isRecord(parsed)) throw new Error('Format project tidak dikenal.');
-  if (parsed.format !== 1) throw new Error('Versi project tidak didukung.');
+  if (!isRecord(parsed)) throw new Error('Unknown project format.');
+  if (parsed.format !== 1) throw new Error('Unsupported project version.');
   if (typeof parsed.id !== 'string' || !parsed.id) {
-    throw new Error('Struktur project tidak lengkap.');
+    throw new Error('Incomplete project structure.');
   }
 
   const song = sanitizeSong(parsed.song);

@@ -8,7 +8,7 @@ function offlineContext(): OfflineAudioContext {
     typeof OfflineAudioContext !== 'undefined'
       ? OfflineAudioContext
       : win.webkitOfflineAudioContext;
-  if (!OfflineCtor) throw new Error('Decoder audio browser tidak tersedia.');
+  if (!OfflineCtor) throw new Error('Browser audio decoder unavailable.');
   return new OfflineCtor(1, 1, 44100);
 }
 

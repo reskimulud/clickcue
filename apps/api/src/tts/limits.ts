@@ -18,15 +18,15 @@ export function normalizeText(text: string): string {
 
 export function validateTtsInput(body: unknown): ValidationResult {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return { ok: false, error: 'Body harus berupa objek JSON.' };
+    return { ok: false, error: 'Body must be a JSON object.' };
   }
   const b = body as Record<string, unknown>;
 
-  if (typeof b.text !== 'string') return { ok: false, error: 'Teks cue wajib diisi.' };
+  if (typeof b.text !== 'string') return { ok: false, error: 'Cue text is required.' };
   const text = normalizeText(b.text);
-  if (!text) return { ok: false, error: 'Teks cue wajib diisi.' };
+  if (!text) return { ok: false, error: 'Cue text is required.' };
   if (text.length > MAX_TEXT_CHARS) {
-    return { ok: false, error: `Teks cue maksimal ${MAX_TEXT_CHARS} karakter.` };
+    return { ok: false, error: `Cue text is limited to ${MAX_TEXT_CHARS} characters.` };
   }
 
   const languageCode =
@@ -34,12 +34,12 @@ export function validateTtsInput(body: unknown): ValidationResult {
       ? b.languageCode.trim()
       : DEFAULT_LANGUAGE;
   if (!/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(languageCode)) {
-    return { ok: false, error: 'Kode bahasa tidak valid.' };
+    return { ok: false, error: 'Invalid language code.' };
   }
 
   const voice = typeof b.voice === 'string' ? b.voice.trim() : '';
   if (voice && !/^[A-Za-z0-9-]{1,64}$/.test(voice)) {
-    return { ok: false, error: 'Nama voice tidak valid.' };
+    return { ok: false, error: 'Invalid voice name.' };
   }
 
   const rawRate =

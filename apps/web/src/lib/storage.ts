@@ -6,7 +6,7 @@ export type StoreName = 'kv' | 'tts' | 'handles';
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
-      reject(new Error('IndexedDB tidak tersedia di lingkungan ini.'));
+      reject(new Error('IndexedDB is not available in this environment.'));
       return;
     }
     const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -17,7 +17,7 @@ function openDb(): Promise<IDBDatabase> {
       }
     };
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error('Gagal membuka IndexedDB.'));
+    request.onerror = () => reject(request.error ?? new Error('Failed to open IndexedDB.'));
   });
 }
 
