@@ -253,7 +253,8 @@ type UiIconName =
   | 'swap'
   | 'link'
   | 'copy'
-  | 'grip';
+  | 'grip'
+  | 'chevron';
 
 function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number }) {
   return (
@@ -307,6 +308,8 @@ function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number }) {
         </>
       ) : name === 'grip' ? (
         <path d="M5 7h14M5 12h14M5 17h14" />
+      ) : name === 'chevron' ? (
+        <path d="M6 9l6 6 6-6" />
       ) : (
         <>
           <path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1.4 1.4" />
@@ -343,6 +346,7 @@ export default function StudioClient() {
   const [pxPerSecond, setPxPerSecond] = useState(40);
   const [snapReference, setSnapReference] = useState(true);
   const [dragSectionId, setDragSectionId] = useState<string | null>(null);
+  const [openSectionCard, setOpenSectionCard] = useState<'order' | 'detail' | null>('detail');
   const [waveform, setWaveform] = useState<{
     key: string;
     duration: number;
@@ -1028,9 +1032,9 @@ export default function StudioClient() {
 
   // Keep the selected section visible in the arrange list.
   useEffect(() => {
-    if (selection?.kind !== 'section') return;
+    if (openSectionCard !== 'order' || selection?.kind !== 'section') return;
     sectionItemRefs.current[selection.id]?.scrollIntoView({ block: 'nearest' });
-  }, [selection]);
+  }, [selection, openSectionCard]);
 
   useEffect(() => {
     if (!dragSectionId) return;
@@ -1707,18 +1711,24 @@ export default function StudioClient() {
 
           </section>
 
-          <section
-            className={`panel inspector${selectedSection ? ' has-arrange' : ''}`}
-            aria-label={tt('aria.project-inspector')}
-          >
+          <section className="panel inspector" aria-label={tt('aria.project-inspector')}>
             {selectedSection ? (
-              <div className="inspector-card arrange-sections-card">
-                <div className="inspector-title">
-                  <div>
-                    <h2>{tt('inspector.section-order')}</h2>
-                  </div>
-                </div>
+              <div className={`inspector-card arrange-sections-card${openSectionCard === 'order' ? ' open' : ''}`}>
+                <button
+                  type="button"
+                  className="arrange-toggle"
+                  aria-expanded={openSectionCard === 'order'}
+                  aria-controls="arrange-section-list"
+                  onClick={() =>
+                    setOpenSectionCard((open) => (open === 'order' ? null : 'order'))
+                  }
+                >
+                  <h2>{tt('inspector.section-order')}</h2>
+                  <UiIcon name="chevron" size={16} />
+                </button>
+                {openSectionCard === 'order' ? (
                 <ul
+                  id="arrange-section-list"
                   className="arrange-section-list"
                   ref={sectionListRef}
                   aria-label={tt('inspector.section-order')}
@@ -1767,9 +1777,12 @@ export default function StudioClient() {
                     );
                   })}
                 </ul>
+                ) : null}
               </div>
             ) : null}
-            <div className={`inspector-card${selectedSection ? ' section-detail-card' : ''}`}>
+            <div
+              className={`inspector-card${selectedSection ? ` section-detail-card${openSectionCard === 'detail' ? ' open' : ''}` : ''}`}
+            >
               {selectedCue ? (
                   <>
                     <div className="inspector-title">
@@ -1992,35 +2005,62 @@ export default function StudioClient() {
                   </>
                 ) : selectedSection ? (
                   <>
-                    <div className="inspector-title section-card-head">
-                      <div>
-                        <span className="eyebrow">
-                          {tt('inspector.section-number', selectedSectionIndexInSong + 1)}
-                        </span>
-                        <div className="card-title-row">
-                          <h2>{selectedSection.name || tt('notify.section-empty-name')}</h2>
-                          <span
-                            className="duration-pill"
-                            aria-label={tt(
-                              'inspector.duration',
-                              formatTime(selectedSectionDuration),
-                            )}
-                          >
-                            <UiIcon name="stopwatch" size={13} />
-                            {formatTime(selectedSectionDuration)}
-                          </span>
-                        </div>
-                      </div>
+                    <div className="section-card-head">
                       <button
                         type="button"
-                        className="soft-danger-btn"
-                        onClick={() => removeSection(selectedSection.id)}
+                        className="section-card-toggle"
+                        aria-expanded={openSectionCard === 'detail'}
+                        aria-controls="section-detail-body"
+                        onClick={() =>
+                          setOpenSectionCard((open) => (open === 'detail' ? null : 'detail'))
+                        }
                       >
-                        <UiIcon name="trash" size={14} />
-                        {tt('inspector.delete-section')}
+                        <span className="section-toggle-text">
+                          <span className="eyebrow">
+                            {tt('inspector.section-number', selectedSectionIndexInSong + 1)}
+                          </span>
+                          <span className="card-title-row">
+                            <span className="section-toggle-title">
+                              {selectedSection.name || tt('notify.section-empty-name')}
+                            </span>
+                            <span
+                              className="duration-pill"
+                              aria-label={tt(
+                                'inspector.duration',
+                                formatTime(selectedSectionDuration),
+                              )}
+                            >
+                              <UiIcon name="stopwatch" size={13} />
+                              {formatTime(selectedSectionDuration)}
+                            </span>
+                          </span>
+                        </span>
+                        <UiIcon name="chevron" size={16} />
                       </button>
+                      <div className="section-head-actions">
+                        <button
+                          type="button"
+                          className="section-icon-btn copy"
+                          onClick={() => duplicateSectionById(selectedSection.id)}
+                          aria-label={tt('inspector.copy-section')}
+                          title={tt('inspector.copy-section')}
+                        >
+                          <UiIcon name="copy" size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="section-icon-btn danger"
+                          onClick={() => removeSection(selectedSection.id)}
+                          aria-label={tt('inspector.delete-section')}
+                          title={tt('inspector.delete-section')}
+                        >
+                          <UiIcon name="trash" size={15} />
+                        </button>
+                      </div>
                     </div>
 
+                    {openSectionCard === 'detail' ? (
+                      <div id="section-detail-body" className="section-detail-body">
                     <label className="field section-name-field">
                       <span>{tt('inspector.section-name')}</span>
                       <span className="input-with-icon">
@@ -2197,6 +2237,8 @@ export default function StudioClient() {
                       <UiIcon name="info" size={15} />
                       <p>{tt('inspector.section-deleted-note')}</p>
                     </div>
+                      </div>
+                    ) : null}
                   </>
                 ) : showReferenceCard ? (
                   <>

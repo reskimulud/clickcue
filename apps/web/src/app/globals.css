@@ -1882,13 +1882,60 @@ p {
   box-shadow: var(--card-shadow);
 }
 
-.inspector.has-arrange .arrange-sections-card {
-  flex: 1 1 0;
-  min-height: 120px;
+.arrange-sections-card {
+  flex: none;
+  height: 64px;
+  overflow: hidden;
 }
 
-.inspector.has-arrange .section-detail-card {
+.arrange-sections-card.open {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 220px;
+}
+
+.section-detail-card {
   flex: 0 0 auto;
+}
+
+.arrange-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.arrange-toggle h2 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--fg);
+}
+
+.arrange-toggle svg {
+  flex: none;
+  transition: transform 160ms ease;
+}
+
+.arrange-sections-card.open .arrange-toggle svg {
+  transform: rotate(180deg);
+}
+
+.arrange-toggle:hover {
+  color: var(--fg);
+}
+
+.arrange-toggle:focus-visible {
+  outline: 2px solid var(--primary-text);
+  outline-offset: 2px;
 }
 
 .arrange-section-list {
@@ -2056,35 +2103,51 @@ p {
   flex: none;
 }
 
-.soft-danger-btn {
-  position: relative;
-  flex: none;
-  display: inline-flex;
+.section-head-actions,
+.inspector-title > .section-head-actions {
+  display: flex;
+  flex-direction: row;
   align-items: center;
-  justify-content: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(248, 113, 113, 0.26);
-  background: rgba(248, 113, 113, 0.07);
-  color: #fca5a5;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  flex: none;
 }
 
-/* 44px touch target without making the pill bulky. */
-.soft-danger-btn::after {
+.section-icon-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+/* 44px touch target without making the button bulky. */
+.section-icon-btn::after {
   content: '';
   position: absolute;
   inset: -4px;
 }
 
-.soft-danger-btn:hover {
-  background: rgba(248, 113, 113, 0.13);
+.section-icon-btn.copy:hover {
+  border-color: rgba(148, 163, 184, 0.34);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--fg);
+}
+
+.section-icon-btn.danger {
+  border-color: rgba(248, 113, 113, 0.26);
+  background: rgba(248, 113, 113, 0.07);
+  color: #fca5a5;
+}
+
+.section-icon-btn.danger:hover {
   border-color: rgba(248, 113, 113, 0.4);
+  background: rgba(248, 113, 113, 0.13);
 }
 
 .section-name-field {
@@ -2312,6 +2375,72 @@ p {
 .section-card-head,
 .ref-card-head {
   align-items: center;
+}
+
+.section-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px 12px;
+  flex-wrap: wrap;
+}
+
+.section-card-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.section-card-toggle > svg {
+  flex: none;
+  color: var(--muted);
+  transition: transform 160ms ease, color 140ms ease;
+}
+
+.section-card-toggle[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+
+.section-card-toggle:hover > svg {
+  color: var(--fg);
+}
+
+.section-card-toggle:focus-visible {
+  outline: 2px solid var(--primary-text);
+  outline-offset: 2px;
+}
+
+.section-toggle-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.section-toggle-title {
+  color: var(--fg);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.section-detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
 }
 
 .status-pill {
@@ -2874,14 +3003,10 @@ kbd {
     overflow: visible;
   }
 
-  .inspector.has-arrange .arrange-sections-card {
+  .arrange-sections-card.open {
     flex: none;
+    height: 300px;
     min-height: 0;
-  }
-
-  .arrange-section-list {
-    flex: none;
-    max-height: 160px;
   }
 }
 
