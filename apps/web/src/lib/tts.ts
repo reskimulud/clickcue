@@ -44,9 +44,7 @@ export async function synthesizeCue(req: TtsRequest): Promise<CueAudio> {
       signal: AbortSignal.timeout(30_000),
     });
   } catch {
-    throw new Error(
-      'Unable to reach TTS server. Make sure the API is running and the connection is available.',
-    );
+    throw new Error('Could not reach the voice service. Try again.');
   }
 
   const data = (await res.json().catch(() => null)) as {
@@ -56,8 +54,8 @@ export async function synthesizeCue(req: TtsRequest): Promise<CueAudio> {
   } | null;
   if (!res.ok) {
     const message = Array.isArray(data?.message) ? data.message.join(' ') : data?.message;
-    throw new Error(message || `TTS request failed (${res.status}).`);
+    throw new Error(message || 'Voice request failed. Try again.');
   }
-  if (!data?.audioBase64) throw new Error('TTS response contains no audio.');
+  if (!data?.audioBase64) throw new Error('No audio received. Try again.');
   return { base64: data.audioBase64, mimeType: data.mimeType ?? 'audio/mpeg' };
 }

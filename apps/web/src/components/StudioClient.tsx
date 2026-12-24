@@ -14,6 +14,7 @@ import { getLocale, setLocale, t, type Locale } from '@/lib/i18n';
 import LevelMeter from '@/components/LevelMeter';
 import Waveform from '@/components/Waveform';
 import LanguageToggle from '@/components/LanguageToggle';
+import InfoTooltip from '@/components/InfoTooltip';
 import {
   PlaybackEngine,
   type PlaybackPosition,
@@ -647,7 +648,7 @@ export default function StudioClient() {
     const text = cue.text.trim();
     if (!text) throw new Error(tt('notify.cue-empty-error'));
     if (text.length > MAX_CUE_CHARS) {
-      throw new Error(tt('notify.cue-too-long', MAX_CUE_CHARS));
+      throw new Error(tt('notify.cue-too-long'));
     }
     const request = {
       text,
@@ -776,7 +777,7 @@ export default function StudioClient() {
       const picked = await pickAudioFile();
       if (!picked) return;
       if (!(await fileMatchesReference(picked.file, reference))) {
-        notify(tt('notify.reference-file-mismatch', reference.name), 'err');
+        notify(tt('notify.reference-file-mismatch'), 'err');
         return;
       }
       setRefFile(picked.file);
@@ -1258,8 +1259,8 @@ export default function StudioClient() {
             <div className="song-meta">
               <span>
                 {tt('project.sections-count', sections.length, formatTime(totalDuration), project.song.cues.length)}
+                <InfoTooltip text={tt('tooltip.output')} label={tt('tooltip.info')} />
               </span>
-              <span>{tt('project.output')}</span>
             </div>
           </div>
 
@@ -1324,6 +1325,7 @@ export default function StudioClient() {
                     aria-label={tt('aria.zoom')}
                   />
                 </label>
+                <InfoTooltip text={tt('tooltip.timeline')} label={tt('tooltip.info')} />
               </div>
             </div>
 
@@ -1613,7 +1615,6 @@ export default function StudioClient() {
               </div>
             </div>
 
-            <p className="hint arrange-help">{tt('arrange.help')}</p>
           </section>
 
           <section className="panel inspector" aria-label={tt('aria.project-inspector')}>
@@ -2043,12 +2044,7 @@ export default function StudioClient() {
 
                     <div className="inspector-note plain">
                       <UiIcon name="info" size={15} />
-                      <p>
-                        {tt(
-                          'inspector.section-deleted-note',
-                          formatTime(selectedSectionDuration),
-                        )}
-                      </p>
+                      <p>{tt('inspector.section-deleted-note')}</p>
                     </div>
                   </>
                 ) : showReferenceCard ? (
@@ -2075,9 +2071,12 @@ export default function StudioClient() {
                             <UiIcon name="waveform" size={18} />
                           </span>
                           <div className="ref-file-text">
-                            <p className="ref-file-name">{ref.name}</p>
-                            <p className="ref-file-meta">
-                              {tt('inspector.reference-name', ref.sha256.slice(0, 12))}
+                            <p className="ref-file-name">
+                              <span>{ref.name}</span>
+                              <InfoTooltip
+                                text={tt('inspector.reference-name', ref.sha256.slice(0, 12))}
+                                label={tt('tooltip.info')}
+                              />
                             </p>
                           </div>
                         </div>
@@ -2138,7 +2137,10 @@ export default function StudioClient() {
                     {ref ? (
                       <>
                         <div className="ref-control-group">
-                          <span className="group-label">{tt('inspector.offset-label')}</span>
+                          <span className="group-label">
+                            {tt('inspector.offset-label')}
+                            <InfoTooltip text={tt('inspector.offset-note')} label={tt('tooltip.info')} />
+                          </span>
                           <div className="offset-row">
                             <button
                               type="button"
@@ -2186,14 +2188,17 @@ export default function StudioClient() {
                           </div>
                         </div>
 
-                        <label className="check">
-                          <input
-                            type="checkbox"
-                            checked={snapReference}
-                            onChange={(event) => setSnapReference(event.target.checked)}
-                          />
-                          <span>{tt('inspector.snap')}</span>
-                        </label>
+                        <div className="check-row">
+                          <label className="check">
+                            <input
+                              type="checkbox"
+                              checked={snapReference}
+                              onChange={(event) => setSnapReference(event.target.checked)}
+                            />
+                            <span>{tt('inspector.snap')}</span>
+                          </label>
+                          <InfoTooltip text={tt('inspector.snap-hint')} label={tt('tooltip.info')} />
+                        </div>
                       </>
                     ) : null}
 
@@ -2224,12 +2229,6 @@ export default function StudioClient() {
                       </div>
                     </div>
 
-                    {ref ? (
-                      <div className="inspector-note">
-                        <UiIcon name="info" size={15} />
-                        <p>{tt('inspector.offset-note')}</p>
-                      </div>
-                    ) : null}
                   </>
                 ) : (
                   <>
@@ -2239,7 +2238,10 @@ export default function StudioClient() {
                         <h2>{tt('inspector.choose-item')}</h2>
                       </div>
                     </div>
-                    <p className="hint">{tt('inspector.choose-item-body')}</p>
+                    <p className="hint inspector-empty-hint">
+                      {tt('inspector.choose-item-body')}
+                      <InfoTooltip text={tt('tooltip.inspector')} label={tt('tooltip.info')} />
+                    </p>
                   </>
                 )}
             </div>
@@ -2409,7 +2411,6 @@ export default function StudioClient() {
               <li>{tt('inspector.stage-notes-1')}</li>
               <li>{tt('inspector.stage-notes-2')}</li>
               <li>{tt('inspector.stage-notes-3')}</li>
-              <li>{tt('inspector.stage-notes-4')}</li>
             </ul>
           </aside>
         </div>

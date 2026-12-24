@@ -343,7 +343,7 @@ export class PlaybackEngine {
       this.referenceBuffer = null;
       this.referenceFile = null;
       throw new Error(
-        'Reference audio could not be read by the browser. Try another MP3/WAV format or reconnect the file.',
+        'Could not load the reference audio. Try another MP3/WAV file.',
       );
     }
   }

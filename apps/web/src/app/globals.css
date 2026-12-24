@@ -481,6 +481,9 @@ p {
 }
 
 .hero-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   color: var(--muted);
   font-size: 12.5px;
 }
@@ -1014,6 +1017,64 @@ p {
   box-shadow: none;
 }
 
+.info-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  vertical-align: middle;
+}
+
+.info-tip-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.info-tip-btn::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.info-tip-btn:hover,
+.info-tip-btn[aria-expanded='true'] {
+  color: var(--fg);
+  background: rgba(148, 163, 184, 0.14);
+}
+
+.info-tip-btn:focus-visible {
+  outline: 2px solid var(--primary-text);
+  outline-offset: 2px;
+}
+
+.info-tip-pop {
+  position: fixed;
+  z-index: 60;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 24px));
+  padding: 8px 10px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  background: rgba(10, 16, 32, 0.98);
+  box-shadow: 0 10px 24px rgba(2, 6, 23, 0.55);
+  color: #e2e8f0;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+}
+
 .notice {
   position: sticky;
   top: 66px;
@@ -1086,6 +1147,12 @@ p {
   padding-bottom: 4px;
   flex: 1;
   min-width: 240px;
+}
+
+.song-meta > span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .field {
@@ -1789,11 +1856,6 @@ p {
   transform: translateY(-100%);
 }
 
-.arrange-help {
-  margin: 0;
-  flex: none;
-}
-
 .inspector {
   grid-area: inspector;
   min-width: 0;
@@ -2212,6 +2274,9 @@ p {
 }
 
 .ref-file-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   color: var(--fg);
   font-size: 13px;
   font-weight: 700;
@@ -2266,6 +2331,9 @@ p {
 }
 
 .group-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   color: var(--muted);
   font-size: 12px;
   font-weight: 600;
@@ -2377,6 +2445,23 @@ p {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+.inspector-empty-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.inspector-empty-hint .info-tip,
+.ref-file-name .info-tip {
+  margin-top: 1px;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .inspector-fields {

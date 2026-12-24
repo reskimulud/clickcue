@@ -16,23 +16,18 @@ const translations: Record<Locale, Record<string, string>> = {
   en: {
     // ---------- layout / brand ----------
     'brand.name': 'ClickCue',
-    'brand.tagline': 'Click track & cue audio for in-ear monitoring musicians',
-    'brand.meta.description':
-      'Create click tracks and cue TTS for in-ear monitoring musicians. No login, works offline, shareable .mcue files across devices.',
 
     // ---------- landing page ----------
-    'nav.home': 'ClickCue',
     'nav.features': 'Features',
     'nav.how-it-works': 'How it works',
     'nav.open-studio': 'Open Studio',
-    'badge': 'No login · Offline-first · .mcue files',
+    'badge': 'No login · Offline · .mcue',
     'hero.title': 'Click and cue in your ears,<br/>tempo stays locked.',
     'hero.lead':
-      'ClickCue arranges click tracks and cue audio for in-ear monitoring musicians. Set tempo per section, write cues, render their sound, then perform with backing tracks that stay on your device.',
+      'Click tracks and voice cues for in-ear monitoring. Set the tempo, write cues, and perform.',
     'hero.cta.open-studio': 'Open Studio',
     'hero.cta.how-it-works': 'See how it works',
-    'hero.note':
-      'Needs Chrome/Edge on laptop or Safari on iPad. Stereo output to audio interface, not Bluetooth.',
+    'hero.note': 'Use an audio interface, not Bluetooth.',
     'mock.title': 'new-song.mcue',
     'mock.pill': 'Ready offline',
     'mock.label.verse': 'Verse',
@@ -42,52 +37,48 @@ const translations: Record<Locale, Record<string, string>> = {
     'mock.play': 'Start',
     'mock.meta2': 'Bar 5 · beat 1',
     'strip.account': 'Start without an account',
-    'strip.account.body':
-      'Open, arrange songs, use for practice right away.',
+    'strip.account.body': 'Start right away.',
     'strip.backing': 'Backing track not uploaded',
-    'strip.backing.body':
-      'Files stay local and reconnect when you open the project.',
+    'strip.backing.body': 'Stays on your device.',
     'strip.share': 'Sequence can be shared',
-    'strip.share.body': '.mcue file carries cue sequence along with its audio.',
+    'strip.share.body': 'In one .mcue file.',
     'features.title': 'Features',
     'features.heading': 'Everything you need to stay on track',
-    'features.body':
-      'Built for stage use: fast, reliable, and not dependent on the internet.',
-    'feature.click.title': 'Precision click, not JavaScript timer',
-    'feature.click.body':
-      'All clicks are scheduled on the Web Audio clock. First-beat accent, subdivision, BPM, and time signature can differ per song section.',
-    'feature.voice.title': 'Cue audio from text',
-    'feature.voice.body':
-      'Write "Reff, 1 2 3 4" or "Guitar solo, 4 bar". Google TTS renders the sound, then audio is saved to the project and device cache.',
+    'features.body': 'Fast, reliable, and built for the stage.',
+    'feature.click.title': 'Precise click',
+    'feature.click.body': 'Tempo stays locked in every section.',
+    'feature.voice.title': 'Voice cues from text',
+    'feature.voice.body': 'Write a cue, then generate its voice.',
     'feature.file.title': 'Shareable .mcue project',
-    'feature.file.body':
-      'One file contains sequence, click and cue positions, plus TTS audio. Send to your band via chat or cloud drive.',
-    'feature.local.title': 'Backing track stays on your device',
-    'feature.local.body':
-      'Reference audio is never uploaded. The project file only stores its fingerprint; the app asks for the matching file.',
-    'feature.live.title': 'Live mode with keyboard',
-    'feature.live.body':
-      'Count-in, start, stop, jump sections with Space and arrow keys. The stage screen shows section, bar, beat, and next cue.',
-    'feature.offline.title': 'Works offline during performance',
-    'feature.offline.body':
-      'Once opened once, the app shell, cues, and project are available without internet. Good for stages with spotty wifi.',
+    'feature.file.body': 'Sequence and cue audio in one file.',
+    'feature.local.title': 'Backing track stays local',
+    'feature.local.body': 'Reference files are never uploaded.',
+    'feature.live.title': 'Keyboard-driven live mode',
+    'feature.live.body': 'Control sections without touching the screen.',
+    'feature.offline.title': 'Works offline',
+    'feature.offline.body': "Still ready when the internet isn't.",
     'steps.title': 'How it works',
-    'steps.heading': 'From song idea to stage in three steps',
+    'steps.heading': 'From idea to stage in three steps',
     'step1.title': 'Arrange sections and tempo',
-    'step1.body':
-      'Add Verse, Chorus, Bridge. Fill in BPM, time signature, bar count, and click subdivision per section.',
+    'step1.body': 'Add sections, set BPM, time signature, and bars.',
     'step2.title': 'Write and render cues',
-    'step2.body':
-      'Place cues at specific bar and beat, then generate their sound. Audio is saved with the project.',
+    'step2.body': 'Place cues, then generate their voice.',
     'step3.title': 'Pick backing, enter live mode',
-    'step3.body':
-      'Connect reference audio, start with count-in, and control sections from the keyboard.',
+    'step3.body': 'Pick a backing track, then go live.',
     'cta.title': 'Free to use',
     'cta.heading': 'Ready to make your first click track?',
-    'cta.body':
-      'No signup required. Projects are saved on your device and can be carried in a single .mcue file.',
+    'cta.body': 'No signup. Projects stay on your device.',
     'cta.button': 'Open Studio',
     'footer.tagline': 'Click track & cue audio for in-ear monitoring musicians.',
+
+    // ---------- tooltips ----------
+    'tooltip.info': 'Info',
+    'tooltip.output':
+      'Use an audio interface, not Bluetooth. Recommended: desktop Chrome/Edge or iPad Safari.',
+    'tooltip.timeline':
+      'Click the ruler to move the playhead and select a section. Play starts from the playhead. Click the reference waveform for settings, drag blocks/waveforms directly on the timeline.',
+    'tooltip.inspector':
+      'Click the ruler to select a section and move the playhead. Click a cue block to edit its text, sound, and level. Click the waveform or reference lane to set file, offset, and volume.',
 
     // ---------- accessibility labels ----------
     'aria.home': 'ClickCue — back to home',
@@ -107,7 +98,7 @@ const translations: Record<Locale, Record<string, string>> = {
     'aria.reference-block-title': 'Click for reference settings; drag to change offset',
     'aria.reference-block': 'Reference audio %s; click for settings, drag for offset',
     'aria.reference-unconnected':
-      'Reference audio not connected this session — connect via inspector.',
+      'Reference not connected. Open the inspector to connect.',
     'aria.reference-none': 'No reference audio yet. Choose a local file via inspector.',
 
     // ---------- studio header ----------
@@ -123,43 +114,38 @@ const translations: Record<Locale, Record<string, string>> = {
 
     // ---------- notifications ----------
     'notify.new-project.confirm':
-      'Start a new project? The currently open project will be replaced (save .mcue first if needed).',
+      'Start a new project? The current project will be replaced.',
     'notify.new-project.created': 'New project created.',
     'notify.remove-section.confirm':
       'Delete section "%s" along with %d cue(s) inside it?',
     'notify.remove-reference.confirm':
       'Remove reference audio from this project?',
-    'notify.project-opened': 'Project opened successfully.',
-    'notify.project-saved': '.mcue file downloaded. Reference audio stays on this device.',
+    'notify.project-opened': 'Project opened.',
+    'notify.project-saved': 'Project saved.',
     'notify.reference-connected': 'Reference audio connected.',
-    'notify.reference-choose-error': 'Failed to choose reference audio.',
-    'notify.reference-link-error': 'Failed to link reference audio.',
-    'notify.reference-file-mismatch':
-      'File does not match reference audio "%s". Choose the exact same file.',
-    'notify.cue-created': 'Cue created.',
+    'notify.reference-choose-error': 'Failed to choose file.',
+    'notify.reference-link-error': 'Failed to link file.',
+    'notify.reference-file-mismatch': 'File does not match the reference audio.',
+    'notify.cue-created': 'Cue ready.',
     'notify.cue-cached': 'Cue ready (from cache).',
-    'notify.cue-error': 'Failed to create cue.',
-    'notify.cue-render-error': 'Failed to render cue.',
-    'notify.cue-empty-error': 'Cue text is still empty.',
-    'notify.cue-too-long': 'Cue text exceeds %d characters.',
-    'notify.project-open-error': 'Failed to open .mcue file.',
+    'notify.cue-error': 'Failed to create cue. Try again.',
+    'notify.cue-render-error': 'Failed to create cue. Try again.',
+    'notify.cue-empty-error': 'Cue text is required.',
+    'notify.cue-too-long': 'Cue text is too long.',
+    'notify.project-open-error': 'Failed to open the project file.',
     'notify.cues-all-have-audio': 'All cues already have audio.',
     'notify.cues-rendered': '%d cue(s) created.',
     'notify.cues-partial': '%d succeeded, %d failed. %s',
-    'notify.playback-error': 'Failed to start playback.',
-    'notify.preview-error': 'Reference audio failed to play in this browser.',
-    'notify.preview-blocked':
-      'Playback blocked by browser. Press Play once more.',
+    'notify.playback-error': 'Playback failed. Try again.',
+    'notify.preview-error': 'Cue audio failed to play.',
+    'notify.preview-blocked': 'Press Play once more.',
     'notify.section-added': 'Add at least one song section first.',
-    'notify.section-title': 'Section',
     'notify.section-empty-name': 'Untitled',
 
     // ---------- project bar ----------
     'project.title-label': 'Song title',
     'project.title-placeholder': 'Song name',
     'project.sections-count': '%d sections · %s · %d cue',
-    'project.output':
-      'Output: click + cue stereo to audio interface. Recommended: Chrome/Edge desktop or iPad, not Bluetooth.',
 
     // ---------- transport ----------
     'transport.play': 'Play',
@@ -174,8 +160,7 @@ const translations: Record<Locale, Record<string, string>> = {
 
     // ---------- arrange ----------
     'arrange.ruler-title': 'Bar',
-    'arrange.ruler-click':
-      'Click to move playhead and select section. Play button starts from playhead. Click reference waveform to adjust, drag blocks/waveform directly on timeline.',
+    'arrange.ruler-click': 'Click to move the playhead.',
     'arrange.track.click': 'Click',
     'arrange.track.cue': 'Cue',
     'arrange.track.reference': 'Ref',
@@ -186,13 +171,10 @@ const translations: Record<Locale, Record<string, string>> = {
     'arrange.unmute': 'Unmute',
     'arrange.volume': 'Volume %s (%d%%)',
     'arrange.master-db': 'dB',
-    'arrange.cue-empty':
-      'No cues yet. Click "+ Cue at playhead" then fill in the text in inspector.',
+    'arrange.cue-empty': 'No cues yet.',
     'arrange.cue-empty-placeholder': '(cue empty)',
     'arrange.position-label': '%s · bar %d beat %d',
     'arrange.cue-aria': 'Cue %s at %s',
-    'arrange.help':
-      'Click the ruler to move the playhead and select a section. Play starts from the playhead. Click the reference waveform for settings, drag blocks/waveforms directly on the timeline.',
     'arrange.reading-waveform': 'Reading waveform…',
     'arrange.waveform-unavailable': 'Waveform unavailable',
 
@@ -208,10 +190,8 @@ const translations: Record<Locale, Record<string, string>> = {
     'live.reference-connected': 'Reference audio connected',
     'live.reference-disconnected': 'Reference audio not connected',
     'live.no-reference': 'No reference audio',
-    'live.reference-warning':
-      'Reference audio is not connected this session. Connect via the Editor tab to play along.',
-    'live.missing-cues':
-      '%d cue(s) have no audio and will not play. Render in Editor first.',
+    'live.reference-warning': 'Reference audio not connected. Connect it in the Editor tab.',
+    'live.missing-cues': '%d cue(s) have no audio.',
     'live.start': 'Start',
     'live.previous': 'Previous',
     'live.next': 'Next',
@@ -221,23 +201,20 @@ const translations: Record<Locale, Record<string, string>> = {
     // ---------- inspector ----------
     'inspector.title': 'Inspector',
     'inspector.choose-item': 'Select an item on the timeline',
-    'inspector.choose-item-body':
-      'Click the ruler to select section and move playhead. Click cue block to edit its text, sound, and level. Click waveform or reference lane to set file, offset, and volume.',
+    'inspector.choose-item-body': 'Click the ruler, a cue, or the reference lane.',
     'inspector.cue': 'Cue',
     'inspector.cue-position': '%s · bar %d beat %d',
     'inspector.audio-ready': 'Audio ready',
     'inspector.not-rendered': 'Not rendered',
     'inspector.cue-text': 'Cue text (TTS) · %d/%d',
-    'inspector.cue-placeholder': 'Example: "Reff, 1 2 3 4" or "Guitar solo, 4 bar"',
+    'inspector.cue-placeholder': 'Example: "Reff, 1 2 3 4"',
     'inspector.beat': 'Beat',
     'inspector.section': 'Section',
     'inspector.section-number': 'Section %d',
     'inspector.section-name': 'Section name',
-    'inspector.section-name-placeholder': '',
     'inspector.delete-section': 'Delete section',
     'inspector.duration': 'Duration %s',
-    'inspector.section-deleted-note':
-      'Duration of this section is %s. Deleting the section will also delete cues inside it.',
+    'inspector.section-deleted-note': 'Deleting a section also removes its cues.',
     'inspector.bpm': 'BPM',
     'inspector.bpm-decrease': 'Decrease BPM',
     'inspector.bpm-increase': 'Increase BPM',
@@ -274,8 +251,7 @@ const translations: Record<Locale, Record<string, string>> = {
     'inspector.checking': 'Checking…',
     'inspector.change-file': 'Change file',
     'inspector.delete': 'Delete',
-    'inspector.no-backing-track':
-      'No backing track yet. File stays on this device and is not uploaded.',
+    'inspector.no-backing-track': 'No backing track yet.',
     'inspector.choose-reference': 'Choose reference audio',
     'inspector.reading-file': 'Reading file…',
     'inspector.offset-label': 'Reference offset (seconds)',
@@ -285,16 +261,13 @@ const translations: Record<Locale, Record<string, string>> = {
     'inspector.offset-later': 'Shift reference 10 milliseconds later',
     'inspector.offset-reset': 'Reset',
     'inspector.offset-unit': 's',
-    'inspector.snap': 'Snap to beat grid when waveform is moved',
+    'inspector.snap': 'Snap to beat grid',
+    'inspector.snap-hint': 'Dragging the waveform follows the beat grid.',
     'inspector.volume-label': 'Reference volume (%d%%)',
     'inspector.volume-aria': 'Reference audio volume',
     'inspector.offset-note':
       'Positive = reference starts later. Drag waveform in Reference lane, or use the buttons/input above.',
-    'inspector.no-reference-connected-editor':
-      'Reference audio not connected this session. Connect via Editor tab to play along.',
     'inspector.go-editor': 'Go to Editor',
-    'inspector.missing-cues':
-      '%d cue(s) have no audio and will not play. Render in Editor first.',
     'inspector.next-cue': 'Next cue',
     'inspector.next-cue-empty': 'No cues after this position.',
     'inspector.next-cue-not-rendered': ' · not rendered',
@@ -302,35 +275,25 @@ const translations: Record<Locale, Record<string, string>> = {
     'inspector.shortcuts-arrows': 'jump section',
     'inspector.shortcuts-esc': 'stop',
     'inspector.stage-notes-title': 'Before performing',
-    'inspector.stage-notes-1':
-      'Use USB audio interface cable to mixer/IEM, not Bluetooth.',
-    'inspector.stage-notes-2':
-      'Keep screen on and do not lock device; install app as PWA.',
-    'inspector.stage-notes-3':
-      'All cues and reference audio are available offline after opening once.',
-    'inspector.stage-notes-4':
-      'No WAV export: .mcue file stores sequence, not reference audio.',
+    'inspector.stage-notes-1': 'Use an audio interface, not Bluetooth.',
+    'inspector.stage-notes-2': 'Keep the screen on and the device unlocked.',
+    'inspector.stage-notes-3': 'Check cues and reference audio before going live.',
   },
   id: {
     // ---------- layout / brand ----------
     'brand.name': 'ClickCue',
-    'brand.tagline': 'Click track & audio cue untuk musikis monitoring in-ear',
-    'brand.meta.description':
-      'Buat click track dan cue TTS untuk musikis monitoring in-ear. Tanpa login, jalan offline, file .mcue bisa dibagi antar perangkat.',
 
     // ---------- landing page ----------
-    'nav.home': 'ClickCue',
     'nav.features': 'Fitur',
     'nav.how-it-works': 'Cara kerja',
     'nav.open-studio': 'Buka Studio',
-    'badge': 'Tanpa login · Offline-first · File .mcue',
+    'badge': 'Tanpa login · Offline · .mcue',
     'hero.title': 'Click dan cue di telinga,<br/>tempo tetap terkunci.',
     'hero.lead':
-      'ClickCue menyusun click track dan audio cue untuk musikis monitoring in-ear. Atur tempo per bagian, tulis cue, render suaranya, lalu tampil dengan backing track yang tetap di perangkatmu.',
+      'Click track dan cue suara untuk in-ear monitoring. Atur tempo, tulis cue, lalu tampil.',
     'hero.cta.open-studio': 'Buka Studio',
     'hero.cta.how-it-works': 'Lihat caranya',
-    'hero.note':
-      'Butuh Chrome/Edge di laptop atau Safari di iPad. Output stereo ke audio interface, bukan Bluetooth.',
+    'hero.note': 'Gunakan audio interface, bukan Bluetooth.',
     'mock.title': 'lagu-baru.mcue',
     'mock.pill': 'Siap offline',
     'mock.label.verse': 'Verse',
@@ -340,50 +303,48 @@ const translations: Record<Locale, Record<string, string>> = {
     'mock.play': 'Mulai',
     'mock.meta2': 'Bar 5 · ketuk 1',
     'strip.account': 'Mulai tanpa akun',
-    'strip.account.body': 'Buka, susun lagu, langsung dipakai latihan.',
+    'strip.account.body': 'Langsung pakai.',
     'strip.backing': 'Backing track tidak di-upload',
-    'strip.backing.body': 'File tetap lokal dan dihubungkan lagi saat buka project.',
+    'strip.backing.body': 'Tetap di perangkatmu.',
     'strip.share': 'Sequence bisa dibagikan',
-    'strip.share.body': 'File .mcue membawa susunan cue beserta audionya.',
+    'strip.share.body': 'Lewat satu file .mcue.',
     'features.title': 'Fitur',
     'features.heading': 'Semua yang dibutuhkan untuk tetap di jalur',
-    'features.body':
-      'Dibuat untuk pemakaian panggung: cepat, bisa diandalkan, dan tidak bergantung internet.',
-    'feature.click.title': 'Click presisi, bukan timer JavaScript',
-    'feature.click.body':
-      'Semua click dijadwalkan di jam Web Audio. Aksen ketuk pertama, subdivisi, BPM, dan birama bisa beda per bagian lagu.',
+    'features.body': 'Cepat, andal, dan dibuat untuk panggung.',
+    'feature.click.title': 'Click presisi',
+    'feature.click.body': 'Tempo terkunci di tiap bagian.',
     'feature.voice.title': 'Cue suara dari teks',
-    'feature.voice.body':
-      'Tulis "Reff, 1 2 3 4" atau "Gitar solo, 4 bar". Google TTS merender suaranya, lalu audio disimpan di project dan cache perangkat.',
-    'feature.file.title': 'Project .mcue yang bisa dibagi',
-    'feature.file.body':
-      'Satu file berisi sequence, posisi click dan cue, plus audio TTS-nya. Kirim ke band lewat chat atau cloud drive.',
-    'feature.local.title': 'Backing track tetap di perangkatmu',
-    'feature.local.body':
-      'Audio referensi tidak pernah di-upload. File project hanya menyimpan sidiknya, lalu app meminta file yang cocok.',
-    'feature.live.title': 'Mode live dengan keyboard',
-    'feature.live.body':
-      'Hitung masuk, mulai, stop, lompat bagian pakai Spasi dan panah. Layar panggung menunjukkan bagian, bar, ketuk, dan cue berikutnya.',
-    'feature.offline.title': 'Jalan offline saat tampil',
-    'feature.offline.body':
-      'Setelah dibuka sekali, app shell, cue, dan project tersedia tanpa internet. Cocok untuk panggung dengan wifi seadanya.',
+    'feature.voice.body': 'Tulis cue, lalu generate suaranya.',
+    'feature.file.title': 'Project .mcue',
+    'feature.file.body': 'Sequence dan audio cue dalam satu file.',
+    'feature.local.title': 'Backing track tetap lokal',
+    'feature.local.body': 'File referensi tidak di-upload.',
+    'feature.live.title': 'Mode live via keyboard',
+    'feature.live.body': 'Kontrol bagian tanpa menyentuh layar.',
+    'feature.offline.title': 'Jalan offline',
+    'feature.offline.body': 'Tetap siap saat internet tidak ada.',
     'steps.title': 'Cara kerja',
-    'steps.heading': 'Dari ide lagu ke panggung dalam tiga langkah',
+    'steps.heading': 'Dari ide ke panggung dalam tiga langkah',
     'step1.title': 'Susun bagian dan tempo',
-    'step1.body':
-      'Tambah Verse, Reff, Bridge. Isi BPM, birama, jumlah bar, dan subdivisi click per bagian.',
+    'step1.body': 'Tambah bagian, atur BPM, birama, dan jumlah bar.',
     'step2.title': 'Tulis dan render cue',
-    'step2.body':
-      'Letakkan cue di bar dan ketuk tertentu, lalu generate suaranya. Audio ikut tersimpan di project.',
+    'step2.body': 'Letakkan cue, lalu generate suaranya.',
     'step3.title': 'Pilih backing, masuk mode live',
-    'step3.body':
-      'Hubungkan audio referensi lokal, mulai dengan hitung masuk, dan kendalikan bagian dari keyboard.',
+    'step3.body': 'Pilih backing track, lalu masuk mode live.',
     'cta.title': 'Gratis dipakai',
     'cta.heading': 'Siap bikin click track pertamamu?',
-    'cta.body':
-      'Tidak perlu daftar. Project tersimpan di perangkatmu dan bisa dibawa dalam satu file .mcue.',
+    'cta.body': 'Tanpa daftar. Project tersimpan di perangkatmu.',
     'cta.button': 'Buka Studio',
     'footer.tagline': 'Click track & audio cue untuk musikis monitoring in-ear.',
+
+    // ---------- tooltips ----------
+    'tooltip.info': 'Info',
+    'tooltip.output':
+      'Gunakan audio interface, bukan Bluetooth. Disarankan: Chrome/Edge desktop atau Safari iPad.',
+    'tooltip.timeline':
+      'Klik ruler untuk memindahkan playhead dan memilih bagian. Tombol Putar mulai dari playhead. Klik waveform referensi untuk pengaturan, geser blok/waveform langsung di timeline.',
+    'tooltip.inspector':
+      'Klik ruler untuk memilih bagian dan memindah playhead. Klik blok cue untuk mengedit teks, suara, dan levelnya. Klik waveform atau lane referensi untuk mengatur file, offset, dan volumenya.',
 
     // ---------- accessibility labels ----------
     'aria.home': 'ClickCue — kembali ke beranda',
@@ -405,7 +366,7 @@ const translations: Record<Locale, Record<string, string>> = {
     'aria.reference-block':
       'Audio referensi %s; klik untuk pengaturan, geser untuk offset',
     'aria.reference-unconnected':
-      'Audio referensi belum terhubung di sesi ini — hubungkan lewat inspector.',
+      'Referensi belum terhubung. Buka inspector untuk menghubungkan.',
     'aria.reference-none':
       'Belum ada audio referensi. Pilih file lokal lewat inspector.',
 
@@ -422,42 +383,38 @@ const translations: Record<Locale, Record<string, string>> = {
 
     // ---------- notifications ----------
     'notify.new-project.confirm':
-      'Mulai project baru? Project yang sedang terbuka akan diganti (simpan .mcue dulu kalau perlu).',
+      'Mulai project baru? Project saat ini akan diganti.',
     'notify.new-project.created': 'Project baru dibuat.',
     'notify.remove-section.confirm':
       'Hapus bagian "%s" beserta %d cue di dalamnya?',
     'notify.remove-reference.confirm':
       'Hapus audio referensi dari project ini?',
-    'notify.project-opened': 'Project berhasil dibuka.',
-    'notify.project-saved': 'File .mcue diunduh. Audio referensi tetap di perangkat ini.',
+    'notify.project-opened': 'Project dibuka.',
+    'notify.project-saved': 'Project tersimpan.',
     'notify.reference-connected': 'Audio referensi terhubung.',
-    'notify.reference-choose-error': 'Gagal memilih audio referensi.',
-    'notify.reference-link-error': 'Gagal menghubungkan audio referensi.',
-    'notify.reference-file-mismatch':
-      'File tidak cocok dengan audio referensi "%s". Pilih file yang sama persis.',
-    'notify.cue-created': 'Cue dibuat.',
+    'notify.reference-choose-error': 'Gagal memilih file.',
+    'notify.reference-link-error': 'Gagal menghubungkan file.',
+    'notify.reference-file-mismatch': 'File tidak cocok dengan audio referensi.',
+    'notify.cue-created': 'Cue siap.',
     'notify.cue-cached': 'Cue siap (diambil dari cache).',
-    'notify.cue-error': 'Gagal membuat cue.',
-    'notify.cue-render-error': 'Gagal merender cue.',
-    'notify.cue-empty-error': 'Teks cue masih kosong.',
-    'notify.cue-too-long': 'Teks cue melebihi %d karakter.',
-    'notify.project-open-error': 'Gagal membuka file .mcue.',
+    'notify.cue-error': 'Gagal membuat cue. Coba lagi.',
+    'notify.cue-render-error': 'Gagal membuat cue. Coba lagi.',
+    'notify.cue-empty-error': 'Teks cue wajib diisi.',
+    'notify.cue-too-long': 'Teks cue terlalu panjang.',
+    'notify.project-open-error': 'Gagal membuka file project.',
     'notify.cues-all-have-audio': 'Semua cue sudah punya audio.',
     'notify.cues-rendered': '%d cue dibuat.',
     'notify.cues-partial': '%d berhasil, %d gagal. %s',
-    'notify.playback-error': 'Gagal memulai pemutaran.',
-    'notify.preview-error': 'Audio referensi gagal diputar di browser ini.',
-    'notify.preview-blocked': 'Pemutaran diblokir browser. Tekan Putar sekali lagi.',
+    'notify.playback-error': 'Gagal memutar. Coba lagi.',
+    'notify.preview-error': 'Audio cue gagal diputar.',
+    'notify.preview-blocked': 'Tekan Putar sekali lagi.',
     'notify.section-added': 'Tambahkan minimal satu bagian lagu dulu.',
-    'notify.section-title': 'Bagian',
     'notify.section-empty-name': 'Tanpa nama',
 
     // ---------- project bar ----------
     'project.title-label': 'Judul lagu',
     'project.title-placeholder': 'Nama lagu',
     'project.sections-count': '%d bagian · %s · %d cue',
-    'project.output':
-      'Output: click + cue stereo ke audio interface. Rekomendasi: Chrome/Edge desktop atau iPad, bukan Bluetooth.',
 
     // ---------- transport ----------
     'transport.play': 'Putar',
@@ -472,8 +429,7 @@ const translations: Record<Locale, Record<string, string>> = {
 
     // ---------- arrange ----------
     'arrange.ruler-title': 'Bar',
-    'arrange.ruler-click':
-      'Klik ruler untuk memindahkan playhead dan memilih bagian. Tombol Putar mulai dari playhead. Klik waveform referensi untuk pengaturan, geser blok/waveform langsung di timeline.',
+    'arrange.ruler-click': 'Klik untuk memindahkan playhead.',
     'arrange.track.click': 'Click',
     'arrange.track.cue': 'Cue',
     'arrange.track.reference': 'Ref',
@@ -484,13 +440,10 @@ const translations: Record<Locale, Record<string, string>> = {
     'arrange.unmute': 'Unmute',
     'arrange.volume': 'Volume %s (%d%%)',
     'arrange.master-db': 'dB',
-    'arrange.cue-empty':
-      'Belum ada cue. Klik "+ Cue di playhead" lalu isi teksnya di inspector.',
+    'arrange.cue-empty': 'Belum ada cue.',
     'arrange.cue-empty-placeholder': '(cue kosong)',
     'arrange.position-label': '%s · bar %d ketuk %d',
     'arrange.cue-aria': 'Cue %s di %s',
-    'arrange.help':
-      'Klik ruler untuk memindahkan playhead dan memilih bagian. Tombol Putar mulai dari playhead. Klik waveform referensi untuk pengaturan, geser blok/waveform langsung di timeline.',
     'arrange.reading-waveform': 'Membaca waveform…',
     'arrange.waveform-unavailable': 'Waveform tidak tersedia',
 
@@ -506,10 +459,8 @@ const translations: Record<Locale, Record<string, string>> = {
     'live.reference-connected': 'Audio referensi terhubung',
     'live.reference-disconnected': 'Audio referensi belum terhubung',
     'live.no-reference': 'Tanpa audio referensi',
-    'live.reference-warning':
-      'Audio referensi belum terhubung di sesi ini. Hubungkan lewat tab Editor agar ikut berbunyi.',
-    'live.missing-cues':
-      '%d cue belum punya audio dan tidak akan berbunyi. Render dulu di Editor.',
+    'live.reference-warning': 'Audio referensi belum terhubung. Hubungkan di tab Editor.',
+    'live.missing-cues': '%d cue belum punya audio.',
     'live.start': 'Mulai',
     'live.previous': 'Sebelumnya',
     'live.next': 'Berikutnya',
@@ -519,23 +470,20 @@ const translations: Record<Locale, Record<string, string>> = {
     // ---------- inspector ----------
     'inspector.title': 'Inspector',
     'inspector.choose-item': 'Pilih item di timeline',
-    'inspector.choose-item-body':
-      'Klik ruler untuk memilih bagian dan memindah playhead. Klik blok cue untuk mengedit teks, suara, dan levelnya. Klik waveform atau lane referensi untuk mengatur file, offset, dan volumenya.',
+    'inspector.choose-item-body': 'Klik ruler, cue, atau lane referensi.',
     'inspector.cue': 'Cue',
     'inspector.cue-position': '%s · bar %d ketuk %d',
     'inspector.audio-ready': 'Audio siap',
     'inspector.not-rendered': 'Belum di-render',
     'inspector.cue-text': 'Teks cue (TTS) · %d/%d',
-    'inspector.cue-placeholder': 'Contoh: "Reff, 1 2 3 4" atau "Gitar solo, 4 bar"',
+    'inspector.cue-placeholder': 'Contoh: "Reff, 1 2 3 4"',
     'inspector.beat': 'Ketuk',
     'inspector.section': 'Bagian',
     'inspector.section-number': 'Bagian %d',
     'inspector.section-name': 'Nama bagian',
-    'inspector.section-name-placeholder': '',
     'inspector.delete-section': 'Hapus bagian',
     'inspector.duration': 'Durasi %s',
-    'inspector.section-deleted-note':
-      'Durasi bagian ini %s. Menghapus bagian juga akan menghapus cue di dalamnya.',
+    'inspector.section-deleted-note': 'Menghapus bagian juga akan menghapus cue di dalamnya.',
     'inspector.bpm': 'BPM',
     'inspector.bpm-decrease': 'Kurangi BPM',
     'inspector.bpm-increase': 'Tambah BPM',
@@ -572,8 +520,7 @@ const translations: Record<Locale, Record<string, string>> = {
     'inspector.checking': 'Memeriksa…',
     'inspector.change-file': 'Ganti file',
     'inspector.delete': 'Hapus',
-    'inspector.no-backing-track':
-      'Belum ada backing track. File tetap di perangkat ini dan tidak di-upload.',
+    'inspector.no-backing-track': 'Belum ada backing track.',
     'inspector.choose-reference': 'Pilih audio referensi',
     'inspector.reading-file': 'Membaca file…',
     'inspector.offset-label': 'Offset referensi (detik)',
@@ -583,16 +530,13 @@ const translations: Record<Locale, Record<string, string>> = {
     'inspector.offset-later': 'Geser referensi 10 milidetik lebih lambat',
     'inspector.offset-reset': 'Reset',
     'inspector.offset-unit': 's',
-    'inspector.snap': 'Snap ke grid ketuk saat waveform digeser',
+    'inspector.snap': 'Snap ke grid ketuk',
+    'inspector.snap-hint': 'Waveform digeser mengikuti grid ketuk.',
     'inspector.volume-label': 'Volume referensi (%d%%)',
     'inspector.volume-aria': 'Volume audio referensi',
     'inspector.offset-note':
       'Positif = referensi mulai lebih lambat. Geser waveform di lane Referensi, atau gunakan tombol/input ini.',
-    'inspector.no-reference-connected-editor':
-      'Audio referensi belum terhubung di sesi ini. Hubungkan lewat tab Editor agar ikut berbunyi.',
     'inspector.go-editor': 'Ke Editor',
-    'inspector.missing-cues':
-      '%d cue belum punya audio dan tidak akan berbunyi. Render dulu di Editor.',
     'inspector.next-cue': 'Cue berikutnya',
     'inspector.next-cue-empty': 'Tidak ada cue setelah posisi ini.',
     'inspector.next-cue-not-rendered': ' · belum di-render',
@@ -600,14 +544,9 @@ const translations: Record<Locale, Record<string, string>> = {
     'inspector.shortcuts-arrows': 'pindah bagian',
     'inspector.shortcuts-esc': 'stop',
     'inspector.stage-notes-title': 'Sebelum tampil',
-    'inspector.stage-notes-1':
-      'Gunakan kabel USB audio interface ke mixer/IEM, bukan Bluetooth.',
-    'inspector.stage-notes-2':
-      'Layar tetap menyala dan jangan kunci perangkat; pasang app sebagai PWA.',
-    'inspector.stage-notes-3':
-      'Semua cue dan audio referensi tersedia offline setelah dibuka sekali.',
-    'inspector.stage-notes-4':
-      'Tidak ada export WAV: file .mcue menyimpan sequence, bukan audio referensi.',
+    'inspector.stage-notes-1': 'Gunakan audio interface, bukan Bluetooth.',
+    'inspector.stage-notes-2': 'Biarkan layar menyala dan perangkat tidak terkunci.',
+    'inspector.stage-notes-3': 'Cek cue dan audio referensi sebelum tampil.',
   },
 };
 

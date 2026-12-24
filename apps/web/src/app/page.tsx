@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { getLocale, setLocale, t, type Locale } from '@/lib/i18n';
 import LanguageToggle from '@/components/LanguageToggle';
+import InfoTooltip from '@/components/InfoTooltip';
 
 function Mark() {
   return (
@@ -150,7 +151,10 @@ export default function LandingPage() {
                 {tt('hero.cta.how-it-works')}
               </a>
             </div>
-            <p className="hero-note">{tt('hero.note')}</p>
+            <p className="hero-note">
+              <InfoTooltip text={tt('tooltip.output')} label={tt('tooltip.info')} />
+              {tt('hero.note')}
+            </p>
           </div>
 
           <div className="hero-visual" aria-hidden="true">
