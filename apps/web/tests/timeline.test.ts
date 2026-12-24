@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   beatDuration,
   buildTimeline,
+  cueBlockWidth,
   cuePositionAt,
   formatTime,
   positionAt,
@@ -16,6 +17,8 @@ function sampleSong(): Song {
     title: 'Tes',
     reference: null,
     referenceGain: 0.7,
+    clickGain: 1,
+    cueGain: 1,
     referenceOffset: 0,
     sections: [
       { id: 'a', name: 'A', bpm: 120, beatsPerBar: 4, beatUnit: 4, bars: 2, subdivision: 2 },
@@ -111,6 +114,16 @@ test('snapToBeat dan cuePositionAt menempel ke grid ketuk lintas bagian', () => 
     beat: 3,
   });
   assert.equal(cuePositionAt({ spans: [], clicks: [], cues: [], duration: 0 }, 0), null);
+});
+
+test('cueBlockWidth mengikuti durasi audio dan fallback ke teks', () => {
+  assert.equal(cueBlockWidth('Reff', 2, 40), 80);
+  assert.equal(cueBlockWidth('Reff', 0.5, 40), 44);
+  assert.equal(cueBlockWidth('Reff', 10, 20), 200);
+  // Tanpa durasi valid: lebar berbasis teks 84..220px.
+  assert.equal(cueBlockWidth('A', undefined, 40), 84);
+  assert.equal(cueBlockWidth('Reff panjang sekali', 0, 40), Math.min(220, Math.max(84, 'Reff panjang sekali'.length * 6.5 + 38)));
+  assert.equal(cueBlockWidth('x'.repeat(100), Number.NaN, 40), 220);
 });
 
 test('referenceSchedule menghitung delay, offset buffer, dan melewati bagian kosong', () => {

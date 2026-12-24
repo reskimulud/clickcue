@@ -11,6 +11,38 @@ import type { Cue, CueAudio, Song } from './types';
 const LOOKAHEAD_SECONDS = 0.15;
 const TICK_MS = 25;
 
+export type TrackName = 'click' | 'cue' | 'reference';
+export type TrackLevel = TrackName | 'master';
+export type TrackMuted = Record<TrackName, boolean>;
+
+export interface TrackMix {
+  clickGain: number;
+  cueGain: number;
+  referenceGain: number;
+  muted: TrackMuted;
+}
+
+const TRACK_NAMES: TrackName[] = ['click', 'cue', 'reference'];
+const MIN_DB = -60;
+const DEFAULT_MUTED: TrackMuted = { click: false, cue: false, reference: false };
+
+function clampGain(value: number, fallback: number): number {
+  return Number.isFinite(value) ? Math.min(1.5, Math.max(0, value)) : fallback;
+}
+
+function normalizeMix(mix: TrackMix): TrackMix {
+  return {
+    clickGain: clampGain(mix.clickGain, 1),
+    cueGain: clampGain(mix.cueGain, 1),
+    referenceGain: clampGain(mix.referenceGain, 0.7),
+    muted: {
+      click: Boolean(mix.muted?.click),
+      cue: Boolean(mix.muted?.cue),
+      reference: Boolean(mix.muted?.reference),
+    },
+  };
+}
+
 export interface PlaybackPosition extends TimelinePosition {
   time: number;
   total: number;
@@ -24,6 +56,8 @@ export interface PlaybackOptions {
   startSectionIndex: number;
   /** Optional timeline start (editor playhead). When set, count-in still uses that section. */
   startTime?: number;
+  /** Bus volumes and session mute state; falls back to song gains, unmuted. */
+  mix?: TrackMix;
   countIn: boolean;
   onPosition: (position: PlaybackPosition) => void;
   onEnded: () => void;
@@ -49,10 +83,27 @@ export class PlaybackEngine {
   private referenceFile: Blob | null = null;
   private finished = true;
   private runId = 0;
+  private mix: TrackMix = {
+    clickGain: 1,
+    cueGain: 1,
+    referenceGain: 0.7,
+    muted: DEFAULT_MUTED,
+  };
+  private buses: Partial<Record<TrackName, GainNode>> = {};
+  private analysers: Partial<Record<TrackLevel, AnalyserNode>> = {};
+  private levelData: Float32Array<ArrayBuffer> | null = null;
 
   async start(options: PlaybackOptions): Promise<void> {
     this.stop();
     const runId = ++this.runId;
+    this.mix = normalizeMix(
+      options.mix ?? {
+        clickGain: options.song.clickGain ?? 1,
+        cueGain: options.song.cueGain ?? 1,
+        referenceGain: options.song.referenceGain ?? 0.7,
+        muted: DEFAULT_MUTED,
+      },
+    );
     const timeline = buildTimeline(options.song);
     if (timeline.spans.length === 0) throw new Error('Tambahkan minimal satu bagian lagu.');
     const targetTime =
@@ -81,8 +132,27 @@ export class PlaybackEngine {
       }
 
       const master = ctx.createGain();
-      master.connect(ctx.destination);
+      const masterAnalyser = ctx.createAnalyser();
+      masterAnalyser.fftSize = 512;
+      master.connect(masterAnalyser);
+      masterAnalyser.connect(ctx.destination);
       this.master = master;
+      this.analysers = { master: masterAnalyser };
+      this.levelData = new Float32Array(masterAnalyser.fftSize);
+      this.buses = {};
+      for (const name of TRACK_NAMES) {
+        const bus = ctx.createGain();
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 512;
+        bus.connect(analyser);
+        analyser.connect(master);
+        this.buses[name] = bus;
+        this.analysers[name] = analyser;
+      }
+      this.applyMix(true);
+      const clickBus = this.buses.click!;
+      const cueBus = this.buses.cue!;
+      const refBus = this.buses.reference!;
 
       const countInBeats = options.countIn ? Math.max(1, target.section.beatsPerBar) : 0;
       const countInDuration = countInBeats * target.beatDuration;
@@ -91,7 +161,7 @@ export class PlaybackEngine {
       const origin = targetCtxTime - startAt;
 
       for (let i = 0; i < countInBeats; i++) {
-        this.scheduleClick(ctx, master, countInStart + i * target.beatDuration, i === 0 ? 'accent' : 'beat');
+        this.scheduleClick(ctx, clickBus, countInStart + i * target.beatDuration, i === 0 ? 'accent' : 'beat');
       }
 
       const events: EngineEvent[] = [
@@ -113,9 +183,7 @@ export class PlaybackEngine {
         if (plan) {
           const source = ctx.createBufferSource();
           source.buffer = buffer;
-          const gain = ctx.createGain();
-          gain.gain.value = Math.min(1.5, Math.max(0, options.song.referenceGain));
-          source.connect(gain).connect(master);
+          source.connect(refBus);
           source.start(
             Math.max(targetCtxTime + plan.delay, ctx.currentTime + 0.01),
             Math.min(plan.bufferOffset, buffer.duration),
@@ -132,8 +200,8 @@ export class PlaybackEngine {
         while (pointer < events.length && origin + events[pointer]!.time <= horizon) {
           const event = events[pointer++]!;
           const when = Math.max(origin + event.time, ctx.currentTime + 0.005);
-          if (event.kind === 'cue') this.scheduleCue(ctx, master, when, event.cue, options.cueAudio);
-          else this.scheduleClick(ctx, master, when, event.kind);
+          if (event.kind === 'cue') this.scheduleCue(ctx, cueBus, when, event.cue, options.cueAudio);
+          else this.scheduleClick(ctx, clickBus, when, event.kind);
         }
       };
       scheduleUntil();
@@ -202,9 +270,50 @@ export class PlaybackEngine {
       // ignore
     }
     this.master = null;
+    this.buses = {};
+    this.analysers = {};
+    this.levelData = null;
     const ctx = this.ctx;
     this.ctx = null;
     if (ctx && ctx.state !== 'closed') void ctx.close().catch(() => undefined);
+  }
+
+  /** Applies bus volumes/mutes to the active context without restarting playback. */
+  setMix(mix: TrackMix): void {
+    this.mix = normalizeMix(mix);
+    this.applyMix();
+  }
+
+  /** Post-fader level in dBFS (clamped -60..0) for one bus or the master mix. */
+  getLevel(source: TrackLevel): number {
+    const analyser = this.analysers[source];
+    if (!analyser) return MIN_DB;
+    if (!this.levelData || this.levelData.length !== analyser.fftSize) {
+      this.levelData = new Float32Array(analyser.fftSize);
+    }
+    const data = this.levelData;
+    analyser.getFloatTimeDomainData(data);
+    let sum = 0;
+    for (let i = 0; i < data.length; i++) sum += data[i]! * data[i]!;
+    const rms = Math.sqrt(sum / data.length);
+    if (rms <= 0) return MIN_DB;
+    return Math.max(MIN_DB, Math.min(0, 20 * Math.log10(rms)));
+  }
+
+  private applyMix(immediate = false): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const targets: Record<TrackName, number> = {
+      click: this.mix.clickGain * (this.mix.muted.click ? 0 : 1),
+      cue: this.mix.cueGain * (this.mix.muted.cue ? 0 : 1),
+      reference: this.mix.referenceGain * (this.mix.muted.reference ? 0 : 1),
+    };
+    for (const name of TRACK_NAMES) {
+      const bus = this.buses[name];
+      if (!bus) continue;
+      if (immediate) bus.gain.value = targets[name];
+      else bus.gain.setTargetAtTime(targets[name], ctx.currentTime, 0.015);
+    }
   }
 
   private async decodeCues(ctx: AudioContext, cueAudio: Record<string, CueAudio>): Promise<void> {

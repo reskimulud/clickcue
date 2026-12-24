@@ -149,7 +149,9 @@ function sanitizeSong(raw: unknown): Song {
     sections,
     cues,
     reference,
-    referenceGain: safeNumber(raw.referenceGain, 0.7, 0, 1),
+    referenceGain: safeNumber(raw.referenceGain, 0.7, 0, 1.5),
+    clickGain: safeNumber(raw.clickGain, 1, 0, 1.5),
+    cueGain: safeNumber(raw.cueGain, 1, 0, 1.5),
     referenceOffset: safeNumber(raw.referenceOffset, 0, -3600, 3600),
   };
 }

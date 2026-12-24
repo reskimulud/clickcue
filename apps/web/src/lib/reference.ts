@@ -1,3 +1,17 @@
+import { base64ToBytes } from './mcue';
+
+function offlineContext(): OfflineAudioContext {
+  const win = window as typeof window & {
+    webkitOfflineAudioContext?: typeof OfflineAudioContext;
+  };
+  const OfflineCtor =
+    typeof OfflineAudioContext !== 'undefined'
+      ? OfflineAudioContext
+      : win.webkitOfflineAudioContext;
+  if (!OfflineCtor) throw new Error('Decoder audio browser tidak tersedia.');
+  return new OfflineCtor(1, 1, 44100);
+}
+
 /** Downsamples channel data into 0..1 peak buckets for the reference waveform. */
 export function computePeaks(channels: Float32Array[], buckets: number): number[] {
   const count = Math.max(1, Math.floor(buckets));
@@ -25,19 +39,19 @@ export async function decodeReferencePeaks(
   file: Blob,
   buckets = 700,
 ): Promise<{ duration: number; peaks: number[] }> {
-  const win = window as typeof window & {
-    webkitOfflineAudioContext?: typeof OfflineAudioContext;
-  };
-  const OfflineCtor =
-    typeof OfflineAudioContext !== 'undefined'
-      ? OfflineAudioContext
-      : win.webkitOfflineAudioContext;
-  if (!OfflineCtor) throw new Error('Decoder audio browser tidak tersedia.');
-  const ctx = new OfflineCtor(1, 1, 44100);
+  const ctx = offlineContext();
   const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
   const channels: Float32Array[] = [];
   for (let c = 0; c < Math.min(2, buffer.numberOfChannels); c++) {
     channels.push(buffer.getChannelData(c));
   }
   return { duration: buffer.duration, peaks: computePeaks(channels, buckets) };
+}
+
+/** Decodes rendered cue audio once to get its duration for timeline block width. */
+export async function decodeBase64Duration(base64: string): Promise<number> {
+  const bytes = base64ToBytes(base64);
+  const data = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  const buffer = await offlineContext().decodeAudioData(data);
+  return buffer.duration;
 }

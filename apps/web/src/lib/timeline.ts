@@ -177,6 +177,14 @@ export function cuePositionAt(timeline: Timeline, time: number): CuePosition | n
   };
 }
 
+/** Width in px of a timeline cue block: decoded audio duration when known, else text estimate. */
+export function cueBlockWidth(text: string, durationSec: number | undefined, pxPerSecond: number): number {
+  if (durationSec !== undefined && Number.isFinite(durationSec) && durationSec > 0) {
+    return Math.max(44, durationSec * pxPerSecond);
+  }
+  return Math.min(220, Math.max(84, text.length * 6.5 + 38));
+}
+
 /** Where the reference buffer should start when the timeline starts at `timelineStart`. */
 export function referenceSchedule(
   referenceOffset: number,

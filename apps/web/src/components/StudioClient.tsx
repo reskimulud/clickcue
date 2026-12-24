@@ -9,8 +9,15 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import LevelMeter from '@/components/LevelMeter';
 import Waveform from '@/components/Waveform';
-import { PlaybackEngine, type PlaybackPosition } from '@/lib/audio';
+import {
+  PlaybackEngine,
+  type PlaybackPosition,
+  type TrackMix,
+  type TrackName,
+  type TrackMuted,
+} from '@/lib/audio';
 import {
   buildMcue,
   cleanProject,
@@ -18,10 +25,11 @@ import {
   parseMcue,
   sha256Hex,
 } from '@/lib/mcue';
-import { decodeReferencePeaks } from '@/lib/reference';
+import { decodeBase64Duration, decodeReferencePeaks } from '@/lib/reference';
 import { idbGet, idbSet } from '@/lib/storage';
 import {
   buildTimeline,
+  cueBlockWidth,
   cuePositionAt,
   formatTime,
   positionAt,
@@ -45,9 +53,11 @@ const BAR_OPTIONS = [2, 3, 4, 5, 6, 7, 9, 12];
 const MIN_PX_PER_SECOND = 16;
 const MAX_PX_PER_SECOND = 160;
 const MAX_REFERENCE_OFFSET = 3600;
-const RULER_HEIGHT = 48;
-const CLICK_LANE_HEIGHT = 46;
-const REF_LANE_HEIGHT = 72;
+const MAX_GAIN = 1.5;
+const RULER_HEIGHT = 40;
+const CLICK_LANE_HEIGHT = 40;
+const REF_LANE_HEIGHT = 52;
+const CUE_ROW_STEP = 42;
 const LANGUAGE_OPTIONS = [
   { value: 'id-ID', label: 'Indonesia (id-ID)' },
   { value: 'en-US', label: 'English US (en-US)' },
@@ -57,6 +67,12 @@ const LANGUAGE_OPTIONS = [
 type Notice = { kind: 'ok' | 'err'; text: string } | null;
 type RenderProgress = { done: number; total: number } | null;
 type HandlePermission = 'granted' | 'prompt' | 'denied';
+type Selection =
+  | { kind: 'cue'; id: string }
+  | { kind: 'section'; id: string }
+  | { kind: 'reference' }
+  | null;
+const UNMUTED: TrackMuted = { click: false, cue: false, reference: false };
 
 function pickAudioFile(): Promise<{ file: File; handle: FileSystemFileHandle | null } | null> {
   const picker = (
@@ -171,6 +187,58 @@ function numberOr(value: string, fallback: number): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+function safeGain(value: unknown, fallback: number): number {
+  const parsed = typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+  return Math.min(MAX_GAIN, Math.max(0, parsed));
+}
+
+function TrackIcon({ track }: { track: TrackName }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="15"
+      height="15"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {track === 'click' ? (
+        <path d="M3 12h3l2-6 4 12 2-6h7" />
+      ) : track === 'cue' ? (
+        <path d="M4 5h16v11H10l-6 4z" />
+      ) : (
+        <>
+          <path d="M9 18V6l10-2v12" />
+          <circle cx="7" cy="18" r="2" />
+          <circle cx="17" cy="16" r="2" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function SpeakerIcon({ muted }: { muted: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="14"
+      height="14"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 9v6h4l5 4V5L8 9H4z" />
+      {muted ? <path d="M17 9l4 6M21 9l-4 6" /> : <path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11" />}
+    </svg>
+  );
+}
+
 export default function StudioClient() {
   const [project, setProject] = useState<Project | null>(null);
   const [audioMap, setAudioMap] = useState<Record<string, CueAudio>>({});
@@ -185,8 +253,9 @@ export default function StudioClient() {
   const [liveSection, setLiveSection] = useState(0);
   const [livePos, setLivePos] = useState<PlaybackPosition | null>(null);
   const [countIn, setCountIn] = useState(true);
-  const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
-  const [selectedCueId, setSelectedCueId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<Selection>(null);
+  const [muted, setMuted] = useState<TrackMuted>(UNMUTED);
+  const [cueDurations, setCueDurations] = useState<Record<string, number>>({});
   const [playhead, setPlayhead] = useState(0);
   const [pxPerSecond, setPxPerSecond] = useState(40);
   const [snapReference, setSnapReference] = useState(true);
@@ -201,6 +270,7 @@ export default function StudioClient() {
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const mcueInputRef = useRef<HTMLInputElement | null>(null);
   const arrangeScrollRef = useRef<HTMLDivElement | null>(null);
+  const pendingDurationsRef = useRef<Set<string>>(new Set());
   const cueDragRef = useRef<{
     id: string;
     pointerId: number;
@@ -210,6 +280,12 @@ export default function StudioClient() {
   const refDragRef = useRef<{ pointerId: number; startX: number; startOffset: number } | null>(
     null,
   );
+  const mix: TrackMix = {
+    clickGain: safeGain(project?.song.clickGain, 1),
+    cueGain: safeGain(project?.song.cueGain, 1),
+    referenceGain: safeGain(project?.song.referenceGain, 0.7),
+    muted,
+  };
 
   function notify(text: string, kind: 'ok' | 'err' = 'ok') {
     setNotice({ kind, text });
@@ -239,6 +315,9 @@ export default function StudioClient() {
             ...saved,
             song: {
               ...saved.song,
+              clickGain: safeGain(saved.song.clickGain, 1),
+              cueGain: safeGain(saved.song.cueGain, 1),
+              referenceGain: safeGain(saved.song.referenceGain, 0.7),
               referenceOffset:
                 typeof offset === 'number' && Number.isFinite(offset)
                   ? Math.min(MAX_REFERENCE_OFFSET, Math.max(-MAX_REFERENCE_OFFSET, offset))
@@ -312,6 +391,45 @@ export default function StudioClient() {
     };
   }, [refFile, referenceSha]);
 
+  // Cue durations live in memory only and drive timeline block widths.
+  useEffect(() => {
+    for (const [key, item] of Object.entries(audioMap)) {
+      if (cueDurations[key] !== undefined || pendingDurationsRef.current.has(key)) continue;
+      if (!item?.base64) continue;
+      pendingDurationsRef.current.add(key);
+      // shortcut: failed decodes are retried only on next audioMap change; width falls back to text.
+      decodeBase64Duration(item.base64)
+        .then((duration) => {
+          if (!Number.isFinite(duration) || duration <= 0) return;
+          setCueDurations((prev) => (prev[key] === undefined ? { ...prev, [key]: duration } : prev));
+        })
+        .catch(() => undefined)
+        .finally(() => pendingDurationsRef.current.delete(key));
+    }
+  }, [audioMap, cueDurations]);
+
+  // Live volume/mute changes update the active engine buses without restarting playback.
+  useEffect(() => {
+    engineRef.current?.setMix({
+      clickGain: safeGain(project?.song.clickGain, 1),
+      cueGain: safeGain(project?.song.cueGain, 1),
+      referenceGain: safeGain(project?.song.referenceGain, 0.7),
+      muted,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project?.song.clickGain, project?.song.cueGain, project?.song.referenceGain, muted]);
+
+  function setTrackGain(track: TrackName, value: number) {
+    if (!Number.isFinite(value)) return;
+    const clamped = Math.round(Math.min(MAX_GAIN, Math.max(0, value)) * 100) / 100;
+    const key = track === 'click' ? 'clickGain' : track === 'cue' ? 'cueGain' : 'referenceGain';
+    updateSong((song) => ({ ...song, [key]: clamped }));
+  }
+
+  function toggleMute(track: TrackName) {
+    setMuted((prev) => ({ ...prev, [track]: !prev[track] }));
+  }
+
   function updateSong(update: (song: Project['song']) => Project['song']) {
     setProject((prev) => (prev ? { ...prev, song: update(prev.song) } : prev));
   }
@@ -333,8 +451,7 @@ export default function StudioClient() {
         },
       ],
     }));
-    setSelectedSectionId(id);
-    setSelectedCueId(null);
+    setSelection({ kind: 'section', id });
   }
 
   function updateSection(id: string, patch: Partial<Section>) {
@@ -361,10 +478,17 @@ export default function StudioClient() {
       sections: song.sections.filter((item) => item.id !== id),
       cues: song.cues.filter((cue) => cue.sectionId !== id),
     }));
-    if (selectedSectionId === id) setSelectedSectionId(null);
-    if (selectedCueId && project?.song.cues.some((cue) => cue.id === selectedCueId && cue.sectionId === id)) {
-      setSelectedCueId(null);
-    }
+    setSelection((prev) => {
+      if (!prev) return prev;
+      if (prev.kind === 'section' && prev.id === id) return null;
+      if (
+        prev.kind === 'cue' &&
+        project?.song.cues.some((cue) => cue.id === prev.id && cue.sectionId === id)
+      ) {
+        return null;
+      }
+      return prev;
+    });
     setLiveSection((index) => Math.max(0, Math.min(index, (project?.song.sections.length ?? 2) - 2)));
   }
 
@@ -377,8 +501,7 @@ export default function StudioClient() {
     }
     const cue: Cue = { ...defaultCue(pos.sectionId), bar: pos.bar, beat: pos.beat };
     updateSong((song) => ({ ...song, cues: [...song.cues, cue] }));
-    setSelectedCueId(cue.id);
-    setSelectedSectionId(null);
+    setSelection({ kind: 'cue', id: cue.id });
   }
 
   function updateCue(id: string, patch: Partial<Cue>) {
@@ -398,7 +521,7 @@ export default function StudioClient() {
 
   function removeCue(id: string) {
     updateSong((song) => ({ ...song, cues: song.cues.filter((cue) => cue.id !== id) }));
-    if (selectedCueId === id) setSelectedCueId(null);
+    setSelection((prev) => (prev?.kind === 'cue' && prev.id === id ? null : prev));
     if (previewingId === id) stopPreview();
   }
 
@@ -538,6 +661,7 @@ export default function StudioClient() {
       if (playing) stopPlayback();
       setRefFile(picked.file);
       updateSong((song) => ({ ...song, reference, referenceOffset: 0 }));
+      setSelection({ kind: 'reference' });
       if (picked.handle) await idbSet('handles', sha256, picked.handle).catch(() => undefined);
       notify('Audio referensi terhubung.');
     } catch (err) {
@@ -555,6 +679,7 @@ export default function StudioClient() {
       const fromHandle = await resolveStoredHandle(reference, true);
       if (fromHandle) {
         setRefFile(fromHandle);
+        setSelection({ kind: 'reference' });
         notify('Audio referensi terhubung.');
         return;
       }
@@ -568,6 +693,7 @@ export default function StudioClient() {
         return;
       }
       setRefFile(picked.file);
+      setSelection({ kind: 'reference' });
       if (picked.handle) {
         await idbSet('handles', reference.sha256, picked.handle).catch(() => undefined);
       }
@@ -627,6 +753,7 @@ export default function StudioClient() {
         referenceFile: refFile,
         startSectionIndex: Math.max(0, positionAt(timeline, from).sectionIndex),
         startTime: from,
+        mix,
         countIn: false,
         onPosition: (position) => setPlayhead(position.time),
         onEnded: () => {
@@ -656,8 +783,8 @@ export default function StudioClient() {
     setAudioMap({});
     setRefFile(null);
     setLiveSection(0);
-    setSelectedSectionId(null);
-    setSelectedCueId(null);
+    setSelection(null);
+    setMuted(UNMUTED);
     setPlayhead(0);
     setMode('editor');
     notify('Project baru dibuat.');
@@ -679,8 +806,8 @@ export default function StudioClient() {
       setAudioMap(bundle.audio);
       setRefFile(null);
       setLiveSection(0);
-      setSelectedSectionId(null);
-      setSelectedCueId(null);
+      setSelection(null);
+      setMuted(UNMUTED);
       setPlayhead(0);
       setMode('editor');
       await Promise.all(
@@ -716,6 +843,7 @@ export default function StudioClient() {
         cueAudio: audioMap,
         referenceFile: refFile,
         startSectionIndex: clamped,
+        mix,
         countIn,
         onPosition: (position) => setLivePos(position),
         onEnded: () => {
@@ -800,8 +928,7 @@ export default function StudioClient() {
     setPlayhead(snapped);
     const pos = positionAt(timeline, snapped);
     const section = project.song.sections[pos.sectionIndex];
-    if (section) setSelectedSectionId(section.id);
-    setSelectedCueId(null);
+    if (section) setSelection({ kind: 'section', id: section.id });
   }
 
   function handleCuePointerDown(
@@ -811,8 +938,7 @@ export default function StudioClient() {
   ) {
     event.stopPropagation();
     if (playing) stopPlayback();
-    setSelectedCueId(cue.id);
-    setSelectedSectionId(null);
+    setSelection({ kind: 'cue', id: cue.id });
     event.currentTarget.setPointerCapture(event.pointerId);
     cueDragRef.current = {
       id: cue.id,
@@ -835,9 +961,10 @@ export default function StudioClient() {
     if (cueDragRef.current?.pointerId === event.pointerId) cueDragRef.current = null;
   }
 
-  function handleRefPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+  function handleRefPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
     if (!project?.song.reference) return;
     if (playing) stopPlayback();
+    setSelection({ kind: 'reference' });
     event.currentTarget.setPointerCapture(event.pointerId);
     refDragRef.current = {
       pointerId: event.pointerId,
@@ -846,7 +973,7 @@ export default function StudioClient() {
     };
   }
 
-  function handleRefPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+  function handleRefPointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
     const drag = refDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     let next = drag.startOffset + (event.clientX - drag.startX) / pxPerSecond;
@@ -854,7 +981,7 @@ export default function StudioClient() {
     setReferenceOffset(next);
   }
 
-  function handleRefPointerEnd(event: ReactPointerEvent<HTMLDivElement>) {
+  function handleRefPointerEnd(event: ReactPointerEvent<HTMLButtonElement>) {
     if (refDragRef.current?.pointerId === event.pointerId) refDragRef.current = null;
   }
 
@@ -905,8 +1032,6 @@ export default function StudioClient() {
   const referenceOffset = project.song.referenceOffset ?? 0;
   const waveformForRef = waveform && waveform.key === ref?.sha256 ? waveform : null;
   const referenceEnd = Math.max(0, referenceOffset + (waveformForRef?.duration ?? 0));
-  const contentWidth = Math.max(320, Math.max(totalDuration, referenceEnd) * pxPerSecond + 80);
-  const playheadLeft = Math.min(playhead, totalDuration) * pxPerSecond;
 
   const cueItems: Array<{
     time: number;
@@ -918,7 +1043,8 @@ export default function StudioClient() {
   const cueRowEnds: number[] = [];
   for (const entry of timeline?.cues ?? []) {
     const text = entry.cue.text.trim() || '(cue kosong)';
-    const width = Math.min(220, Math.max(84, text.length * 6.5 + 38));
+    const duration = entry.cue.audioKey ? cueDurations[entry.cue.audioKey] : undefined;
+    const width = cueBlockWidth(text, duration, pxPerSecond);
     const left = entry.time * pxPerSecond;
     let row = cueRowEnds.findIndex((end) => left >= end + 6);
     if (row === -1) {
@@ -928,19 +1054,32 @@ export default function StudioClient() {
     cueRowEnds[row] = left + width;
     cueItems.push({ time: entry.time, cue: entry.cue, left, width, row });
   }
-  const cueLaneHeight = 16 + Math.max(1, cueRowEnds.length) * 46;
+  const cueLaneHeight = Math.max(1, cueRowEnds.length) * CUE_ROW_STEP + 6;
+  const cueEndPx = cueItems.reduce((end, item) => Math.max(end, item.left + item.width), 0);
+  const contentWidth = Math.max(
+    320,
+    Math.max(totalDuration * pxPerSecond, referenceEnd * pxPerSecond, cueEndPx) + 80,
+  );
+  const playheadLeft = Math.min(playhead, totalDuration) * pxPerSecond;
 
-  const selectedSection = sections.find((section) => section.id === selectedSectionId) ?? null;
+  const selectedCue =
+    selection?.kind === 'cue'
+      ? (project.song.cues.find((cue) => cue.id === selection.id) ?? null)
+      : null;
+  const selectedCueSection = selectedCue
+    ? (sections.find((section) => section.id === selectedCue.sectionId) ?? null)
+    : null;
+  const selectedSection =
+    selection?.kind === 'section'
+      ? (sections.find((section) => section.id === selection.id) ?? null)
+      : null;
   const selectedSectionIndexInSong = selectedSection
     ? sections.findIndex((section) => section.id === selectedSection.id)
     : -1;
   const selectedSectionDuration = selectedSection
     ? (timeline?.spans[selectedSectionIndexInSong]?.duration ?? 0)
     : 0;
-  const selectedCue = project.song.cues.find((cue) => cue.id === selectedCueId) ?? null;
-  const selectedCueSection = selectedCue
-    ? (sections.find((section) => section.id === selectedCue.sectionId) ?? null)
-    : null;
+  const showReferenceCard = selection?.kind === 'reference';
 
   return (
     <main className="studio">
@@ -1015,6 +1154,31 @@ export default function StudioClient() {
 
       {mode === 'editor' ? (
         <div className="editor">
+          <div className="project-bar">
+            <label className="field project-title">
+              <span>Judul lagu</span>
+              <input
+                value={project.song.title}
+                onChange={(event) =>
+                  updateSong((song) => ({ ...song, title: event.target.value }))
+                }
+                placeholder="Nama lagu"
+                maxLength={120}
+              />
+            </label>
+            <div className="song-meta">
+              <span>
+                {sections.length} bagian · {formatTime(totalDuration)} · {project.song.cues.length}{' '}
+                cue
+              </span>
+              <span>
+                Output: click + cue stereo ke audio interface. Rekomendasi: Chrome/Edge desktop atau
+                iPad, bukan Bluetooth.
+              </span>
+            </div>
+          </div>
+
+          <div className="editor-workspace">
           <section className="panel arrange-panel" aria-label="Arrangement lagu">
             <div className="transport">
               <button
@@ -1074,19 +1238,62 @@ export default function StudioClient() {
             </div>
 
             <div className="arrange-grid">
-              <div className="track-heads" aria-hidden="true">
+              <div className="track-heads">
                 <div className="track-head ruler-head" style={{ height: RULER_HEIGHT }}>
-                  Bar
+                  <span className="track-label">Bar</span>
                 </div>
-                <div className="track-head" style={{ height: CLICK_LANE_HEIGHT }}>
-                  Click
-                </div>
-                <div className="track-head" style={{ height: cueLaneHeight }}>
-                  Cue
-                </div>
-                <div className="track-head" style={{ height: REF_LANE_HEIGHT }}>
-                  Referensi
-                </div>
+                {(
+                  [
+                    { name: 'click', label: 'Click', title: 'Click (metronom)', height: CLICK_LANE_HEIGHT },
+                    { name: 'cue', label: 'Cue', title: 'Cue TTS', height: cueLaneHeight },
+                    { name: 'reference', label: 'Ref', title: 'Audio referensi', height: REF_LANE_HEIGHT },
+                  ] as const
+                ).map((track) => {
+                  const gain =
+                    track.name === 'click'
+                      ? safeGain(project.song.clickGain, 1)
+                      : track.name === 'cue'
+                        ? safeGain(project.song.cueGain, 1)
+                        : safeGain(project.song.referenceGain, 0.7);
+                  const isMuted = Boolean(muted[track.name]);
+                  return (
+                    <div
+                      key={track.name}
+                      className={`track-head track-head-mix ${isMuted ? 'is-muted' : ''}`}
+                      style={{ height: track.height }}
+                      title={track.title}
+                    >
+                      <span className="track-label" aria-hidden="true">
+                        <TrackIcon track={track.name} />
+                        <span className="track-micro">{track.label}</span>
+                      </span>
+                      <button
+                        type="button"
+                        className="mute-btn"
+                        onClick={() => toggleMute(track.name)}
+                        aria-pressed={isMuted}
+                        aria-label={`${isMuted ? 'Unmute' : 'Mute'} ${track.title}`}
+                        title={`${isMuted ? 'Unmute' : 'Mute'} ${track.title}`}
+                      >
+                        <SpeakerIcon muted={isMuted} />
+                      </button>
+                      <input
+                        type="range"
+                        className="track-gain"
+                        min={0}
+                        max={MAX_GAIN}
+                        step={0.05}
+                        value={gain}
+                        onChange={(event) =>
+                          setTrackGain(track.name, Number(event.target.value))
+                        }
+                        aria-label={`Volume ${track.title} (${Math.round(gain * 100)}%)`}
+                        title={`Volume ${track.title}: ${Math.round(gain * 100)}%`}
+                      />
+                      <LevelMeter engineRef={engineRef} source={track.name} active={playing} />
+                    </div>
+                  );
+                })}
               </div>
 
               <div className="arrange-scroll" ref={arrangeScrollRef}>
@@ -1108,7 +1315,9 @@ export default function StudioClient() {
                         <div
                           key={span.section.id}
                           className={`ruler-section ${
-                            selectedSectionId === span.section.id ? 'active' : ''
+                            selection?.kind === 'section' && selection.id === span.section.id
+                              ? 'active'
+                              : ''
                           }`}
                           style={{ left, width }}
                         >
@@ -1173,7 +1382,7 @@ export default function StudioClient() {
                     style={{ height: cueLaneHeight }}
                     aria-label="Cue"
                     onClick={(event) => {
-                      if (event.target === event.currentTarget) setSelectedCueId(null);
+                      if (event.target === event.currentTarget) setSelection(null);
                     }}
                   >
                     {cueItems.length === 0 ? (
@@ -1190,20 +1399,17 @@ export default function StudioClient() {
                         <button
                           key={cue.id}
                           type="button"
-                          className={`cue-block ${selectedCueId === cue.id ? 'active' : ''} ${
-                            ready ? '' : 'pending'
-                          }`}
+                          className={`cue-block ${
+                            selection?.kind === 'cue' && selection.id === cue.id ? 'active' : ''
+                          } ${ready ? '' : 'pending'}`}
                           style={{
                             left: item.left,
-                            top: 8 + item.row * 46,
+                            top: 3 + item.row * CUE_ROW_STEP,
                             width: item.width,
                           }}
                           title={`${cue.text.trim() || '(cue kosong)'} — ${positionLabel}`}
                           aria-label={`Cue ${cue.text.trim() || 'kosong'} di ${positionLabel}`}
-                          onFocus={() => {
-                            setSelectedCueId(cue.id);
-                            setSelectedSectionId(null);
-                          }}
+                          onFocus={() => setSelection({ kind: 'cue', id: cue.id })}
                           onPointerDown={(event) => handleCuePointerDown(event, cue, item.time)}
                           onPointerMove={handleCuePointerMove}
                           onPointerUp={handleCuePointerEnd}
@@ -1222,17 +1428,25 @@ export default function StudioClient() {
                     className="arrange-lane ref-lane"
                     style={{ height: REF_LANE_HEIGHT }}
                     aria-label="Audio referensi"
+                    onClick={() => {
+                      if (ref) setSelection({ kind: 'reference' });
+                    }}
                   >
                     {ref && refConnected ? (
-                      <div
-                        className="ref-block"
+                      <button
+                        type="button"
+                        className={`ref-block ${
+                          selection?.kind === 'reference' ? 'active' : ''
+                        }`}
                         style={{
                           left: referenceOffset * pxPerSecond,
                           width: waveformForRef
                             ? Math.max(24, waveformForRef.duration * pxPerSecond)
                             : 220,
                         }}
-                        title="Geser waveform untuk mengubah offset referensi"
+                        title="Klik untuk pengaturan referensi; geser untuk mengubah offset"
+                        aria-label={`Audio referensi ${ref.name}; klik untuk pengaturan, geser untuk offset`}
+                        onFocus={() => setSelection({ kind: 'reference' })}
                         onPointerDown={handleRefPointerDown}
                         onPointerMove={handleRefPointerMove}
                         onPointerUp={handleRefPointerEnd}
@@ -1246,13 +1460,19 @@ export default function StudioClient() {
                           </span>
                         )}
                         <span className="ref-block-label">{ref.name}</span>
-                      </div>
+                      </button>
                     ) : (
-                      <span className="lane-empty">
+                      <button
+                        type="button"
+                        className={`lane-empty-btn ${
+                          selection?.kind === 'reference' ? 'active' : ''
+                        }`}
+                        onClick={() => setSelection({ kind: 'reference' })}
+                      >
                         {ref
                           ? 'Audio referensi belum terhubung di sesi ini — hubungkan lewat inspector.'
                           : 'Belum ada audio referensi. Pilih file lokal lewat inspector.'}
-                      </span>
+                      </button>
                     )}
                   </div>
 
@@ -1263,43 +1483,34 @@ export default function StudioClient() {
                   />
                 </div>
               </div>
+
+              <div className="master-meter" aria-label="Level master (RMS)">
+                <div className="master-head" style={{ height: RULER_HEIGHT }}>
+                  dB
+                </div>
+                <div className="master-body">
+                  <LevelMeter engineRef={engineRef} source="master" active={playing} vertical />
+                  <div className="master-scale" aria-hidden="true">
+                    <span>0</span>
+                    <span>−12</span>
+                    <span>−24</span>
+                    <span>−48</span>
+                    <span>−60</span>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <p className="hint arrange-help">
               Klik ruler untuk memindahkan playhead dan memilih bagian. Tombol Putar mulai dari
-              playhead. Geser blok cue atau waveform referensi langsung di timeline; detailnya ada di
-              inspector.
+              playhead. Klik waveform referensi untuk pengaturan, geser blok/waveform langsung di
+              timeline.
             </p>
           </section>
 
           <section className="panel inspector" aria-label="Inspector project">
-            <div className="inspector-head">
-              <label className="field grow">
-                <span>Judul lagu</span>
-                <input
-                  value={project.song.title}
-                  onChange={(event) =>
-                    updateSong((song) => ({ ...song, title: event.target.value }))
-                  }
-                  placeholder="Nama lagu"
-                  maxLength={120}
-                />
-              </label>
-              <div className="song-meta">
-                <span>
-                  {sections.length} bagian · {formatTime(totalDuration)} · {project.song.cues.length}{' '}
-                  cue
-                </span>
-                <span>
-                  Output: click + cue stereo ke audio interface. Rekomendasi: Chrome/Edge desktop atau
-                  iPad, bukan Bluetooth.
-                </span>
-              </div>
-            </div>
-
-            <div className="inspector-grid">
-              <div className="inspector-card">
-                {selectedCue ? (
+            <div className="inspector-card">
+              {selectedCue ? (
                   <>
                     <div className="inspector-title">
                       <div>
@@ -1621,27 +1832,19 @@ export default function StudioClient() {
                       menghapus cue di dalamnya.
                     </p>
                   </>
-                ) : (
-                  <p className="hint">
-                    Klik ruler untuk memindahkan playhead dan memilih bagian. Klik blok cue untuk
-                    mengedit teks, suara, dan levelnya. Blok cue dan waveform referensi bisa langsung
-                    digeser di timeline.
-                  </p>
-                )}
-              </div>
-
-              <div className="inspector-card reference-card">
-                <div className="inspector-title">
-                  <div>
-                    <span className="eyebrow">Audio</span>
-                    <h2>Referensi lokal</h2>
-                  </div>
-                  {ref ? (
-                    <span className={`pill ${refConnected ? 'ok' : 'warn'}`}>
-                      {refConnected ? 'Terhubung' : 'Belum terhubung'}
-                    </span>
-                  ) : null}
-                </div>
+                ) : showReferenceCard ? (
+                  <>
+                    <div className="inspector-title">
+                      <div>
+                        <span className="eyebrow">Audio</span>
+                        <h2>Referensi lokal</h2>
+                      </div>
+                      {ref ? (
+                        <span className={`pill ${refConnected ? 'ok' : 'warn'}`}>
+                          {refConnected ? 'Terhubung' : 'Belum terhubung'}
+                        </span>
+                      ) : null}
+                    </div>
 
                 {ref ? (
                   <>
@@ -1756,25 +1959,40 @@ export default function StudioClient() {
                   </>
                 ) : null}
 
-                <label className="field compact">
-                  <span>Volume referensi ({Math.round(project.song.referenceGain * 100)}%)</span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={project.song.referenceGain}
-                    onChange={(event) =>
-                      updateSong((song) => ({
-                        ...song,
-                        referenceGain: numberOr(event.target.value, 0.7),
-                      }))
-                    }
-                  />
-                </label>
-              </div>
+                    <label className="field compact">
+                      <span>
+                        Volume referensi (
+                        {Math.round(safeGain(project.song.referenceGain, 0.7) * 100)}%)
+                      </span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={MAX_GAIN}
+                        step={0.05}
+                        value={safeGain(project.song.referenceGain, 0.7)}
+                        onChange={(event) => setTrackGain('reference', Number(event.target.value))}
+                        aria-label="Volume audio referensi"
+                      />
+                    </label>
+                  </>
+                ) : (
+                  <>
+                    <div className="inspector-title">
+                      <div>
+                        <span className="eyebrow">Inspector</span>
+                        <h2>Pilih item di timeline</h2>
+                      </div>
+                    </div>
+                    <p className="hint">
+                      Klik ruler untuk memilih bagian dan memindah playhead. Klik blok cue untuk
+                      mengedit teks, suara, dan levelnya. Klik waveform atau lane referensi untuk
+                      mengatur file, offset, dan volumenya.
+                    </p>
+                  </>
+                )}
             </div>
           </section>
+          </div>
         </div>
       ) : (
         <div className="live">

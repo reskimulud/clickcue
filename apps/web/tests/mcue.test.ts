@@ -23,7 +23,9 @@ function projectWithAudio(): { project: Project; audio: Record<string, CueAudio>
     song: {
       title: 'Lagu',
       reference: { name: 'backing.mp3', size: 10, sha256: 'abc' },
-      referenceGain: 0.5,
+      referenceGain: 1.25,
+      clickGain: 1.1,
+      cueGain: 0.8,
       referenceOffset: -1.25,
       sections: [
         { id: 's1', name: 'Verse', bpm: 100, beatsPerBar: 4, beatUnit: 4, bars: 4, subdivision: 1 },
@@ -49,6 +51,9 @@ test('buildMcue -> parseMcue mempertahankan project dan audio yang dipakai', () 
 
   assert.equal(bundle.project.song.title, 'Lagu');
   assert.deepEqual(bundle.project.song.reference, { name: 'backing.mp3', size: 10, sha256: 'abc' });
+  assert.equal(bundle.project.song.referenceGain, 1.25);
+  assert.equal(bundle.project.song.clickGain, 1.1);
+  assert.equal(bundle.project.song.cueGain, 0.8);
   assert.equal(bundle.project.song.referenceOffset, -1.25);
   assert.deepEqual(Object.keys(bundle.audio), ['used']);
   assert.deepEqual(Array.from(base64ToBytes(bundle.audio.used!.base64)), Array.from(new TextEncoder().encode('audio-1')));
@@ -100,7 +105,29 @@ test('parseMcue membersihkan field liar dan mengabaikan entri audio tidak aman',
   ]);
   assert.equal(song.reference, null);
   assert.equal(song.referenceOffset, 0);
+  // Project lama tanpa field gain memakai default.
+  assert.equal(song.referenceGain, 0.7);
+  assert.equal(song.clickGain, 1);
+  assert.equal(song.cueGain, 1);
   assert.deepEqual(Object.keys(bundle.audio), ['aman']);
+});
+
+test('parseMcue membatasi gain bus ke 0..1.5', () => {
+  const parseGains = (gains: Record<string, unknown>) => {
+    const bytes = zipSync({
+      'project.json': strToU8(
+        JSON.stringify({
+          format: 1,
+          id: 'x',
+          song: { sections: [], ...gains },
+        }),
+      ),
+    });
+    const song = parseMcue(bytes).project.song;
+    return [song.clickGain, song.cueGain, song.referenceGain];
+  };
+  assert.deepEqual(parseGains({ clickGain: 99, cueGain: -5, referenceGain: 'x' }), [1.5, 0, 0.7]);
+  assert.deepEqual(parseGains({ clickGain: 0.5, cueGain: 1.4, referenceGain: 3 }), [0.5, 1.4, 1.5]);
 });
 
 test('parseMcue membatasi referenceOffset ke ±3600 detik', () => {

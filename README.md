@@ -51,18 +51,19 @@ UPSTASH_REDIS_REST_TOKEN=...
 
 ## Alur pakai
 
-1. `/studio` → atur bagian lagu dan cue langsung di timeline arrangement (ruler untuk memindahkan playhead, blok cue dan waveform referensi bisa digeser). Detail bagian/cue ada di inspector bawah.
+1. `/studio` → judul project di bar atas; timeline arrangement di kanan, panel kontekstual di kiri (tanpa scroll halaman di desktop). Klik ruler untuk memindah playhead + memilih bagian; klik blok cue untuk mengeditnya; klik/gunakan lane referensi untuk memilih audio referensi. Blok cue dan waveform referensi bisa digeser langsung di timeline. Lebar blok cue mengikuti durasi audio hasil render (fallback lebar teks bila belum di-render); durasi hanya di-cache di memori.
 2. Klik **+ Cue di playhead**, isi teks, tekan **Generate** atau **Render semua cue**.
 3. Pilih audio referensi lokal (tidak di-upload; file project hanya menyimpan sidik SHA-256). Offset referensi (detik, positif = mulai lebih lambat) disimpan di project; waveform hanya dihitung di memori.
-4. **Putar** di editor memutar click + cue + referensi mulai dari playhead tanpa hitung masuk. **Simpan .mcue** → ZIP berisi `project.json` + `audio/*.mp3`.
-5. **Mode Live**: Spasi mulai/stop, panah kiri/kanan pindah bagian (mulai ulang dari bagian itu dengan hitung masuk), Esc stop; offset referensi tetap dipakai.
+4. Tiap lane (Click, Cue, Referensi) punya volume 0–150% (disimpan di project) dan mute/unmute (hanya sesi ini, tidak disimpan). Perubahan volume/mute saat playback langsung berlaku. Meter dB per lane (post-fader) dan master ada di panel; skala RMS dBFS −60…0, bukan LUFS.
+5. **Putar** di editor memutar click + cue + referensi (dengan mix yang sama) mulai dari playhead tanpa hitung masuk. **Simpan .mcue** → ZIP berisi `project.json` + `audio/*.mp3`.
+6. **Mode Live**: Spasi mulai/stop, panah kiri/kanan pindah bagian (mulai ulang dari bagian itu dengan hitung masuk), Esc stop; offset referensi dan mix yang sama tetap dipakai.
 
 Output stereo ke audio interface → mixer/IEM. Bukan untuk Bluetooth atau speaker HP.
 
 ## Format `.mcue`
 
 - ZIP tanpa kompresi tambahan (MP3 sudah terkompresi).
-- `project.json`: `format`, `id`, `updatedAt`, `song` (title, sections, cues, reference fingerprint, referenceGain, referenceOffset), `audio` (cache key → mimeType). Project lama tanpa `referenceOffset` dimigrasikan ke 0.
+- `project.json`: `format`, `id`, `updatedAt`, `song` (title, sections, cues, reference fingerprint, referenceGain, clickGain, cueGain, referenceOffset), `audio` (cache key → mimeType). Semua gain dibatasi 0–1.5; project lama tanpa `referenceOffset`/gain dimigrasikan ke 0 untuk offset dan default 1 (click/cue) / 0.7 (referensi). Status mute tidak disimpan.
 - `audio/<cacheKey>.mp3`: hasil TTS yang direferensikan cue.
 - Audio referensi hanya disimpan sebagai `{ name, size, sha256 }`. Saat project dibuka di perangkat lain, app meminta file yang cocok (pencocokan hash); Chrome/Edge bisa mengingat `FileSystemFileHandle`, Safari/iPad memilih ulang file.
 - Cache TTS perangkat ada di IndexedDB (`tts`), autosave project di `kv`, handle referensi di `handles`.
@@ -96,6 +97,7 @@ docker compose up -d --build
 - Tidak ada export WAV/audio; `.mcue` adalah satu-satunya format ekspor.
 - Belum ada login/akun, project server, dan pembayaran.
 - Multi-bus terpisah per musisi tidak didukung browser; output stereo ke mixer.
+- Meter level adalah RMS dBFS tanpa kalibrasi LUFS/peak hold; mute lane bersifat sesi (reset saat reload/buka project).
 - Cache audio TTS global di server ditunda; reuse saat ini via IndexedDB client + embed `.mcue`.
 - Service worker hanya didaftarkan di build produksi dan cache app-shell bersifat runtime (buka `/studio` saat online sekali sebelum offline).
 - Web MIDI belum diimplementasikan; kontrol live lewat keyboard.
