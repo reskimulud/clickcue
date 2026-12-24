@@ -1882,6 +1882,122 @@ p {
   box-shadow: var(--card-shadow);
 }
 
+.inspector.has-arrange .arrange-sections-card {
+  flex: 1 1 0;
+  min-height: 120px;
+}
+
+.inspector.has-arrange .section-detail-card {
+  flex: 0 0 auto;
+}
+
+.arrange-section-list {
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.section-order-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 2px 4px 2px 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--muted);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.section-order-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--fg);
+}
+
+.section-order-item.active {
+  border-color: rgba(236, 72, 153, 0.45);
+  background: rgba(236, 72, 153, 0.14);
+  color: #fbcfe8;
+}
+
+.section-order-item.dragging {
+  opacity: 0.6;
+}
+
+.section-drag-handle,
+.section-copy-btn {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.section-drag-handle::after,
+.section-copy-btn::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.section-drag-handle {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.section-drag-handle:active {
+  cursor: grabbing;
+}
+
+.section-drag-handle:hover,
+.section-copy-btn:hover {
+  border-color: rgba(148, 163, 184, 0.2);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--fg);
+}
+
+.section-order-item.active .section-drag-handle,
+.section-order-item.active .section-copy-btn {
+  color: #fbcfe8;
+}
+
+.section-order-name {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.section-copy-btn {
+  margin-left: auto;
+}
+
 .inspector-title {
   display: flex;
   align-items: flex-start;
@@ -2756,6 +2872,16 @@ kbd {
 
   .inspector {
     overflow: visible;
+  }
+
+  .inspector.has-arrange .arrange-sections-card {
+    flex: none;
+    min-height: 0;
+  }
+
+  .arrange-section-list {
+    flex: none;
+    max-height: 160px;
   }
 }
 

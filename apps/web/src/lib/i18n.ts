@@ -200,6 +200,10 @@ const translations: Record<Locale, Record<string, string>> = {
 
     // ---------- inspector ----------
     'inspector.title': 'Inspector',
+    'inspector.section-order': 'Section order',
+    'inspector.drag-section': 'Drag to reorder',
+    'inspector.copy-section': 'Duplicate section',
+    'inspector.copy-prefix': 'Copy of ',
     'inspector.choose-item': 'Select an item on the timeline',
     'inspector.choose-item-body': 'Click the ruler, a cue, or the reference lane.',
     'inspector.cue': 'Cue',
@@ -469,6 +473,10 @@ const translations: Record<Locale, Record<string, string>> = {
 
     // ---------- inspector ----------
     'inspector.title': 'Inspector',
+    'inspector.section-order': 'Urutan bagian',
+    'inspector.drag-section': 'Geser untuk mengubah urutan',
+    'inspector.copy-section': 'Salin bagian',
+    'inspector.copy-prefix': 'Copy of ',
     'inspector.choose-item': 'Pilih item di timeline',
     'inspector.choose-item-body': 'Klik ruler, cue, atau lane referensi.',
     'inspector.cue': 'Cue',

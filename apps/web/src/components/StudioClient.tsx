@@ -40,6 +40,7 @@ import {
   snapToBeat,
 } from '@/lib/timeline';
 import { cueCacheKey, synthesizeCue } from '@/lib/tts';
+import { duplicateSection, moveSection } from '@/lib/sections';
 import {
   createDefaultProject,
   defaultCue,
@@ -250,7 +251,9 @@ type UiIconName =
   | 'info'
   | 'waveform'
   | 'swap'
-  | 'link';
+  | 'link'
+  | 'copy'
+  | 'grip';
 
 function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number }) {
   return (
@@ -297,6 +300,13 @@ function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number }) {
           <path d="M5 8h13l-3-3" />
           <path d="M19 16H6l3 3" />
         </>
+      ) : name === 'copy' ? (
+        <>
+          <rect x="9" y="9" width="11" height="11" rx="2" />
+          <path d="M5 15V6a2 2 0 012-2h9" />
+        </>
+      ) : name === 'grip' ? (
+        <path d="M5 7h14M5 12h14M5 17h14" />
       ) : (
         <>
           <path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1.4 1.4" />
@@ -332,6 +342,7 @@ export default function StudioClient() {
   const [playhead, setPlayhead] = useState(0);
   const [pxPerSecond, setPxPerSecond] = useState(40);
   const [snapReference, setSnapReference] = useState(true);
+  const [dragSectionId, setDragSectionId] = useState<string | null>(null);
   const [waveform, setWaveform] = useState<{
     key: string;
     duration: number;
@@ -356,6 +367,9 @@ export default function StudioClient() {
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const mcueInputRef = useRef<HTMLInputElement | null>(null);
   const arrangeScrollRef = useRef<HTMLDivElement | null>(null);
+  const sectionListRef = useRef<HTMLUListElement | null>(null);
+  const sectionItemRefs = useRef<Record<string, HTMLLIElement | null>>({});
+  const sectionDragRef = useRef<{ id: string; pointerId: number } | null>(null);
   const pendingDurationsRef = useRef<Set<string>>(new Set());
   const cueDragRef = useRef<{
     id: string;
@@ -547,6 +561,61 @@ export default function StudioClient() {
         section.id === id ? { ...section, ...patch } : section,
       ),
     }));
+  }
+
+  function duplicateSectionById(id: string) {
+    if (!project) return;
+    const result = duplicateSection(project.song, id, tt('inspector.copy-prefix'));
+    if (!result) return;
+    setProject((prev) => (prev ? { ...prev, song: result.song } : prev));
+    setSelection({ kind: 'section', id: result.sectionId });
+  }
+
+  function handleSectionDragStart(event: ReactPointerEvent<HTMLButtonElement>, id: string) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (playing) stopPlayback();
+    sectionDragRef.current = { id, pointerId: event.pointerId };
+    setDragSectionId(id);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // pointer capture is optional; window listeners below still receive moves.
+    }
+  }
+
+  function handleSectionDragMove(event: Pick<PointerEvent, 'pointerId' | 'clientY'>) {
+    const drag = sectionDragRef.current;
+    const list = sectionListRef.current;
+    if (!drag || drag.pointerId !== event.pointerId || !list) return;
+    const items = Array.from(list.children) as HTMLElement[];
+    if (items.length === 0) return;
+    let target = items.findIndex((item) => {
+      const rect = item.getBoundingClientRect();
+      return event.clientY >= rect.top && event.clientY <= rect.bottom;
+    });
+    if (target === -1) {
+      const first = items[0]!.getBoundingClientRect();
+      const last = items[items.length - 1]!.getBoundingClientRect();
+      if (event.clientY < first.top) target = 0;
+      else if (event.clientY > last.bottom) target = items.length - 1;
+    }
+    if (target < 0) return;
+    // shortcut: no edge auto-scroll while dragging; add when long lists need it.
+    setProject((prev) => {
+      if (!prev) return prev;
+      const from = prev.song.sections.findIndex((section) => section.id === drag.id);
+      if (from < 0 || from === target) return prev;
+      const nextSections = moveSection(prev.song.sections, from, target);
+      if (nextSections === prev.song.sections) return prev;
+      return { ...prev, song: { ...prev.song, sections: nextSections } };
+    });
+  }
+
+  function handleSectionDragEnd(event: Pick<PointerEvent, 'pointerId'>) {
+    if (sectionDragRef.current?.pointerId !== event.pointerId) return;
+    sectionDragRef.current = null;
+    setDragSectionId(null);
   }
 
   function removeSection(id: string) {
@@ -956,6 +1025,27 @@ export default function StudioClient() {
       setLivePos(null);
     }
   }
+
+  // Keep the selected section visible in the arrange list.
+  useEffect(() => {
+    if (selection?.kind !== 'section') return;
+    sectionItemRefs.current[selection.id]?.scrollIntoView({ block: 'nearest' });
+  }, [selection]);
+
+  useEffect(() => {
+    if (!dragSectionId) return;
+    const onMove = (event: PointerEvent) => handleSectionDragMove(event);
+    const onEnd = (event: PointerEvent) => handleSectionDragEnd(event);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragSectionId]);
 
   useEffect(() => {
     if (previewAudioRef.current) stopPreview();
@@ -1617,8 +1707,69 @@ export default function StudioClient() {
 
           </section>
 
-          <section className="panel inspector" aria-label={tt('aria.project-inspector')}>
-            <div className="inspector-card">
+          <section
+            className={`panel inspector${selectedSection ? ' has-arrange' : ''}`}
+            aria-label={tt('aria.project-inspector')}
+          >
+            {selectedSection ? (
+              <div className="inspector-card arrange-sections-card">
+                <div className="inspector-title">
+                  <div>
+                    <h2>{tt('inspector.section-order')}</h2>
+                  </div>
+                </div>
+                <ul
+                  className="arrange-section-list"
+                  ref={sectionListRef}
+                  aria-label={tt('inspector.section-order')}
+                >
+                  {sections.map((section) => {
+                    const active = section.id === selectedSection.id;
+                    const name = section.name || tt('notify.section-empty-name');
+                    return (
+                      <li
+                        key={section.id}
+                        ref={(el) => {
+                          sectionItemRefs.current[section.id] = el;
+                        }}
+                        className={`section-order-item${active ? ' active' : ''}${
+                          dragSectionId === section.id ? ' dragging' : ''
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          className="section-drag-handle"
+                          aria-label={tt('inspector.drag-section')}
+                          title={tt('inspector.drag-section')}
+                          onPointerDown={(event) => handleSectionDragStart(event, section.id)}
+                        >
+                          <UiIcon name="grip" size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          className="section-order-name"
+                          title={name}
+                          aria-current={active ? 'true' : undefined}
+                          onClick={() => setSelection({ kind: 'section', id: section.id })}
+                        >
+                          {name}
+                        </button>
+                        <button
+                          type="button"
+                          className="section-copy-btn"
+                          aria-label={`${tt('inspector.copy-section')}: ${name}`}
+                          title={tt('inspector.copy-section')}
+                          onClick={() => duplicateSectionById(section.id)}
+                        >
+                          <UiIcon name="copy" size={15} />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : null}
+            <div className={`inspector-card${selectedSection ? ' section-detail-card' : ''}`}>
               {selectedCue ? (
                   <>
                     <div className="inspector-title">
