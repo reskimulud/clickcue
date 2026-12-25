@@ -22,11 +22,12 @@ function projectWithAudio(): { project: Project; audio: Record<string, CueAudio>
     audio: { used: { mimeType: 'audio/mpeg' }, unused: { mimeType: 'audio/mpeg' } },
     song: {
       title: 'Lagu',
-      reference: { name: 'backing.mp3', size: 10, sha256: 'abc' },
-      referenceGain: 1.25,
+      references: [
+        { name: 'backing.mp3', size: 10, sha256: 'abc', gain: 1.25, offset: -1.25 },
+        { name: 'gitar.wav', size: 20, sha256: 'def', gain: 0.5, offset: 2 },
+      ],
       clickGain: 1.1,
       cueGain: 0.8,
-      referenceOffset: -1.25,
       sections: [
         { id: 's1', name: 'Verse', bpm: 100, beatsPerBar: 4, beatUnit: 4, bars: 4, subdivision: 1 },
       ],
@@ -50,11 +51,12 @@ test('buildMcue -> parseMcue preserves project and used audio', () => {
   const bundle = parseMcue(bytes);
 
   assert.equal(bundle.project.song.title, 'Lagu');
-  assert.deepEqual(bundle.project.song.reference, { name: 'backing.mp3', size: 10, sha256: 'abc' });
-  assert.equal(bundle.project.song.referenceGain, 1.25);
+  assert.deepEqual(bundle.project.song.references, [
+    { name: 'backing.mp3', size: 10, sha256: 'abc', gain: 1.25, offset: -1.25 },
+    { name: 'gitar.wav', size: 20, sha256: 'def', gain: 0.5, offset: 2 },
+  ]);
   assert.equal(bundle.project.song.clickGain, 1.1);
   assert.equal(bundle.project.song.cueGain, 0.8);
-  assert.equal(bundle.project.song.referenceOffset, -1.25);
   assert.deepEqual(Object.keys(bundle.audio), ['used']);
   assert.deepEqual(Array.from(base64ToBytes(bundle.audio.used!.base64)), Array.from(new TextEncoder().encode('audio-1')));
   assert.equal(bundle.project.song.cues[0]!.audioKey, 'used');
@@ -103,50 +105,76 @@ test('parseMcue cleans rogue fields and ignores unsafe audio entries', () => {
     ['c1', 'id-ID', 999, 'aman'],
     ['c3', 'id-ID', 1, undefined],
   ]);
-  assert.equal(song.reference, null);
-  assert.equal(song.referenceOffset, 0);
-  // Legacy projects without gain fields use defaults.
-  assert.equal(song.referenceGain, 0.7);
+  assert.deepEqual(song.references, []);
   assert.equal(song.clickGain, 1);
   assert.equal(song.cueGain, 1);
   assert.deepEqual(Object.keys(bundle.audio), ['aman']);
 });
 
-test('parseMcue clamps bus gains to 0..1.5', () => {
+function parseProjectSong(song: Record<string, unknown>) {
+  const bytes = zipSync({
+    'project.json': strToU8(
+      JSON.stringify({ format: 1, id: 'x', song: { sections: [], ...song } }),
+    ),
+  });
+  return parseMcue(bytes).project.song;
+}
+
+test('parseMcue clamps click and cue bus gains to 0..1.5', () => {
   const parseGains = (gains: Record<string, unknown>) => {
-    const bytes = zipSync({
-      'project.json': strToU8(
-        JSON.stringify({
-          format: 1,
-          id: 'x',
-          song: { sections: [], ...gains },
-        }),
-      ),
-    });
-    const song = parseMcue(bytes).project.song;
-    return [song.clickGain, song.cueGain, song.referenceGain];
+    const song = parseProjectSong(gains);
+    return [song.clickGain, song.cueGain];
   };
-  assert.deepEqual(parseGains({ clickGain: 99, cueGain: -5, referenceGain: 'x' }), [1.5, 0, 0.7]);
-  assert.deepEqual(parseGains({ clickGain: 0.5, cueGain: 1.4, referenceGain: 3 }), [0.5, 1.4, 1.5]);
+  assert.deepEqual(parseGains({ clickGain: 99, cueGain: -5 }), [1.5, 0]);
+  assert.deepEqual(parseGains({ clickGain: 0.5, cueGain: 1.4 }), [0.5, 1.4]);
+  assert.deepEqual(parseGains({ clickGain: 'x', cueGain: undefined }), [1, 1]);
 });
 
-test('parseMcue clamps referenceOffset to ±3600 seconds', () => {
-  const parseOffset = (referenceOffset: unknown) => {
-    const bytes = zipSync({
-      'project.json': strToU8(
-        JSON.stringify({
-          format: 1,
-          id: 'x',
-          song: { sections: [], referenceOffset },
-        }),
-      ),
-    });
-    return parseMcue(bytes).project.song.referenceOffset;
-  };
-  assert.equal(parseOffset(99999), 3600);
-  assert.equal(parseOffset(-99999), -3600);
-  assert.equal(parseOffset('bukan angka'), 0);
-  assert.equal(parseOffset(2.5), 2.5);
+test('parseMcue migrates legacy single reference with its gain and offset', () => {
+  const song = parseProjectSong({
+    reference: { name: 'lama.mp3', size: 123, sha256: 'old-sha' },
+    referenceGain: 1.25,
+    referenceOffset: -1.5,
+  });
+  assert.deepEqual(song.references, [
+    { name: 'lama.mp3', size: 123, sha256: 'old-sha', gain: 1.25, offset: -1.5 },
+  ]);
+  assert.equal('reference' in song, false);
+  assert.equal('referenceGain' in song, false);
+  assert.equal('referenceOffset' in song, false);
+
+  const defaults = parseProjectSong({
+    reference: { name: 'lama.mp3', size: 1, sha256: 'old-sha' },
+  });
+  assert.equal(defaults.references[0]!.gain, 0.7);
+  assert.equal(defaults.references[0]!.offset, 0);
+});
+
+test('parseMcue sanitizes references: dedupe, empty sha, clamp, and cap', () => {
+  const song = parseProjectSong({
+    references: [
+      { name: 'a.wav', size: 10, sha256: '  dup  ', gain: 99, offset: 99999 },
+      { name: 'a-copy.wav', size: 10, sha256: 'dup', gain: 0.2, offset: 1 },
+      { name: 'kosong.wav', size: 10, sha256: '   ' },
+      { name: 'rusak', sha256: 42 },
+      { name: 'b.wav', size: -5, sha256: 'b', gain: -2, offset: -99999 },
+    ],
+  });
+  assert.deepEqual(song.references, [
+    { name: 'a.wav', size: 10, sha256: 'dup', gain: 1.5, offset: 3600 },
+    { name: 'b.wav', size: 0, sha256: 'b', gain: 0, offset: -3600 },
+  ]);
+
+  const many = parseProjectSong({
+    references: Array.from({ length: 40 }, (_, index) => ({
+      name: `ref-${index}.wav`,
+      size: 1,
+      sha256: `sha-${index}`,
+    })),
+  });
+  assert.equal(many.references.length, 32);
+  assert.equal(many.references[0]!.sha256, 'sha-0');
+  assert.equal(many.references[31]!.sha256, 'sha-31');
 });
 
 test('sha256Hex is consistent and differs for different inputs', async () => {

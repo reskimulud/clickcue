@@ -15,11 +15,9 @@ import type { Song } from '../src/lib/types';
 function sampleSong(): Song {
   return {
     title: 'Tes',
-    reference: null,
-    referenceGain: 0.7,
+    references: [],
     clickGain: 1,
     cueGain: 1,
-    referenceOffset: 0,
     sections: [
       { id: 'a', name: 'A', bpm: 120, beatsPerBar: 4, beatUnit: 4, bars: 2, subdivision: 2 },
       { id: 'b', name: 'B', bpm: 60, beatsPerBar: 3, beatUnit: 4, bars: 1, subdivision: 1 },

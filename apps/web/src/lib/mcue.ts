@@ -1,5 +1,5 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import type { Cue, CueAudio, Project, Section, Song } from './types';
+import type { Cue, CueAudio, Project, ReferenceTrack, Section, Song } from './types';
 
 export const MCUE_EXTENSION = '.mcue';
 
@@ -91,7 +91,22 @@ function safeNumber(value: unknown, fallback: number, min: number, max: number):
   return Math.min(max, Math.max(min, num));
 }
 
-function sanitizeSong(raw: unknown): Song {
+const MAX_REFERENCES = 32;
+
+function sanitizeReference(raw: unknown): ReferenceTrack | null {
+  if (!isRecord(raw) || typeof raw.sha256 !== 'string') return null;
+  const sha256 = raw.sha256.trim().slice(0, 128);
+  if (!sha256) return null;
+  return {
+    name: safeString(raw.name, 'audio-referensi').slice(0, 255),
+    size: Math.round(safeNumber(raw.size, 0, 0, Number.MAX_SAFE_INTEGER)),
+    sha256,
+    gain: safeNumber(raw.gain, 0.7, 0, 1.5),
+    offset: safeNumber(raw.offset, 0, -3600, 3600),
+  };
+}
+
+export function sanitizeSong(raw: unknown): Song {
   if (!isRecord(raw)) throw new Error('Invalid song structure.');
   const rawSections = Array.isArray(raw.sections) ? raw.sections : [];
   const sections: Section[] = [];
@@ -135,24 +150,33 @@ function sanitizeSong(raw: unknown): Song {
     });
   }
 
-  let reference = null;
-  if (isRecord(raw.reference) && typeof raw.reference.sha256 === 'string') {
-    reference = {
-      name: safeString(raw.reference.name, 'audio-referensi').slice(0, 255),
-      size: Math.round(safeNumber(raw.reference.size, 0, 0, Number.MAX_SAFE_INTEGER)),
-      sha256: raw.reference.sha256.slice(0, 128),
-    };
+  const references: ReferenceTrack[] = [];
+  const seenRefs = new Set<string>();
+  const pushRef = (item: ReferenceTrack | null) => {
+    if (!item || seenRefs.has(item.sha256) || references.length >= MAX_REFERENCES) return;
+    seenRefs.add(item.sha256);
+    references.push(item);
+  };
+  if (Array.isArray(raw.references)) {
+    for (const item of raw.references) pushRef(sanitizeReference(item));
+  } else if (isRecord(raw.reference)) {
+    // Legacy single-reference projects stored the mix/offset at song level.
+    pushRef(
+      sanitizeReference({
+        ...raw.reference,
+        gain: raw.referenceGain,
+        offset: raw.referenceOffset,
+      }),
+    );
   }
 
   return {
     title: safeString(raw.title, 'Song').slice(0, 120),
     sections,
     cues,
-    reference,
-    referenceGain: safeNumber(raw.referenceGain, 0.7, 0, 1.5),
+    references,
     clickGain: safeNumber(raw.clickGain, 1, 0, 1.5),
     cueGain: safeNumber(raw.cueGain, 1, 0, 1.5),
-    referenceOffset: safeNumber(raw.referenceOffset, 0, -3600, 3600),
   };
 }
 

@@ -11,20 +11,24 @@ import type { Cue, CueAudio, Song } from './types';
 const LOOKAHEAD_SECONDS = 0.15;
 const TICK_MS = 25;
 
-export type TrackName = 'click' | 'cue' | 'reference';
-export type TrackLevel = TrackName | 'master';
-export type TrackMuted = Record<TrackName, boolean>;
+export type TrackName = 'click' | 'cue';
+export type TrackLevel = TrackName | 'master' | `reference:${string}`;
+export type TrackMuted = {
+  click: boolean;
+  cue: boolean;
+  references: Record<string, boolean>;
+};
 
 export interface TrackMix {
   clickGain: number;
   cueGain: number;
-  referenceGain: number;
+  referenceGains: Record<string, number>;
   muted: TrackMuted;
 }
 
-const TRACK_NAMES: TrackName[] = ['click', 'cue', 'reference'];
+const TRACK_NAMES: TrackName[] = ['click', 'cue'];
 const MIN_DB = -60;
-const DEFAULT_MUTED: TrackMuted = { click: false, cue: false, reference: false };
+const defaultMuted = (): TrackMuted => ({ click: false, cue: false, references: {} });
 
 function clampGain(value: number, fallback: number): number {
   return Number.isFinite(value) ? Math.min(1.5, Math.max(0, value)) : fallback;
@@ -34,11 +38,15 @@ function normalizeMix(mix: TrackMix): TrackMix {
   return {
     clickGain: clampGain(mix.clickGain, 1),
     cueGain: clampGain(mix.cueGain, 1),
-    referenceGain: clampGain(mix.referenceGain, 0.7),
+    referenceGains: Object.fromEntries(
+      Object.entries(mix.referenceGains ?? {}).map(([key, value]) => [key, clampGain(value, 0.7)]),
+    ),
     muted: {
       click: Boolean(mix.muted?.click),
       cue: Boolean(mix.muted?.cue),
-      reference: Boolean(mix.muted?.reference),
+      references: Object.fromEntries(
+        Object.entries(mix.muted?.references ?? {}).map(([key, value]) => [key, Boolean(value)]),
+      ),
     },
   };
 }
@@ -52,7 +60,8 @@ export interface PlaybackPosition extends TimelinePosition {
 export interface PlaybackOptions {
   song: Song;
   cueAudio: Record<string, CueAudio>;
-  referenceFile: Blob | null;
+  /** Connected local files keyed by reference sha256. Missing entries are skipped. */
+  referenceFiles: Record<string, Blob>;
   startSectionIndex: number;
   /** Optional timeline start (editor playhead). When set, count-in still uses that section. */
   startTime?: number;
@@ -79,18 +88,19 @@ export class PlaybackEngine {
   private tickId: number | null = null;
   private rafId: number | null = null;
   private cueBuffers = new Map<string, AudioBuffer>();
-  private referenceBuffer: AudioBuffer | null = null;
-  private referenceFile: Blob | null = null;
+  private referenceBuffers = new Map<string, AudioBuffer>();
+  private referenceFiles = new Map<string, Blob>();
+  private referenceNodes = new Map<string, { gain: GainNode; analyser: AnalyserNode }>();
   private finished = true;
   private runId = 0;
   private mix: TrackMix = {
     clickGain: 1,
     cueGain: 1,
-    referenceGain: 0.7,
-    muted: DEFAULT_MUTED,
+    referenceGains: {},
+    muted: defaultMuted(),
   };
   private buses: Partial<Record<TrackName, GainNode>> = {};
-  private analysers: Partial<Record<TrackLevel, AnalyserNode>> = {};
+  private analysers = new Map<string, AnalyserNode>();
   private levelData: Float32Array<ArrayBuffer> | null = null;
 
   async start(options: PlaybackOptions): Promise<void> {
@@ -100,8 +110,10 @@ export class PlaybackEngine {
       options.mix ?? {
         clickGain: options.song.clickGain ?? 1,
         cueGain: options.song.cueGain ?? 1,
-        referenceGain: options.song.referenceGain ?? 0.7,
-        muted: DEFAULT_MUTED,
+        referenceGains: Object.fromEntries(
+          options.song.references.map((track) => [track.sha256, track.gain]),
+        ),
+        muted: defaultMuted(),
       },
     );
     const timeline = buildTimeline(options.song);
@@ -124,7 +136,7 @@ export class PlaybackEngine {
     this.finished = false;
     try {
       await this.decodeCues(ctx, options.cueAudio);
-      await this.decodeReference(ctx, options.referenceFile);
+      await this.decodeReferences(ctx, options.song.references, options.referenceFiles);
       await resumed;
       if (runId !== this.runId) {
         void ctx.close().catch(() => undefined);
@@ -137,7 +149,7 @@ export class PlaybackEngine {
       master.connect(masterAnalyser);
       masterAnalyser.connect(ctx.destination);
       this.master = master;
-      this.analysers = { master: masterAnalyser };
+      this.analysers = new Map([['master', masterAnalyser]]);
       this.levelData = new Float32Array(masterAnalyser.fftSize);
       this.buses = {};
       for (const name of TRACK_NAMES) {
@@ -147,12 +159,10 @@ export class PlaybackEngine {
         bus.connect(analyser);
         analyser.connect(master);
         this.buses[name] = bus;
-        this.analysers[name] = analyser;
+        this.analysers.set(name, analyser);
       }
-      this.applyMix(true);
       const clickBus = this.buses.click!;
       const cueBus = this.buses.cue!;
-      const refBus = this.buses.reference!;
 
       const countInBeats = options.countIn ? Math.max(1, target.section.beatsPerBar) : 0;
       const countInDuration = countInBeats * target.beatDuration;
@@ -173,25 +183,29 @@ export class PlaybackEngine {
           .map((entry) => ({ time: entry.time, kind: 'cue' as const, cue: entry.cue })),
       ].sort((a, b) => a.time - b.time);
 
-      if (this.referenceBuffer && options.referenceFile) {
-        const buffer = this.referenceBuffer;
-        const plan = referenceSchedule(
-          options.song.referenceOffset ?? 0,
-          buffer.duration,
-          startAt,
+      this.referenceNodes = new Map();
+      for (const track of options.song.references) {
+        const buffer = this.referenceBuffers.get(track.sha256);
+        if (!buffer) continue;
+        const plan = referenceSchedule(track.offset ?? 0, buffer.duration, startAt);
+        if (!plan) continue;
+        const gain = ctx.createGain();
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 512;
+        const target = this.referenceTarget(track.sha256);
+        gain.gain.value = target;
+        gain.connect(analyser).connect(master);
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(gain);
+        source.start(
+          Math.max(targetCtxTime + plan.delay, ctx.currentTime + 0.01),
+          Math.min(plan.bufferOffset, buffer.duration),
         );
-        if (plan) {
-          const source = ctx.createBufferSource();
-          source.buffer = buffer;
-          source.connect(refBus);
-          source.start(
-            Math.max(targetCtxTime + plan.delay, ctx.currentTime + 0.01),
-            Math.min(plan.bufferOffset, buffer.duration),
-          );
-          this.sources.push(source);
-        }
+        this.referenceNodes.set(track.sha256, { gain, analyser });
+        this.analysers.set(`reference:${track.sha256}`, analyser);
+        this.sources.push(source);
       }
-      this.referenceFile = options.referenceFile;
 
       let pointer = 0;
       const scheduleUntil = () => {
@@ -271,7 +285,8 @@ export class PlaybackEngine {
     }
     this.master = null;
     this.buses = {};
-    this.analysers = {};
+    this.referenceNodes = new Map();
+    this.analysers = new Map();
     this.levelData = null;
     const ctx = this.ctx;
     this.ctx = null;
@@ -284,9 +299,9 @@ export class PlaybackEngine {
     this.applyMix();
   }
 
-  /** Post-fader level in dBFS (clamped -60..0) for one bus or the master mix. */
+  /** Post-fader level in dBFS (clamped -60..0) for one bus, reference source, or master. */
   getLevel(source: TrackLevel): number {
-    const analyser = this.analysers[source];
+    const analyser = this.analysers.get(source);
     if (!analyser) return MIN_DB;
     if (!this.levelData || this.levelData.length !== analyser.fftSize) {
       this.levelData = new Float32Array(analyser.fftSize);
@@ -300,19 +315,28 @@ export class PlaybackEngine {
     return Math.max(MIN_DB, Math.min(0, 20 * Math.log10(rms)));
   }
 
+  private referenceTarget(sha256: string): number {
+    const gain = this.mix.referenceGains[sha256] ?? 0.7;
+    return gain * (this.mix.muted.references[sha256] ? 0 : 1);
+  }
+
   private applyMix(immediate = false): void {
     const ctx = this.ctx;
     if (!ctx) return;
     const targets: Record<TrackName, number> = {
       click: this.mix.clickGain * (this.mix.muted.click ? 0 : 1),
       cue: this.mix.cueGain * (this.mix.muted.cue ? 0 : 1),
-      reference: this.mix.referenceGain * (this.mix.muted.reference ? 0 : 1),
     };
     for (const name of TRACK_NAMES) {
       const bus = this.buses[name];
       if (!bus) continue;
       if (immediate) bus.gain.value = targets[name];
       else bus.gain.setTargetAtTime(targets[name], ctx.currentTime, 0.015);
+    }
+    for (const [sha256, { gain }] of this.referenceNodes) {
+      const target = this.referenceTarget(sha256);
+      if (immediate) gain.gain.value = target;
+      else gain.gain.setTargetAtTime(target, ctx.currentTime, 0.015);
     }
   }
 
@@ -328,23 +352,39 @@ export class PlaybackEngine {
     }
   }
 
-  private async decodeReference(ctx: AudioContext, file: Blob | null): Promise<void> {
-    if (!file) {
-      this.referenceBuffer = null;
-      this.referenceFile = null;
-      return;
+  private async decodeReferences(
+    ctx: AudioContext,
+    tracks: PlaybackOptions['song']['references'],
+    files: Record<string, Blob>,
+  ): Promise<void> {
+    const wanted = new Set(tracks.map((track) => track.sha256));
+    for (const key of [...this.referenceBuffers.keys()]) {
+      if (!wanted.has(key)) {
+        this.referenceBuffers.delete(key);
+        this.referenceFiles.delete(key);
+      }
     }
-    if (this.referenceFile === file && this.referenceBuffer) return;
-    try {
-      const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
-      this.referenceBuffer = buffer;
-      this.referenceFile = file;
-    } catch {
-      this.referenceBuffer = null;
-      this.referenceFile = null;
-      throw new Error(
-        'Could not load the reference audio. Try another MP3/WAV file.',
-      );
+    for (const track of tracks) {
+      const file = files[track.sha256];
+      if (!file) {
+        this.referenceBuffers.delete(track.sha256);
+        this.referenceFiles.delete(track.sha256);
+        continue;
+      }
+      if (this.referenceFiles.get(track.sha256) === file && this.referenceBuffers.has(track.sha256)) {
+        continue;
+      }
+      try {
+        const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
+        this.referenceBuffers.set(track.sha256, buffer);
+        this.referenceFiles.set(track.sha256, file);
+      } catch {
+        this.referenceBuffers.delete(track.sha256);
+        this.referenceFiles.delete(track.sha256);
+        throw new Error(
+          `Could not load the reference audio "${track.name}". Try another MP3/WAV file.`,
+        );
+      }
     }
   }
 

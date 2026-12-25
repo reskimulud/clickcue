@@ -32,16 +32,19 @@ export interface ReferenceInfo {
   sha256: string;
 }
 
+export interface ReferenceTrack extends ReferenceInfo {
+  gain: number;
+  /** Timeline second where this reference file's 0:00 starts (positive delays it). */
+  offset: number;
+}
+
 export interface Song {
   title: string;
   sections: Section[];
   cues: Cue[];
-  reference: ReferenceInfo | null;
-  referenceGain: number;
+  references: ReferenceTrack[];
   clickGain: number;
   cueGain: number;
-  /** Timeline second where the reference file's 0:00 starts (positive delays it). */
-  referenceOffset: number;
 }
 
 export interface CueAudio {
@@ -81,11 +84,9 @@ export function createDefaultProject(locale: Locale = 'en'): Project {
         },
       ],
       cues: [],
-      reference: null,
-      referenceGain: 0.7,
+      references: [],
       clickGain: 1,
       cueGain: 1,
-      referenceOffset: 0,
     },
     audio: {},
   };

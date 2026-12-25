@@ -13,11 +13,9 @@ const baseSong = (): Song => ({
     { id: 'c1', sectionId: 's1', bar: 2, beat: 1, text: 'Reff', languageCode: 'id-ID', voice: '', speakingRate: 1, gain: 1, pan: 0, audioKey: 'k1' },
     { id: 'c2', sectionId: 's2', bar: 1, beat: 1, text: 'Bridge', languageCode: 'id-ID', voice: '', speakingRate: 1, gain: 1, pan: 0 },
   ],
-  reference: null,
-  referenceGain: 0.7,
+  references: [],
   clickGain: 1,
   cueGain: 1,
-  referenceOffset: 0,
 });
 
 test('duplicateSection appends a prefixed copy with cloned cues', () => {

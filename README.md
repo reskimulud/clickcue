@@ -37,14 +37,16 @@ Live demo: [clickcue-umber.vercel.app](https://clickcue-umber.vercel.app/)
 
 | Landing page | Studio |
 | --- | --- |
-| ![ClickCue landing page](docs/assets/screenshot-landing.png) | ![ClickCue Studio editor](docs/assets/screenshot-studio.png) |
+| ![ClickCue landing page](docs/assets/screenshot-landing.png) | ![ClickCue Studio editor with three reference audio tracks for the Destination 31 project, click at 175 BPM 4/4](docs/assets/screenshot-studio.png) |
+
+The Studio screenshot uses a **Destination 31** rehearsal project with a **175 BPM 4/4** click, cues on the timeline, and three local reference tracks from `destination-31`: `destination 31 inst mix ab oz.wav`, `bs_22.wav`, and `egtr_01.wav`. Reference audio stays local and is represented in `.mcue` only by its fingerprint.
 
 ## Features
 
 - **Precise click track** — per-section BPM, time signature, bar count, and subdivisions; tempo stays locked in every section.
 - **Voice cues from text** — write a cue, generate its voice with Google TTS, and cache the audio locally.
-- **Timeline editor** — click the ruler to move the playhead, drag cue blocks and the reference waveform, reorder or duplicate sections, and use the contextual inspector.
-- **Backing track (reference lane)** — choose a local file, set its offset and volume; the file is never uploaded and is matched by SHA-256 when a project is reopened on another device.
+- **Timeline editor** — click the ruler to move the playhead, drag cue blocks and each reference waveform, reorder or duplicate sections, and use the contextual inspector.
+- **Multiple backing tracks (reference lanes)** — add more than one local audio file with **+ Add reference**. Each track has its own lane, waveform, offset, volume, and session mute; files are never uploaded, are deduplicated and matched by SHA-256, and only their fingerprints are stored in `.mcue`. A horizontal divider separates the cue lane from the reference area, and only the reference lane list scrolls vertically while the ruler, click, cue, group header, add button, and timeline scroll stay aligned.
 - **Live Mode** — keyboard-driven performance: `Space` start/stop, `←`/`→` jump sections (with count-in), `Esc` stop.
 - **Shareable `.mcue` project file** — a single ZIP with the arrangement and rendered cue audio.
 - **Offline PWA** — installable shell; open `/studio` once online before going offline.
@@ -56,7 +58,7 @@ Live demo: [clickcue-umber.vercel.app](https://clickcue-umber.vercel.app/)
 flowchart LR
   subgraph Browser["Browser / installed PWA"]
     UI["Next.js 16 UI<br/>Landing + /studio"]
-    Audio["Web Audio engine<br/>click · cue · reference"]
+    Audio["Web Audio engine<br/>click · cue · references"]
     IDB[("IndexedDB<br/>kv · tts · handles")]
     MCUE[".mcue file<br/>project.json + audio/*.mp3"]
     UI --> Audio
@@ -107,9 +109,9 @@ flowchart TD
     A["Open /studio"] --> B["Add sections<br/>name · BPM · time signature · bars"]
     B --> C["Place cues on the timeline"]
     C --> D["Generate a cue or Render all cues"]
-    D --> E["Optional: choose a local reference track"]
+    D --> E["Optional: add one or more local reference tracks"]
     E --> F{"Play or perform"}
-    F -->|"Editor"| G["Play click + cue + reference"]
+    F -->|"Editor"| G["Play click + cue + references"]
     F -->|"Live Mode"| H["Space play/stop · arrows jump sections · Esc stop"]
     F -->|"Share"| I["Save .mcue ZIP"]
 ```
@@ -117,12 +119,13 @@ flowchart TD
 ## Usage flow
 
 1. Open `/studio`. The project bar holds the song title, new/open/save actions, and song info. The arrangement timeline is on the right and the contextual inspector on the left.
-2. Add sections and set BPM, time signature, and bars. Click the ruler to move the playhead and select a section; drag cue blocks and the reference waveform directly on the timeline. Cue block width follows rendered audio duration (falling back to text width when not rendered); durations are cached in memory only.
+2. Add sections and set BPM, time signature, and bars. Click the ruler to move the playhead and select a section; drag cue blocks and each reference waveform directly on the timeline. Cue block width follows rendered audio duration (falling back to text width when not rendered); durations are cached in memory only.
 3. Click **+ Cue at playhead**, enter the text, then press **Generate** or **Render all cues**. When a section is selected, the inspector also shows a collapsible section list: drag the handle to reorder sections, or use the copy button to append a `Copy of <name>` duplicate with its cues at the end.
-4. Choose a local reference audio file. It is not uploaded; the project file only stores its SHA-256 fingerprint. Reference offset (seconds, positive = starts later) is saved in the project; the waveform is computed in memory only.
-5. Each lane (Click, Cue, Reference) has volume 0–150% (saved) and mute/unmute (session-only). Per-lane dB meters (post-fader) and a master meter are RMS dBFS −60…0, not LUFS.
-6. **Play** plays click + cue + reference from the playhead without count-in. **Save .mcue** exports a ZIP containing `project.json` + `audio/*.mp3`.
-7. **Live Mode**: `Space` starts/stops, `←`/`→` jump sections (restarts that section with count-in), `Esc` stops; the same reference offset and mix are used.
+4. Click **+ Add reference** (below the reference tracks) to add local audio files. Each file gets its own lane and track head. A file that is already added is selected instead of duplicated (deduped by SHA-256); files are never uploaded and `.mcue` stores only their fingerprints. The horizontal divider separates the cue lane from the reference area; only the reference lane list scrolls vertically (three rows visible at a time), and the heads scroll with it while the add button stays below the list and the timeline scrolls horizontally as one shared surface.
+5. Each reference track has its own offset (seconds, positive = starts later) and volume 0–150%; both are saved in the project. Its waveform is computed in memory only. Click a reference waveform or lane to edit that track in the inspector.
+6. Every lane (Click, Cue, and each Reference) has volume 0–150% (saved) and mute/unmute (session-only). Per-lane dB meters (post-fader) and a master meter are RMS dBFS −60…0, not LUFS.
+7. **Play** plays click + cue + all connected references from the playhead without count-in. **Save .mcue** exports a ZIP containing `project.json` + `audio/*.mp3`.
+8. **Live Mode**: `Space` starts/stops, `←`/`→` jump sections (restarts that section with count-in), `Esc` stops; the same reference offsets and mix are used, and missing reference files are flagged before starting.
 
 Stereo output to an audio interface → mixer/IEM. Not for Bluetooth or phone speakers.
 
@@ -238,10 +241,10 @@ API logs include a `[Bootstrap]` warning when `GOOGLE_TTS_API_KEY` is missing, p
 ## `.mcue` format
 
 - ZIP with no extra compression (MP3 is already compressed).
-- `project.json`: `format`, `id`, `updatedAt`, `song` (title, sections, cues, reference fingerprint, `referenceGain`, `clickGain`, `cueGain`, `referenceOffset`), `audio` (cache key → mimeType). All gains are clamped to 0–1.5; legacy projects without `referenceOffset`/gains are migrated to 0 offset and defaults 1 (click/cue) / 0.7 (reference). Mute state is not saved.
+- `project.json`: `format`, `id`, `updatedAt`, `song` (title, sections, cues, `references[]`, `clickGain`, `cueGain`), `audio` (cache key → mimeType). Each reference entry is `{ name, size, sha256, gain, offset }`; up to 32 unique references (deduped by SHA-256) are kept. All gains are clamped to 0–1.5 and reference offsets to ±3600 seconds; legacy projects without gain/offset fields use defaults 1 (click/cue) / 0.7 (reference gain) and 0 offset. Legacy single-reference projects (`reference` + `referenceGain` + `referenceOffset`) are migrated into `references[0]` on load. Mute state is not saved.
 - `audio/<cacheKey>.mp3`: TTS output referenced by cues.
-- Reference audio is stored only as `{ name, size, sha256 }`. When a project is opened on another device, the app asks for the matching file (hash match); Chrome/Edge can remember a `FileSystemFileHandle`, Safari/iPad re-picks the file.
-- Device TTS cache lives in IndexedDB (`tts`), project autosave in `kv`, reference handles in `handles`.
+- Reference audio is stored only as fingerprints and metadata (`name`, `size`, `sha256`, `gain`, `offset`). When a project is opened on another device, each missing reference is matched by SHA-256; Chrome/Edge can remember a `FileSystemFileHandle` per reference, Safari/iPad re-picks the file.
+- Device TTS cache lives in IndexedDB (`tts`), project autosave in `kv`, reference handles in `handles` keyed by reference SHA-256.
 
 ## Internationalization
 

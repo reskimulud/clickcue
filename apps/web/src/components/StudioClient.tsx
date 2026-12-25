@@ -27,6 +27,7 @@ import {
   cleanProject,
   MCUE_EXTENSION,
   parseMcue,
+  sanitizeSong,
   sha256Hex,
 } from '@/lib/mcue';
 import { decodeBase64Duration, decodeReferencePeaks } from '@/lib/reference';
@@ -50,6 +51,7 @@ import {
   type CueAudio,
   type Project,
   type ReferenceInfo,
+  type ReferenceTrack,
   type Section,
 } from '@/lib/types';
 
@@ -61,7 +63,11 @@ const MAX_REFERENCE_OFFSET = 3600;
 const MAX_GAIN = 1.5;
 const RULER_HEIGHT = 40;
 const CLICK_LANE_HEIGHT = 40;
+const DIVIDER_HEIGHT = 20;
+const REF_GROUP_HEIGHT = 30;
+const REF_ADD_HEIGHT = 60;
 const REF_LANE_HEIGHT = 52;
+const REF_LIST_MAX_HEIGHT = REF_LANE_HEIGHT * 3;
 const CUE_ROW_STEP = 42;
 const LANGUAGE_OPTIONS = [
   { value: 'id-ID', label: 'Indonesia (id-ID)' },
@@ -75,9 +81,9 @@ type HandlePermission = 'granted' | 'prompt' | 'denied';
 type Selection =
   | { kind: 'cue'; id: string }
   | { kind: 'section'; id: string }
-  | { kind: 'reference' }
+  | { kind: 'reference'; id: string | null }
   | null;
-const UNMUTED: TrackMuted = { click: false, cue: false, reference: false };
+const UNMUTED: TrackMuted = { click: false, cue: false, references: {} };
 
 function pickAudioFile(): Promise<{ file: File; handle: FileSystemFileHandle | null } | null> {
   const picker = (
@@ -197,7 +203,7 @@ function safeGain(value: unknown, fallback: number): number {
   return Math.min(MAX_GAIN, Math.max(0, parsed));
 }
 
-function TrackIcon({ track }: { track: TrackName }) {
+function TrackIcon({ track }: { track: TrackName | 'reference' }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -328,7 +334,7 @@ function rangeFill(value: number, min: number, max: number): CSSProperties {
 export default function StudioClient() {
   const [project, setProject] = useState<Project | null>(null);
   const [audioMap, setAudioMap] = useState<Record<string, CueAudio>>({});
-  const [refFile, setRefFile] = useState<File | null>(null);
+  const [refFiles, setRefFiles] = useState<Record<string, File>>({});
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState<'editor' | 'live'>('editor');
   const [notice, setNotice] = useState<Notice>(null);
@@ -347,12 +353,10 @@ export default function StudioClient() {
   const [snapReference, setSnapReference] = useState(true);
   const [dragSectionId, setDragSectionId] = useState<string | null>(null);
   const [openSectionCard, setOpenSectionCard] = useState<'order' | 'detail' | null>('detail');
-  const [waveform, setWaveform] = useState<{
-    key: string;
-    duration: number;
-    peaks: number[];
-  } | null>(null);
-  const [waveformBusy, setWaveformBusy] = useState(false);
+  const [waveforms, setWaveforms] = useState<
+    Record<string, { duration: number; peaks: number[] }>
+  >({});
+  const [waveformBusy, setWaveformBusy] = useState<Record<string, boolean>>({});
 
   const [locale, setLocaleState] = useState<Locale>('en');
   const tt = (key: string, ...args: unknown[]) => t(key, locale, ...args);
@@ -371,7 +375,10 @@ export default function StudioClient() {
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const mcueInputRef = useRef<HTMLInputElement | null>(null);
   const arrangeScrollRef = useRef<HTMLDivElement | null>(null);
+  const refHeadsScrollRef = useRef<HTMLDivElement | null>(null);
   const sectionListRef = useRef<HTMLUListElement | null>(null);
+  const waveformDoneRef = useRef<Set<string>>(new Set());
+  const waveformPendingRef = useRef<Set<string>>(new Set());
   const sectionItemRefs = useRef<Record<string, HTMLLIElement | null>>({});
   const sectionDragRef = useRef<{ id: string; pointerId: number } | null>(null);
   const pendingDurationsRef = useRef<Set<string>>(new Set());
@@ -381,13 +388,19 @@ export default function StudioClient() {
     startX: number;
     startTime: number;
   } | null>(null);
-  const refDragRef = useRef<{ pointerId: number; startX: number; startOffset: number } | null>(
-    null,
-  );
+  const refDragRef = useRef<{
+    id: string;
+    pointerId: number;
+    startX: number;
+    startOffset: number;
+  } | null>(null);
+  const referenceTracks = project?.song.references ?? [];
   const mix: TrackMix = {
     clickGain: safeGain(project?.song.clickGain, 1),
     cueGain: safeGain(project?.song.cueGain, 1),
-    referenceGain: safeGain(project?.song.referenceGain, 0.7),
+    referenceGains: Object.fromEntries(
+      referenceTracks.map((track) => [track.sha256, safeGain(track.gain, 0.7)]),
+    ),
     muted,
   };
 
@@ -414,20 +427,7 @@ export default function StudioClient() {
       try {
         const saved = await idbGet<Project>('kv', SAVE_KEY);
         if (saved && saved.format === 1 && saved.song) {
-          const offset = saved.song.referenceOffset;
-          next = {
-            ...saved,
-            song: {
-              ...saved.song,
-              clickGain: safeGain(saved.song.clickGain, 1),
-              cueGain: safeGain(saved.song.cueGain, 1),
-              referenceGain: safeGain(saved.song.referenceGain, 0.7),
-              referenceOffset:
-                typeof offset === 'number' && Number.isFinite(offset)
-                  ? Math.min(MAX_REFERENCE_OFFSET, Math.max(-MAX_REFERENCE_OFFSET, offset))
-                  : 0,
-            },
-          };
+          next = { ...saved, song: sanitizeSong(saved.song) };
         }
       } catch {
         // IndexedDB unavailable: start fresh
@@ -449,10 +449,14 @@ export default function StudioClient() {
       setAudioMap(restored);
       setReady(true);
 
-      if (cleaned.song.reference) {
-        const file = await resolveStoredHandle(cleaned.song.reference, false);
-        if (file && !cancelled) setRefFile(file);
-      }
+      const resolved: Record<string, File> = {};
+      await Promise.all(
+        cleaned.song.references.map(async (track) => {
+          const file = await resolveStoredHandle(track, false);
+          if (file) resolved[track.sha256] = file;
+        }),
+      );
+      if (!cancelled) setRefFiles(resolved);
     })();
     return () => {
       cancelled = true;
@@ -469,31 +473,36 @@ export default function StudioClient() {
     return () => window.clearTimeout(timer);
   }, [ready, project, audioMap]);
 
-  const referenceSha = project?.song.reference?.sha256 ?? null;
-
-  // Waveform peaks live in memory only; the audio file stays local.
+  // Waveform peaks live in memory only; audio files stay local. Cache is keyed by sha256.
   useEffect(() => {
-    let cancelled = false;
-    if (!refFile || !referenceSha) {
-      setWaveform(null);
-      setWaveformBusy(false);
-      return;
+    for (const track of project?.song.references ?? []) {
+      const { sha256 } = track;
+      const file = refFiles[sha256];
+      if (
+        !file ||
+        waveformDoneRef.current.has(sha256) ||
+        waveformPendingRef.current.has(sha256)
+      ) {
+        continue;
+      }
+      waveformPendingRef.current.add(sha256);
+      setWaveformBusy((prev) => ({ ...prev, [sha256]: true }));
+      decodeReferencePeaks(file)
+        .then((result) => {
+          waveformDoneRef.current.add(sha256);
+          setWaveforms((prev) => ({ ...prev, [sha256]: result }));
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          waveformPendingRef.current.delete(sha256);
+          setWaveformBusy((prev) => {
+            const next = { ...prev };
+            delete next[sha256];
+            return next;
+          });
+        });
     }
-    setWaveformBusy(true);
-    decodeReferencePeaks(refFile)
-      .then((result) => {
-        if (!cancelled) setWaveform({ key: referenceSha, ...result });
-      })
-      .catch(() => {
-        if (!cancelled) setWaveform(null);
-      })
-      .finally(() => {
-        if (!cancelled) setWaveformBusy(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [refFile, referenceSha]);
+  }, [project?.song.references, refFiles]);
 
   // Cue durations live in memory only and drive timeline block widths.
   useEffect(() => {
@@ -517,21 +526,47 @@ export default function StudioClient() {
     engineRef.current?.setMix({
       clickGain: safeGain(project?.song.clickGain, 1),
       cueGain: safeGain(project?.song.cueGain, 1),
-      referenceGain: safeGain(project?.song.referenceGain, 0.7),
+      referenceGains: Object.fromEntries(
+        (project?.song.references ?? []).map((track) => [
+          track.sha256,
+          safeGain(track.gain, 0.7),
+        ]),
+      ),
       muted,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [project?.song.clickGain, project?.song.cueGain, project?.song.referenceGain, muted]);
+  }, [project?.song.clickGain, project?.song.cueGain, project?.song.references, muted]);
 
   function setTrackGain(track: TrackName, value: number) {
     if (!Number.isFinite(value)) return;
     const clamped = Math.round(Math.min(MAX_GAIN, Math.max(0, value)) * 100) / 100;
-    const key = track === 'click' ? 'clickGain' : track === 'cue' ? 'cueGain' : 'referenceGain';
+    const key = track === 'click' ? 'clickGain' : 'cueGain';
     updateSong((song) => ({ ...song, [key]: clamped }));
+  }
+
+  function setReferenceGain(sha256: string, value: number) {
+    if (!Number.isFinite(value)) return;
+    const gain = Math.round(Math.min(MAX_GAIN, Math.max(0, value)) * 100) / 100;
+    updateSong((song) => ({
+      ...song,
+      references: song.references.map((track) =>
+        track.sha256 === sha256 ? { ...track, gain } : track,
+      ),
+    }));
   }
 
   function toggleMute(track: TrackName) {
     setMuted((prev) => ({ ...prev, [track]: !prev[track] }));
+  }
+
+  function toggleReferenceMute(sha256: string) {
+    setMuted((prev) => ({
+      ...prev,
+      references: {
+        ...prev.references,
+        [sha256]: !prev.references[sha256],
+      },
+    }));
   }
 
   function updateSong(update: (song: Project['song']) => Project['song']) {
@@ -810,22 +845,60 @@ export default function StudioClient() {
     else notify(tt('notify.cues-partial', ok, failed, lastError), 'err');
   }
 
-  async function chooseNewReference() {
+  /** Adds a new reference; when `replaceSha` is set, swaps that track's file instead. */
+  async function chooseReferenceFile(replaceSha?: string) {
     if (refBusy) return;
     setRefBusy(true);
     try {
       const picked = await pickAudioFile();
       if (!picked) return;
       const sha256 = await sha256Hex(await picked.file.arrayBuffer());
-      const reference: ReferenceInfo = {
+      const existing = project?.song.references ?? [];
+      const target = replaceSha ? existing.find((track) => track.sha256 === replaceSha) : null;
+      if (replaceSha && !target) return;
+      if (playing) stopPlayback();
+
+      const duplicate = existing.find(
+        (track) => track.sha256 === sha256 && track.sha256 !== replaceSha,
+      );
+      if (duplicate || (target && target.sha256 === sha256)) {
+        setRefFiles((prev) => ({ ...prev, [sha256]: picked.file }));
+        if (picked.handle) {
+          await idbSet('handles', sha256, picked.handle).catch(() => undefined);
+        }
+        setSelection({ kind: 'reference', id: sha256 });
+        notify(tt(duplicate ? 'notify.reference-already-added' : 'notify.reference-connected'));
+        return;
+      }
+
+      const track: ReferenceTrack = {
         name: picked.file.name,
         size: picked.file.size,
         sha256,
+        gain: target?.gain ?? 0.7,
+        offset: 0,
       };
-      if (playing) stopPlayback();
-      setRefFile(picked.file);
-      updateSong((song) => ({ ...song, reference, referenceOffset: 0 }));
-      setSelection({ kind: 'reference' });
+      updateSong((song) => ({
+        ...song,
+        references: target
+          ? song.references.map((item) => (item.sha256 === target.sha256 ? track : item))
+          : [...song.references, track],
+      }));
+      setRefFiles((prev) => {
+        const next = { ...prev };
+        if (target) delete next[target.sha256];
+        next[sha256] = picked.file;
+        return next;
+      });
+      if (target) {
+        setMuted((prev) => {
+          if (!(target.sha256 in prev.references)) return prev;
+          const references = { ...prev.references };
+          delete references[target.sha256];
+          return { ...prev, references };
+        });
+      }
+      setSelection({ kind: 'reference', id: sha256 });
       if (picked.handle) await idbSet('handles', sha256, picked.handle).catch(() => undefined);
       notify(tt('notify.reference-connected'));
     } catch (err) {
@@ -835,15 +908,15 @@ export default function StudioClient() {
     }
   }
 
-  async function linkReference() {
-    const reference = project?.song.reference;
+  async function linkReference(sha256: string) {
+    const reference = project?.song.references.find((track) => track.sha256 === sha256);
     if (!reference || refBusy) return;
     setRefBusy(true);
     try {
       const fromHandle = await resolveStoredHandle(reference, true);
       if (fromHandle) {
-        setRefFile(fromHandle);
-        setSelection({ kind: 'reference' });
+        setRefFiles((prev) => ({ ...prev, [sha256]: fromHandle }));
+        setSelection({ kind: 'reference', id: sha256 });
         notify(tt('notify.reference-connected'));
         return;
       }
@@ -853,8 +926,8 @@ export default function StudioClient() {
         notify(tt('notify.reference-file-mismatch'), 'err');
         return;
       }
-      setRefFile(picked.file);
-      setSelection({ kind: 'reference' });
+      setRefFiles((prev) => ({ ...prev, [sha256]: picked.file }));
+      setSelection({ kind: 'reference', id: sha256 });
       if (picked.handle) {
         await idbSet('handles', reference.sha256, picked.handle).catch(() => undefined);
       }
@@ -866,21 +939,39 @@ export default function StudioClient() {
     }
   }
 
-  function removeReference() {
+  function removeReference(sha256: string) {
     if (!window.confirm(tt('notify.remove-reference.confirm'))) return;
     if (playing) stopPlayback();
-    setRefFile(null);
-    updateSong((song) => ({ ...song, reference: null, referenceOffset: 0 }));
+    updateSong((song) => ({
+      ...song,
+      references: song.references.filter((track) => track.sha256 !== sha256),
+    }));
+    setRefFiles((prev) => {
+      const next = { ...prev };
+      delete next[sha256];
+      return next;
+    });
+    setMuted((prev) => {
+      const references = { ...prev.references };
+      delete references[sha256];
+      return { ...prev, references };
+    });
+    setSelection({ kind: 'reference', id: null });
   }
 
-  function setReferenceOffset(value: number) {
+  function setReferenceOffset(sha256: string, value: number) {
     if (!project || !Number.isFinite(value)) return;
     const clamped =
       Math.round(
         Math.min(MAX_REFERENCE_OFFSET, Math.max(-MAX_REFERENCE_OFFSET, value)) * 1000,
       ) / 1000;
     if (playing) stopPlayback();
-    updateSong((song) => ({ ...song, referenceOffset: clamped || 0 }));
+    updateSong((song) => ({
+      ...song,
+      references: song.references.map((track) =>
+        track.sha256 === sha256 ? { ...track, offset: clamped || 0 } : track,
+      ),
+    }));
   }
 
   function stopPlayback() {
@@ -911,7 +1002,7 @@ export default function StudioClient() {
       await engineRef.current.start({
         song: project.song,
         cueAudio: audioMap,
-        referenceFile: refFile,
+        referenceFiles: refFiles,
         startSectionIndex: Math.max(0, positionAt(timeline, from).sectionIndex),
         startTime: from,
         mix,
@@ -942,7 +1033,7 @@ export default function StudioClient() {
     stopPreview();
     setProject(createDefaultProject(locale));
     setAudioMap({});
-    setRefFile(null);
+    setRefFiles({});
     setLiveSection(0);
     setSelection(null);
     setMuted(UNMUTED);
@@ -965,7 +1056,7 @@ export default function StudioClient() {
       stopPreview();
       setProject(bundle.project);
       setAudioMap(bundle.audio);
-      setRefFile(null);
+      setRefFiles({});
       setLiveSection(0);
       setSelection(null);
       setMuted(UNMUTED);
@@ -976,10 +1067,14 @@ export default function StudioClient() {
           idbSet('tts', key, item).catch(() => undefined),
         ),
       );
-      if (bundle.project.song.reference) {
-        const resolved = await resolveStoredHandle(bundle.project.song.reference, false);
-        if (resolved) setRefFile(resolved);
-      }
+      const resolved: Record<string, File> = {};
+      await Promise.all(
+        bundle.project.song.references.map(async (track) => {
+          const file = await resolveStoredHandle(track, false);
+          if (file) resolved[track.sha256] = file;
+        }),
+      );
+      setRefFiles(resolved);
       notify(tt('notify.project-opened'));
     } catch (err) {
       notify((err as Error).message || tt('notify.project-open-error'));
@@ -1002,7 +1097,7 @@ export default function StudioClient() {
       await engineRef.current.start({
         song: project.song,
         cueAudio: audioMap,
-        referenceFile: refFile,
+        referenceFiles: refFiles,
         startSectionIndex: clamped,
         mix,
         countIn,
@@ -1096,7 +1191,7 @@ export default function StudioClient() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, playing, liveSection, project, audioMap, refFile, countIn]);
+  }, [mode, playing, liveSection, project, audioMap, refFiles, countIn]);
 
   function handleRulerClick(event: ReactMouseEvent<HTMLDivElement>) {
     if (!project || !timeline || timeline.spans.length === 0) return;
@@ -1143,15 +1238,18 @@ export default function StudioClient() {
     if (cueDragRef.current?.pointerId === event.pointerId) cueDragRef.current = null;
   }
 
-  function handleRefPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
-    if (!project?.song.reference) return;
+  function handleRefPointerDown(
+    event: ReactPointerEvent<HTMLButtonElement>,
+    track: ReferenceTrack,
+  ) {
     if (playing) stopPlayback();
-    setSelection({ kind: 'reference' });
+    setSelection({ kind: 'reference', id: track.sha256 });
     event.currentTarget.setPointerCapture(event.pointerId);
     refDragRef.current = {
+      id: track.sha256,
       pointerId: event.pointerId,
       startX: event.clientX,
-      startOffset: project.song.referenceOffset ?? 0,
+      startOffset: track.offset,
     };
   }
 
@@ -1160,7 +1258,7 @@ export default function StudioClient() {
     if (!drag || drag.pointerId !== event.pointerId) return;
     let next = drag.startOffset + (event.clientX - drag.startX) / pxPerSecond;
     if (snapReference && timeline) next = snapToBeat(timeline, next);
-    setReferenceOffset(next);
+    setReferenceOffset(drag.id, next);
   }
 
   function handleRefPointerEnd(event: ReactPointerEvent<HTMLButtonElement>) {
@@ -1209,12 +1307,13 @@ export default function StudioClient() {
     );
   }
 
-  const ref = project.song.reference;
-  const refConnected = Boolean(ref && refFile);
-  const referenceOffset = project.song.referenceOffset ?? 0;
-  const referenceGain = safeGain(project.song.referenceGain, 0.7);
-  const waveformForRef = waveform && waveform.key === ref?.sha256 ? waveform : null;
-  const referenceEnd = Math.max(0, referenceOffset + (waveformForRef?.duration ?? 0));
+  const references = project.song.references;
+  const connectedReferences = references.filter((track) => refFiles[track.sha256]).length;
+  const referenceEnd = references.reduce(
+    (end, track) =>
+      Math.max(end, track.offset + (waveforms[track.sha256]?.duration ?? 0)),
+    0,
+  );
 
   const cueItems: Array<{
     time: number;
@@ -1263,6 +1362,13 @@ export default function StudioClient() {
     ? (timeline?.spans[selectedSectionIndexInSong]?.duration ?? 0)
     : 0;
   const showReferenceCard = selection?.kind === 'reference';
+  const selectedRef =
+    selection?.kind === 'reference' && selection.id
+      ? (references.find((track) => track.sha256 === selection.id) ?? null)
+      : null;
+  const refConnected = Boolean(selectedRef && refFiles[selectedRef.sha256]);
+  const selectedRefOffset = selectedRef?.offset ?? 0;
+  const selectedRefGain = safeGain(selectedRef?.gain, 0.7);
 
   return (
     <main className="studio">
@@ -1451,27 +1557,19 @@ export default function StudioClient() {
                       title: tt('arrange.track.cue-title'),
                       height: cueLaneHeight,
                     },
-                    {
-                      name: 'reference',
-                      label: tt('arrange.track.reference'),
-                      title: tt('arrange.track.reference-title'),
-                      height: REF_LANE_HEIGHT,
-                    },
                   ] as const
                 ).map((track) => {
                   const gain =
                     track.name === 'click'
                       ? safeGain(project.song.clickGain, 1)
-                      : track.name === 'cue'
-                        ? safeGain(project.song.cueGain, 1)
-                        : safeGain(project.song.referenceGain, 0.7);
+                      : safeGain(project.song.cueGain, 1);
                   const isMuted = Boolean(muted[track.name]);
                   const muteLabel = `${isMuted ? tt('arrange.unmute') : tt('arrange.mute')} ${track.title}`;
                   const volumeLabel = tt('arrange.volume', track.title, Math.round(gain * 100));
                   return (
                     <div
                       key={track.name}
-                      className={`track-head track-head-mix ${isMuted ? 'is-muted' : ''}`}
+                      className={`track-head track-head-mix track-head-${track.name} ${isMuted ? 'is-muted' : ''}`}
                       style={{ height: track.height }}
                       title={track.title}
                     >
@@ -1507,6 +1605,96 @@ export default function StudioClient() {
                     </div>
                   );
                 })}
+
+                <div className="track-divider" style={{ height: DIVIDER_HEIGHT }} aria-hidden="true" />
+
+                <div
+                  className="track-head ref-group-head"
+                  style={{ height: REF_GROUP_HEIGHT }}
+                >
+                  <span className="track-label">
+                    <TrackIcon track="reference" />
+                    <span className="track-micro">{tt('arrange.track.reference')}</span>
+                  </span>
+                  <span className="ref-count">{references.length}</span>
+                </div>
+
+                <div
+                  className="ref-heads-scroll"
+                  ref={refHeadsScrollRef}
+                  style={{ maxHeight: REF_LIST_MAX_HEIGHT }}
+                >
+                  {references.map((track, index) => {
+                    const gain = safeGain(track.gain, 0.7);
+                    const isMuted = Boolean(muted.references[track.sha256]);
+                    const title = `${tt('arrange.track.reference-index', index + 1)} · ${track.name}`;
+                    const muteLabel = `${isMuted ? tt('arrange.unmute') : tt('arrange.mute')} ${title}`;
+                    const volumeLabel = tt('arrange.volume', title, Math.round(gain * 100));
+                    return (
+                      <div
+                        key={track.sha256}
+                        className={`track-head track-head-mix ref-track-head ${isMuted ? 'is-muted' : ''}`}
+                        style={{ height: REF_LANE_HEIGHT }}
+                        title={title}
+                      >
+                        <span className="track-label" aria-hidden="true">
+                          <TrackIcon track="reference" />
+                          <span className="track-micro">
+                            {tt('arrange.track.reference-index', index + 1)}
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          className="mute-btn"
+                          onClick={() => toggleReferenceMute(track.sha256)}
+                          aria-pressed={isMuted}
+                          aria-label={muteLabel}
+                          title={muteLabel}
+                        >
+                          <SpeakerIcon muted={isMuted} />
+                        </button>
+                        <input
+                          type="range"
+                          className="track-gain"
+                          min={0}
+                          max={MAX_GAIN}
+                          step={0.05}
+                          value={gain}
+                          style={rangeFill(gain, 0, MAX_GAIN)}
+                          onChange={(event) =>
+                            setReferenceGain(track.sha256, Number(event.target.value))
+                          }
+                          aria-label={volumeLabel}
+                          title={volumeLabel}
+                        />
+                        <LevelMeter
+                          engineRef={engineRef}
+                          source={`reference:${track.sha256}`}
+                          active={playing}
+                        />
+                      </div>
+                    );
+                  })}
+                  {references.length === 0 ? (
+                    <div
+                      className="track-head ref-ghost-head"
+                      style={{ height: REF_LANE_HEIGHT }}
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </div>
+
+                <div className="track-head ref-add-row" style={{ height: REF_ADD_HEIGHT }}>
+                  <button
+                    type="button"
+                    className="btn subtle small ref-add-btn"
+                    onClick={() => void chooseReferenceFile()}
+                    disabled={refBusy}
+                    title={tt('arrange.add-reference')}
+                  >
+                    {refBusy ? tt('inspector.reading-file') : tt('arrange.add-reference')}
+                  </button>
+                </div>
               </div>
 
               <div className="arrange-scroll" ref={arrangeScrollRef}>
@@ -1642,56 +1830,101 @@ export default function StudioClient() {
                   </div>
 
                   <div
-                    className="arrange-lane ref-lane"
-                    style={{ height: REF_LANE_HEIGHT }}
-                    aria-label={tt('aria.reference-audio')}
-                    onClick={() => {
-                      if (ref) setSelection({ kind: 'reference' });
+                    className="arrange-divider"
+                    style={{ height: DIVIDER_HEIGHT }}
+                    aria-hidden="true"
+                  />
+                  <div style={{ height: REF_GROUP_HEIGHT }} aria-hidden="true" />
+
+                  <div
+                    className="ref-lanes-scroll"
+                    style={{ maxHeight: REF_LIST_MAX_HEIGHT }}
+                    onScroll={(event) => {
+                      if (refHeadsScrollRef.current) {
+                        refHeadsScrollRef.current.scrollTop = event.currentTarget.scrollTop;
+                      }
                     }}
                   >
-                    {ref && refConnected ? (
-                      <button
-                        type="button"
-                        className={`ref-block ${
-                          selection?.kind === 'reference' ? 'active' : ''
-                        }`}
-                        style={{
-                          left: referenceOffset * pxPerSecond,
-                          width: waveformForRef
-                            ? Math.max(24, waveformForRef.duration * pxPerSecond)
-                            : 220,
-                        }}
-                        title={tt('aria.reference-block-title')}
-                        aria-label={tt('aria.reference-block', ref.name)}
-                        onFocus={() => setSelection({ kind: 'reference' })}
-                        onPointerDown={handleRefPointerDown}
-                        onPointerMove={handleRefPointerMove}
-                        onPointerUp={handleRefPointerEnd}
-                        onPointerCancel={handleRefPointerEnd}
+                    {references.length === 0 ? (
+                      <div
+                        className="arrange-lane ref-lane"
+                        style={{ height: REF_LANE_HEIGHT }}
+                        aria-label={tt('aria.reference-audio')}
                       >
-                        {waveformForRef ? (
-                          <Waveform peaks={waveformForRef.peaks} />
-                        ) : (
-                          <span className="ref-placeholder">
-                            {waveformBusy
-                              ? tt('arrange.reading-waveform')
-                              : tt('arrange.waveform-unavailable')}
-                          </span>
-                        )}
-                        <span className="ref-block-label">{ref.name}</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className={`lane-empty-btn ${
-                          selection?.kind === 'reference' ? 'active' : ''
-                        }`}
-                        onClick={() => setSelection({ kind: 'reference' })}
-                      >
-                        {ref ? tt('aria.reference-unconnected') : tt('aria.reference-none')}
-                      </button>
-                    )}
+                        <button
+                          type="button"
+                          className={`lane-empty-btn ${
+                            selection?.kind === 'reference' ? 'active' : ''
+                          }`}
+                          onClick={() => setSelection({ kind: 'reference', id: null })}
+                        >
+                          {tt('arrange.reference-empty')}
+                        </button>
+                      </div>
+                    ) : null}
+
+                    {references.map((track) => {
+                      const waveformForRef = waveforms[track.sha256] ?? null;
+                      const file = refFiles[track.sha256];
+                      const active =
+                        selection?.kind === 'reference' && selection.id === track.sha256;
+                      return (
+                        <div
+                          key={track.sha256}
+                          className="arrange-lane ref-lane"
+                          style={{ height: REF_LANE_HEIGHT }}
+                          aria-label={tt('aria.reference-audio')}
+                          onClick={(event) => {
+                            if (event.target === event.currentTarget) {
+                              setSelection({ kind: 'reference', id: track.sha256 });
+                            }
+                          }}
+                        >
+                          {file ? (
+                            <button
+                              type="button"
+                              className={`ref-block ${active ? 'active' : ''}`}
+                              style={{
+                                left: track.offset * pxPerSecond,
+                                width: waveformForRef
+                                  ? Math.max(24, waveformForRef.duration * pxPerSecond)
+                                  : 220,
+                              }}
+                              title={tt('aria.reference-block-title')}
+                              aria-label={tt('aria.reference-block', track.name)}
+                              onFocus={() => setSelection({ kind: 'reference', id: track.sha256 })}
+                              onPointerDown={(event) => handleRefPointerDown(event, track)}
+                              onPointerMove={handleRefPointerMove}
+                              onPointerUp={handleRefPointerEnd}
+                              onPointerCancel={handleRefPointerEnd}
+                            >
+                              {waveformForRef ? (
+                                <Waveform peaks={waveformForRef.peaks} />
+                              ) : (
+                                <span className="ref-placeholder">
+                                  {waveformBusy[track.sha256]
+                                    ? tt('arrange.reading-waveform')
+                                    : tt('arrange.waveform-unavailable')}
+                                </span>
+                              )}
+                              <span className="ref-block-label">{track.name}</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className={`lane-empty-btn ${active ? 'active' : ''}`}
+                              onClick={() =>
+                                setSelection({ kind: 'reference', id: track.sha256 })
+                              }
+                            >
+                              {tt('aria.reference-unconnected')}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
+                  <div style={{ height: REF_ADD_HEIGHT }} aria-hidden="true" />
 
                   <div
                     className="playhead"
@@ -2256,7 +2489,7 @@ export default function StudioClient() {
                         <span className="eyebrow">{tt('inspector.audio')}</span>
                         <h2>{tt('inspector.local-reference')}</h2>
                       </div>
-                      {ref ? (
+                      {selectedRef ? (
                         <span className={`status-pill ${refConnected ? 'ok' : 'warn'}`}>
                           <span className="status-dot" aria-hidden="true" />
                           {refConnected
@@ -2266,7 +2499,7 @@ export default function StudioClient() {
                       ) : null}
                     </div>
 
-                    {ref ? (
+                    {selectedRef ? (
                       <div className="ref-file-card">
                         <div className="ref-file-main">
                           <span className="ref-file-icon" aria-hidden="true">
@@ -2274,9 +2507,9 @@ export default function StudioClient() {
                           </span>
                           <div className="ref-file-text">
                             <p className="ref-file-name">
-                              <span>{ref.name}</span>
+                              <span>{selectedRef.name}</span>
                               <InfoTooltip
-                                text={tt('inspector.reference-name', ref.sha256.slice(0, 12))}
+                                text={tt('inspector.reference-name', selectedRef.sha256.slice(0, 12))}
                                 label={tt('tooltip.info')}
                               />
                             </p>
@@ -2287,7 +2520,7 @@ export default function StudioClient() {
                             <button
                               type="button"
                               className="btn primary small ref-connect-btn"
-                              onClick={linkReference}
+                              onClick={() => void linkReference(selectedRef.sha256)}
                               disabled={refBusy}
                             >
                               <UiIcon name="link" size={14} />
@@ -2299,7 +2532,7 @@ export default function StudioClient() {
                           <button
                             type="button"
                             className="btn subtle small"
-                            onClick={chooseNewReference}
+                            onClick={() => void chooseReferenceFile(selectedRef.sha256)}
                             disabled={refBusy}
                           >
                             <UiIcon name="swap" size={14} />
@@ -2308,7 +2541,7 @@ export default function StudioClient() {
                           <button
                             type="button"
                             className="btn danger-soft small"
-                            onClick={removeReference}
+                            onClick={() => removeReference(selectedRef.sha256)}
                           >
                             <UiIcon name="trash" size={14} />
                             {tt('inspector.delete')}
@@ -2326,7 +2559,7 @@ export default function StudioClient() {
                         <button
                           type="button"
                           className="btn primary small"
-                          onClick={chooseNewReference}
+                          onClick={() => void chooseReferenceFile()}
                           disabled={refBusy}
                         >
                           {refBusy
@@ -2336,7 +2569,7 @@ export default function StudioClient() {
                       </div>
                     )}
 
-                    {ref ? (
+                    {selectedRef ? (
                       <>
                         <div className="ref-control-group">
                           <span className="group-label">
@@ -2347,22 +2580,27 @@ export default function StudioClient() {
                             <button
                               type="button"
                               className="btn subtle small"
-                              onClick={() => setReferenceOffset(referenceOffset - 0.01)}
+                              onClick={() =>
+                                setReferenceOffset(selectedRef.sha256, selectedRefOffset - 0.01)
+                              }
                               aria-label={tt('inspector.offset-earlier')}
                             >
                               {tt('inspector.offset-minus')}
                             </button>
                             <span className="offset-input-wrap">
                               <input
-                                key={referenceOffset}
+                                key={`${selectedRef.sha256}:${selectedRefOffset}`}
                                 type="number"
                                 min={-MAX_REFERENCE_OFFSET}
                                 max={MAX_REFERENCE_OFFSET}
                                 step={0.01}
-                                defaultValue={Number(referenceOffset.toFixed(3))}
+                                defaultValue={Number(selectedRefOffset.toFixed(3))}
                                 aria-label={tt('inspector.offset-label')}
                                 onBlur={(event) =>
-                                  setReferenceOffset(numberOr(event.target.value, referenceOffset))
+                                  setReferenceOffset(
+                                    selectedRef.sha256,
+                                    numberOr(event.target.value, selectedRefOffset),
+                                  )
                                 }
                                 onKeyDown={(event) => {
                                   if (event.key === 'Enter') event.currentTarget.blur();
@@ -2375,7 +2613,9 @@ export default function StudioClient() {
                             <button
                               type="button"
                               className="btn subtle small"
-                              onClick={() => setReferenceOffset(referenceOffset + 0.01)}
+                              onClick={() =>
+                                setReferenceOffset(selectedRef.sha256, selectedRefOffset + 0.01)
+                              }
                               aria-label={tt('inspector.offset-later')}
                             >
                               {tt('inspector.offset-plus')}
@@ -2383,7 +2623,7 @@ export default function StudioClient() {
                             <button
                               type="button"
                               className="btn subtle small"
-                              onClick={() => setReferenceOffset(0)}
+                              onClick={() => setReferenceOffset(selectedRef.sha256, 0)}
                             >
                               {tt('inspector.offset-reset')}
                             </button>
@@ -2404,32 +2644,37 @@ export default function StudioClient() {
                       </>
                     ) : null}
 
-                    <div className="ref-volume">
-                      <span className="group-label">
-                        {tt('inspector.volume-label', Math.round(referenceGain * 100))}
-                      </span>
-                      <div className="volume-row">
-                        <span className="volume-icon" aria-hidden="true">
-                          <SpeakerIcon muted={false} />
+                    {selectedRef ? (
+                      <div className="ref-volume">
+                        <span className="group-label">
+                          {tt('inspector.volume-label', Math.round(selectedRefGain * 100))}
                         </span>
-                        <input
-                          type="range"
-                          className="volume-range"
-                          min={0}
-                          max={MAX_GAIN}
-                          step={0.05}
-                          value={referenceGain}
-                          onChange={(event) =>
-                            setTrackGain('reference', Number(event.target.value))
-                          }
-                          aria-label={tt('inspector.volume-aria')}
-                          style={rangeFill(referenceGain, 0, MAX_GAIN)}
-                        />
-                        <span className="volume-value">
-                          {Math.round(referenceGain * 100)}%
-                        </span>
+                        <div className="volume-row">
+                          <span className="volume-icon" aria-hidden="true">
+                            <SpeakerIcon muted={false} />
+                          </span>
+                          <input
+                            type="range"
+                            className="volume-range"
+                            min={0}
+                            max={MAX_GAIN}
+                            step={0.05}
+                            value={selectedRefGain}
+                            onChange={(event) =>
+                              setReferenceGain(
+                                selectedRef.sha256,
+                                Number(event.target.value),
+                              )
+                            }
+                            aria-label={tt('inspector.volume-aria')}
+                            style={rangeFill(selectedRefGain, 0, MAX_GAIN)}
+                          />
+                          <span className="volume-value">
+                            {Math.round(selectedRefGain * 100)}%
+                          </span>
+                        </div>
                       </div>
-                    </div>
+                    ) : null}
 
                   </>
                 ) : (
@@ -2541,20 +2786,33 @@ export default function StudioClient() {
                 />
                 <span>{tt('live.count-in-option')}</span>
               </label>
-              {ref ? (
-                <span className={`pill ${refConnected ? 'ok' : 'warn'}`}>
-                  {refConnected
-                    ? tt('live.reference-connected')
-                    : tt('live.reference-disconnected')}
+              {references.length > 0 ? (
+                <span
+                  className={`pill ${
+                    connectedReferences === references.length ? 'ok' : 'warn'
+                  }`}
+                >
+                  {connectedReferences === references.length
+                    ? tt('live.reference-connected', connectedReferences)
+                    : tt(
+                        'live.reference-disconnected',
+                        connectedReferences,
+                        references.length,
+                      )}
                 </span>
               ) : (
                 <span className="pill">{tt('live.no-reference')}</span>
               )}
             </div>
 
-            {!refConnected && ref ? (
+            {connectedReferences < references.length ? (
               <div className="live-warning">
-                <span>{tt('live.reference-warning')}</span>
+                <span>
+                  {tt(
+                    'live.reference-warning',
+                    references.length - connectedReferences,
+                  )}
+                </span>
                 <button type="button" className="btn subtle small" onClick={() => setMode('editor')}>
                   {tt('inspector.go-editor')}
                 </button>
