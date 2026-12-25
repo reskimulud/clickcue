@@ -37,9 +37,7 @@ Live demo: [clickcue-umber.vercel.app](https://clickcue-umber.vercel.app/)
 
 | Landing page | Studio |
 | --- | --- |
-| ![ClickCue landing page](docs/assets/screenshot-landing.png) | ![ClickCue Studio editor with three reference audio tracks for the Destination 31 project, click at 175 BPM 4/4](docs/assets/screenshot-studio.png) |
-
-The Studio screenshot uses a **Destination 31** rehearsal project with a **175 BPM 4/4** click, cues on the timeline, and three local reference tracks from `destination-31`: `destination 31 inst mix ab oz.wav`, `bs_22.wav`, and `egtr_01.wav`. Reference audio stays local and is represented in `.mcue` only by its fingerprint.
+| ![ClickCue landing page](docs/assets/screenshot-landing.png) | ![ClickCue Studio editor with three reference audio tracks](docs/assets/screenshot-studio.png) |
 
 ## Features
 
