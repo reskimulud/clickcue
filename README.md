@@ -17,6 +17,7 @@ All packages are pinned exactly; `package-lock.json` is committed. Verified vers
 
 ```bash
 npm install
+npm run dev       # both: api http://localhost:3001 + web http://localhost:3000
 npm run dev:api   # http://localhost:3001  (NestJS + Fastify)
 npm run dev:web   # http://localhost:3000  (Next.js)
 ```

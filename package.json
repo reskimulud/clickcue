@@ -6,10 +6,14 @@
     "apps/*"
   ],
   "scripts": {
+    "dev": "concurrently -n web,api -c cyan,green \"npm run dev:web\" \"npm run dev:api\"",
     "dev:web": "npm run dev -w @clickcue/web",
     "dev:api": "npm run dev -w @clickcue/api",
     "build": "npm run build -w @clickcue/api && npm run build -w @clickcue/web",
     "test": "npm test -w @clickcue/web && npm test -w @clickcue/api",
     "audit:ci": "npm audit --omit=dev --audit-level=high"
+  },
+  "devDependencies": {
+    "concurrently": "10.1.0"
   }
 }
