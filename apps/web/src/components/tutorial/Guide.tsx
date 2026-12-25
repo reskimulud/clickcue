@@ -105,7 +105,7 @@ function LessonVideo({ slug, video }: { slug: string; video: NonNullable<Lesson[
         >
           <Image
             unoptimized
-            src={`/tutorial/posters/${slug}.webp`}
+            src={`/tutorial/posters/${video.poster ?? slug}.webp`}
             alt=""
             width={1920}
             height={1080}

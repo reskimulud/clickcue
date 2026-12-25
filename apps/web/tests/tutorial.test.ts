@@ -32,12 +32,38 @@ test('the tutorial has unique routes and complete bilingual lessons', () => {
   }
 });
 
+test('tutorial episodes link to the matching lesson', () => {
+  const expected = {
+    introduction: 'TgmipOsaVGs',
+    'manage-sections': 'rqpuAFK70kg',
+    'click-track': 'C0TVZGen5kU',
+    'voice-cues': 'f7vmdm9bOXs',
+    'reference-audio': '7w2y7Ad_zFM',
+    'sync-and-offset': 'QxnoHMWl3DM',
+    mixer: 'k2tuJtyF2VM',
+    'live-mode': 'DHEOhMIwjis',
+    'save-and-open': 'CnVI4EbVQX0',
+    'keyboard-shortcuts': 'SmbNKt55EmM',
+  };
+  const videoFor = (slug: string) => lessons.find((lesson) => lesson.slug === slug)?.video;
+  for (const [slug, id] of Object.entries(expected)) {
+    assert.equal(videoFor(slug)?.youtubeId, id, slug);
+  }
+  const troubleshooting = videoFor('troubleshooting');
+  assert.ok(troubleshooting);
+  if (troubleshooting.youtubeId === expected['keyboard-shortcuts']) {
+    assert.deepEqual(troubleshooting, {
+      ...videoFor('keyboard-shortcuts'),
+      poster: 'keyboard-shortcuts',
+    });
+  } else {
+    assert.equal(troubleshooting.duration, '2:37');
+    assert.equal(troubleshooting.poster, undefined);
+  }
+});
+
 test('lesson videos have a YouTube ID, searchable titles, duration and a local poster', () => {
   const videos = lessons.filter((lesson) => lesson.video);
-  assert.equal(
-    videos.find((lesson) => lesson.slug === 'introduction')?.video?.youtubeId,
-    'TgmipOsaVGs',
-  );
   for (const lesson of videos) {
     const video = lesson.video!;
     assert.match(video.youtubeId, /^[\w-]{11}$/);
@@ -47,7 +73,7 @@ test('lesson videos have a YouTube ID, searchable titles, duration and a local p
       assert.ok(searchLessons(video.title[locale]).includes(lesson));
     }
     const poster = readFileSync(
-      new URL(`../public/tutorial/posters/${lesson.slug}.webp`, import.meta.url),
+      new URL(`../public/tutorial/posters/${video.poster ?? lesson.slug}.webp`, import.meta.url),
     );
     assert.equal(poster.toString('ascii', 8, 12), 'WEBP');
   }

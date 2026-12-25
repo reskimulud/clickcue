@@ -33,7 +33,7 @@ ClickCue is a browser-based studio for musicians who perform with in-ear monitor
 
 Live demo: [clickcue-umber.vercel.app](https://clickcue-umber.vercel.app/)
 
-[Read the ClickCue tutorial](https://clickcue-umber.vercel.app/tutorial) in English or Bahasa Indonesia for step-by-step guides with Studio screenshots.
+[Follow the ClickCue tutorial](https://clickcue-umber.vercel.app/tutorial) in English or Bahasa Indonesia. Each lesson includes Studio screenshots, and selected lessons feature video walkthroughs narrated in English.
 
 ## Screenshots
 

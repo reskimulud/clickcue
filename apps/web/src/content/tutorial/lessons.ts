@@ -13,8 +13,20 @@ export type Lesson = {
   steps: Step[];
   tip: Copy;
   important?: boolean;
-  video?: { youtubeId: string; title: Copy; duration: string };
+  video?: { youtubeId: string; title: Copy; duration: string; poster?: string };
 };
+
+const keyboardShortcutsVideo = {
+  youtubeId: 'SmbNKt55EmM',
+  title: pair(
+    'Control Live Mode with keyboard shortcuts',
+    'Mengendalikan Mode Live dengan pintasan keyboard',
+  ),
+  duration: '1:37',
+};
+
+// Set this ID when episode 11 is uploaded. Until then, show episode 10 with its own poster.
+const troubleshootingYouTubeId = '';
 
 export const chapters: { title: Copy; lessons: Lesson[] }[] = [
   {
@@ -119,6 +131,14 @@ export const chapters: { title: Copy; lessons: Lesson[] }[] = [
       {
         slug: 'manage-sections',
         title: pair('Add and edit sections', 'Menambah dan mengedit bagian'),
+        video: {
+          youtubeId: 'rqpuAFK70kg',
+          title: pair(
+            'Arrange a song with sections, tempo and time signatures',
+            'Menyusun bagian lagu, tempo, dan birama',
+          ),
+          duration: '3:11',
+        },
         intro: pair(
           'Build a short arrangement with five sections of four bars each.',
           'Susun aransemen pendek berisi lima bagian, masing-masing empat bar.',
@@ -209,6 +229,14 @@ export const chapters: { title: Copy; lessons: Lesson[] }[] = [
       {
         slug: 'click-track',
         title: pair('Set up the click', 'Mengatur click'),
+        video: {
+          youtubeId: 'C0TVZGen5kU',
+          title: pair(
+            'Set up the click and add subdivisions',
+            'Mengatur click dan menambahkan subdivisi',
+          ),
+          duration: '2:25',
+        },
         intro: pair(
           'Use the metronome to find the start of each bar and check the pulse.',
           'Gunakan metronom untuk mengenali awal bar dan memeriksa tempo.',
@@ -270,6 +298,14 @@ export const chapters: { title: Copy; lessons: Lesson[] }[] = [
       {
         slug: 'voice-cues',
         title: pair('Add a voice cue', 'Menambahkan cue suara'),
+        video: {
+          youtubeId: 'f7vmdm9bOXs',
+          title: pair(
+            'Add voice cues and time them to the beat',
+            'Menambahkan cue suara sesuai ketukan',
+          ),
+          duration: '3:58',
+        },
         intro: pair(
           'Give the band one bar of warning before Verse starts.',
           'Beri aba-aba satu bar sebelum Verse dimulai.',
@@ -361,6 +397,14 @@ export const chapters: { title: Copy; lessons: Lesson[] }[] = [
       {
         slug: 'reference-audio',
         title: pair('Import a recording', 'Mengimpor rekaman'),
+        video: {
+          youtubeId: '7w2y7Ad_zFM',
+          title: pair(
+            'Rehearse with multiple reference tracks',
+            'Berlatih dengan beberapa track referensi',
+          ),
+          duration: '2:31',
+        },
         intro: pair(
           'Use a local backing track to check the arrangement against a recording.',
           'Gunakan backing track lokal untuk membandingkan aransemen dengan rekaman.',
@@ -418,6 +462,14 @@ export const chapters: { title: Copy; lessons: Lesson[] }[] = [
       {
         slug: 'sync-and-offset',
         title: pair('Align a waveform', 'Menyelaraskan waveform'),
+        video: {
+          youtubeId: 'QxnoHMWl3DM',
+          title: pair(
+            'Sync the recording with the click using offset',
+            'Menyinkronkan rekaman dan click dengan offset',
+          ),
+          duration: '2:26',
+        },
         intro: pair(
           'Use offset to correct a recording that starts ahead of or behind the click.',
           'Gunakan offset untuk menyelaraskan rekaman yang mulai lebih awal atau terlambat dari click.',
@@ -512,6 +564,14 @@ export const chapters: { title: Copy; lessons: Lesson[] }[] = [
       {
         slug: 'mixer',
         title: pair('Balance levels and mute tracks', 'Mengatur volume dan mute'),
+        video: {
+          youtubeId: 'k2tuJtyF2VM',
+          title: pair(
+            'Balance click, voice cues and drums in the mixer',
+            'Menyeimbangkan volume click, cue suara, dan drum di mixer',
+          ),
+          duration: '2:20',
+        },
         intro: pair(
           'Build a monitor mix in which the pulse and the voice are both clear.',
           'Buat campuran monitor yang membuat ketukan dan suara cue sama-sama jelas.',
@@ -545,6 +605,14 @@ export const chapters: { title: Copy; lessons: Lesson[] }[] = [
       {
         slug: 'live-mode',
         title: pair('Get ready to perform', 'Persiapan sebelum tampil'),
+        video: {
+          youtubeId: 'DHEOhMIwjis',
+          title: pair(
+            'Start Live Mode with a one-bar count-in',
+            'Memulai Mode Live dengan hitung masuk satu bar',
+          ),
+          duration: '2:46',
+        },
         intro: pair(
           'Run a soundcheck on the device and output you will use on stage.',
           'Lakukan cek suara dengan perangkat dan keluaran audio yang akan dipakai di panggung.',
@@ -602,6 +670,7 @@ export const chapters: { title: Copy; lessons: Lesson[] }[] = [
       {
         slug: 'keyboard-shortcuts',
         title: pair('Keyboard shortcuts', 'Pintasan keyboard'),
+        video: keyboardShortcutsVideo,
         intro: pair(
           'Control Live Mode from a keyboard while keeping your hands near your instrument.',
           'Kendalikan Mode Live lewat keyboard agar tangan tetap dekat dengan instrumen.',
@@ -634,6 +703,14 @@ export const chapters: { title: Copy; lessons: Lesson[] }[] = [
       {
         slug: 'save-and-open',
         title: pair('Save and open .mcue files', 'Menyimpan dan membuka .mcue'),
+        video: {
+          youtubeId: 'CnVI4EbVQX0',
+          title: pair(
+            'Save, transfer and reopen a project with audio',
+            'Menyimpan, memindahkan, dan membuka kembali proyek beserta audionya',
+          ),
+          duration: '2:40',
+        },
         intro: pair(
           'Take an arrangement and its rendered voice cues to another device.',
           'Pindahkan aransemen dan cue yang sudah di-render ke perangkat lain.',
@@ -759,6 +836,16 @@ export const chapters: { title: Copy; lessons: Lesson[] }[] = [
       {
         slug: 'troubleshooting',
         title: pair('Fix common problems', 'Mengatasi masalah umum'),
+        video: troubleshootingYouTubeId
+          ? {
+              youtubeId: troubleshootingYouTubeId,
+              title: pair(
+                'Fix silent cues, missing audio and timing problems',
+                'Mengatasi cue senyap, audio yang hilang, dan masalah sinkronisasi',
+              ),
+              duration: '2:37',
+            }
+          : { ...keyboardShortcutsVideo, poster: 'keyboard-shortcuts' },
         intro: pair(
           'Start with the symptom you hear or the warning on the Live Mode screen.',
           'Mulai dari gejala yang terdengar atau peringatan di layar Mode Live.',
