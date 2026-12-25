@@ -1076,11 +1076,13 @@ p {
 }
 
 .notice {
-  position: sticky;
-  top: 66px;
-  z-index: 25;
-  max-width: 1240px;
-  margin: 14px auto 0;
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  width: fit-content;
+  max-width: min(560px, 100% - 28px);
+  margin-inline: auto;
   padding: 11px 16px;
   display: flex;
   align-items: center;
@@ -1100,7 +1102,14 @@ p {
   color: #fecaca;
 }
 
+.notice span {
+  overflow-wrap: anywhere;
+  max-height: 40dvh;
+  overflow-y: auto;
+}
+
 .notice button {
+  flex: none;
   background: transparent;
   border: none;
   color: inherit;
@@ -3265,12 +3274,6 @@ kbd {
   .cue-text-field {
     min-width: 0;
     width: 100%;
-  }
-
-  .notice {
-    top: 100px;
-    margin-left: 14px;
-    margin-right: 14px;
   }
 }
 
