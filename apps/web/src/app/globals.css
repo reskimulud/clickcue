@@ -812,6 +812,10 @@ p {
   gap: 16px;
 }
 
+.steps-tutorial {
+  margin-top: 20px;
+}
+
 .step-grid li {
   background: var(--card-surface);
   border: 1px solid var(--card-border);
@@ -957,6 +961,21 @@ p {
 .studio-tabs button.active {
   background: var(--primary);
   color: var(--on-primary);
+}
+
+.studio-help {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  font-weight: 700;
+}
+
+.studio-help:hover {
+  color: var(--primary-text);
+  border-color: currentColor;
 }
 
 .studio-top-actions {
@@ -3152,9 +3171,38 @@ kbd {
   }
 }
 
-@media (max-width: 720px) {
-  .nav-links a:not(.btn) {
+@media (max-width: 980px) {
+  .nav-links a[href^="#"] {
     display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .nav-inner,
+  .nav-links {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .nav-inner {
+    padding: 12px 14px;
+  }
+
+  .nav-links .lang-toggle > span {
+    display: none;
+  }
+
+  .nav-links {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .nav-links a[href="/tutorial"] {
+    position: absolute;
+    right: 16px;
+    top: 18px;
+    font-weight: 600;
+    color: var(--primary-text);
   }
 
   .hero {

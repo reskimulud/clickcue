@@ -6,17 +6,7 @@ import { useEffect, useState } from 'react';
 import { getLocale, setLocale, t, type Locale } from '@/lib/i18n';
 import LanguageToggle from '@/components/LanguageToggle';
 import InfoTooltip from '@/components/InfoTooltip';
-
-function Mark() {
-  return (
-    <span className="brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M5 15l7-10 7 10" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="12" cy="18" r="2.2" fill="currentColor" stroke="none" />
-      </svg>
-    </span>
-  );
-}
+import Mark from '@/components/Mark';
 
 function FeatureIcon({ name }: { name: 'click' | 'voice' | 'file' | 'local' | 'live' | 'offline' }) {
   const paths: Record<typeof name, ReactNode> = {
@@ -125,6 +115,7 @@ export default function LandingPage() {
           <nav className="nav-links" aria-label={tt('aria.main-nav')}>
             <a href="#fitur">{tt('nav.features')}</a>
             <a href="#cara-kerja">{tt('nav.how-it-works')}</a>
+            <Link href="/tutorial">{tt('nav.tutorial')}</Link>
             <LanguageToggle locale={locale} onChange={handleLocaleChange} label={tt('studio.language')} />
             <Link href="/studio" className="btn primary small">
               {tt('nav.open-studio')}
@@ -255,6 +246,9 @@ export default function LandingPage() {
               <p>{tt('step3.body')}</p>
             </li>
           </ol>
+          <Link href="/tutorial" className="btn subtle steps-tutorial">
+            {tt('steps.tutorial')} →
+          </Link>
         </section>
 
         <section className="cta-band">

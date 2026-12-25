@@ -13,6 +13,7 @@ import {
 import { getLocale, setLocale, t, type Locale } from '@/lib/i18n';
 import LevelMeter from '@/components/LevelMeter';
 import Waveform from '@/components/Waveform';
+import Mark from '@/components/Mark';
 import LanguageToggle from '@/components/LanguageToggle';
 import InfoTooltip from '@/components/InfoTooltip';
 import {
@@ -1380,12 +1381,7 @@ export default function StudioClient() {
       <header className="studio-header">
         <div className="studio-brand">
           <Link href="/" className="brand" aria-label={tt('aria.home')}>
-            <span className="brand-mark" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M5 15l7-10 7 10" strokeLinecap="round" strokeLinejoin="round" />
-                <circle cx="12" cy="18" r="2.2" fill="currentColor" stroke="none" />
-              </svg>
-            </span>
+            <Mark />
             <span>ClickCue</span>
           </Link>
           <div className="studio-tabs" role="tablist" aria-label={tt('aria.studio-mode')}>
@@ -1410,6 +1406,16 @@ export default function StudioClient() {
           </div>
         </div>
         <div className="studio-top-actions">
+          <Link
+            className="studio-help"
+            href="/tutorial"
+            target="_blank"
+            rel="noopener"
+            aria-label={tt('nav.tutorial')}
+            title={tt('nav.tutorial')}
+          >
+            ?
+          </Link>
           <LanguageToggle locale={locale} onChange={setAppLocale} label={tt('studio.language')} />
         </div>
       </header>
