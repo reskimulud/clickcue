@@ -31,6 +31,7 @@ import {
   sha256Hex,
 } from '@/lib/mcue';
 import { decodeBase64Duration, decodeReferencePeaks } from '@/lib/reference';
+import { syncReferenceScroll } from '@/lib/referenceScroll';
 import { idbGet, idbSet } from '@/lib/storage';
 import {
   buildTimeline,
@@ -376,6 +377,7 @@ export default function StudioClient() {
   const mcueInputRef = useRef<HTMLInputElement | null>(null);
   const arrangeScrollRef = useRef<HTMLDivElement | null>(null);
   const refHeadsScrollRef = useRef<HTMLDivElement | null>(null);
+  const refLanesScrollRef = useRef<HTMLDivElement | null>(null);
   const sectionListRef = useRef<HTMLUListElement | null>(null);
   const waveformDoneRef = useRef<Set<string>>(new Set());
   const waveformPendingRef = useRef<Set<string>>(new Set());
@@ -1337,6 +1339,9 @@ export default function StudioClient() {
     cueItems.push({ time: entry.time, cue: entry.cue, left, width, row });
   }
   const cueLaneHeight = Math.max(1, cueRowEnds.length) * CUE_ROW_STEP + 6;
+  const fixedTrackHeight =
+    RULER_HEIGHT + CLICK_LANE_HEIGHT + cueLaneHeight + DIVIDER_HEIGHT + REF_GROUP_HEIGHT + REF_ADD_HEIGHT;
+  const refListHeight = Math.min(REF_LIST_MAX_HEIGHT, Math.max(1, references.length) * REF_LANE_HEIGHT);
   const cueEndPx = cueItems.reduce((end, item) => Math.max(end, item.left + item.width), 0);
   const contentWidth = Math.max(
     320,
@@ -1538,7 +1543,14 @@ export default function StudioClient() {
               </div>
             </div>
 
-            <div className="arrange-grid">
+            <div
+              className="arrange-grid"
+              style={{
+                '--fixed-track-height': `${fixedTrackHeight}px`,
+                '--ref-lane-height': `${REF_LANE_HEIGHT}px`,
+                '--ref-list-height': `${refListHeight}px`,
+              } as CSSProperties}
+            >
               <div className="track-heads">
                 <div className="track-head ruler-head" style={{ height: RULER_HEIGHT }}>
                   <span className="track-label">{tt('arrange.ruler-title')}</span>
@@ -1622,7 +1634,7 @@ export default function StudioClient() {
                 <div
                   className="ref-heads-scroll"
                   ref={refHeadsScrollRef}
-                  style={{ maxHeight: REF_LIST_MAX_HEIGHT }}
+                  onScroll={(event) => syncReferenceScroll(event.currentTarget, refLanesScrollRef.current)}
                 >
                   {references.map((track, index) => {
                     const gain = safeGain(track.gain, 0.7);
@@ -1838,12 +1850,8 @@ export default function StudioClient() {
 
                   <div
                     className="ref-lanes-scroll"
-                    style={{ maxHeight: REF_LIST_MAX_HEIGHT }}
-                    onScroll={(event) => {
-                      if (refHeadsScrollRef.current) {
-                        refHeadsScrollRef.current.scrollTop = event.currentTarget.scrollTop;
-                      }
-                    }}
+                    ref={refLanesScrollRef}
+                    onScroll={(event) => syncReferenceScroll(event.currentTarget, refHeadsScrollRef.current)}
                   >
                     {references.length === 0 ? (
                       <div
@@ -1924,7 +1932,6 @@ export default function StudioClient() {
                       );
                     })}
                   </div>
-                  <div style={{ height: REF_ADD_HEIGHT }} aria-hidden="true" />
 
                   <div
                     className="playhead"
