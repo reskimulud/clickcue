@@ -27,6 +27,7 @@ export class TtsService {
 
   async synthesize(input: TtsInput, ip: string): Promise<TtsResult> {
     if (!this.apiKey) {
+      this.logger.error('503 GOOGLE_TTS_API_KEY is not set');
       throw new ServiceUnavailableException('Voice service is not configured.');
     }
 
@@ -53,18 +54,22 @@ export class TtsService {
         },
       );
     } catch (err) {
-      this.logger.warn(`Google TTS fetch failed: ${(err as Error).message}`);
+      this.logger.warn(`502 Google TTS fetch failed: ${(err as Error).message}`);
       throw new BadGatewayException('Could not reach the voice service.');
     }
 
     if (!res.ok) {
       const detail = (await res.text().catch(() => '')).slice(0, 400);
-      this.logger.warn(`Google TTS ${res.status}: ${detail}`);
+      this.logger.warn(`502 Google TTS HTTP ${res.status}: ${detail}`);
       throw new BadGatewayException('Voice request failed. Try again.');
     }
 
     const data = (await res.json()) as { audioContent?: string };
-    if (!data.audioContent) throw new BadGatewayException('No audio received. Try again.');
+    if (!data.audioContent) {
+      this.logger.warn('502 Google TTS returned no audioContent');
+      throw new BadGatewayException('No audio received. Try again.');
+    }
+    this.logger.log(`200 tts ok chars=${input.text.length} audioChars=${data.audioContent.length}`);
     return { audioBase64: data.audioContent, mimeType: 'audio/mpeg' };
   }
 
@@ -74,6 +79,7 @@ export class TtsService {
     try {
       const { count } = await this.store.incr(key, this.rateWindowSeconds * 2);
       if (count > this.rateLimit) {
+        this.logger.warn(`429 rate limit exceeded ip=${ip} count=${count} limit=${this.rateLimit}`);
         throw new HttpException(
           'Too many requests. Try again in a few minutes.',
           HttpStatus.TOO_MANY_REQUESTS,
@@ -81,7 +87,7 @@ export class TtsService {
       }
     } catch (err) {
       if (err instanceof HttpException) throw err;
-      this.logger.error(`Rate limit store failed: ${(err as Error).message}`);
+      this.logger.error(`503 rate limit store failed: ${(err as Error).message}`);
       throw new ServiceUnavailableException('Service temporarily unavailable.');
     }
   }
@@ -91,6 +97,9 @@ export class TtsService {
     try {
       const { count } = await this.store.incrBy(`cc:budget:${day}`, chars, 172_800);
       if (exceedsBudget(count, this.dailyCharLimit)) {
+        this.logger.warn(
+          `429 daily budget exceeded used=${count} limit=${this.dailyCharLimit}`,
+        );
         throw new HttpException(
           'Daily voice quota reached. Try again tomorrow.',
           HttpStatus.TOO_MANY_REQUESTS,
@@ -98,7 +107,7 @@ export class TtsService {
       }
     } catch (err) {
       if (err instanceof HttpException) throw err;
-      this.logger.error(`Budget store failed: ${(err as Error).message}`);
+      this.logger.error(`503 budget store failed: ${(err as Error).message}`);
       throw new ServiceUnavailableException('Service temporarily unavailable.');
     }
   }

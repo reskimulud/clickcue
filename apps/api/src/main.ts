@@ -1,11 +1,15 @@
+import 'dotenv/config';
 import 'reflect-metadata';
-import { existsSync } from 'node:fs';
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { AppModule } from './app.module.js';
 
-// Local dev convenience: apps/api/.env. Docker/Vercel inject env directly.
-if (existsSync('.env')) process.loadEnvFile('.env');
+// dotenv/config loads local env for the API workspace; Docker/Vercel inject env directly.
+const logger = new Logger('Bootstrap');
+if (!process.env.GOOGLE_TTS_API_KEY) {
+  logger.warn('GOOGLE_TTS_API_KEY is not set: POST /tts will return 503.');
+}
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestFastifyApplication>(
