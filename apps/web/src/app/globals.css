@@ -1312,12 +1312,11 @@ p {
 .arrange-panel {
   grid-area: arrange;
   min-width: 0;
-  min-height: 0;
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  overflow: auto;
+  overflow: clip;
 }
 
 .transport {
@@ -1363,6 +1362,8 @@ p {
 
 .arrange-grid {
   flex: 1 0 auto;
+  container-type: size;
+  contain-intrinsic-height: calc(var(--fixed-track-height) + var(--ref-lane-height));
   display: grid;
   grid-template-columns: 168px minmax(0, 1fr) 58px;
   border: 1px solid var(--border-strong);
@@ -1450,15 +1451,21 @@ p {
   text-overflow: ellipsis;
 }
 
+/* Both lists use the grid height so the timeline scrollbar never offsets the rows. */
+.ref-heads-scroll,
+.ref-lanes-scroll {
+  max-height: min(var(--ref-list-height), 100cqh - var(--fixed-track-height));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
 .ref-heads-scroll {
   flex: none;
-  overflow: hidden;
+  scrollbar-width: none;
 }
 
 .ref-lanes-scroll {
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
 }
@@ -3119,6 +3126,10 @@ kbd {
     grid-template-areas:
       'arrange'
       'inspector';
+  }
+
+  .arrange-grid {
+    contain-intrinsic-height: calc(var(--fixed-track-height) + var(--ref-list-height));
   }
 
   .inspector {
