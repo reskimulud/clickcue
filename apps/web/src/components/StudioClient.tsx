@@ -65,7 +65,7 @@ const RULER_HEIGHT = 40;
 const CLICK_LANE_HEIGHT = 40;
 const DIVIDER_HEIGHT = 20;
 const REF_GROUP_HEIGHT = 30;
-const REF_ADD_HEIGHT = 36;
+const REF_ADD_HEIGHT = 60;
 const REF_LANE_HEIGHT = 52;
 const REF_LIST_MAX_HEIGHT = REF_LANE_HEIGHT * 3;
 const CUE_ROW_STEP = 42;
@@ -1618,17 +1618,6 @@ export default function StudioClient() {
                   </span>
                   <span className="ref-count">{references.length}</span>
                 </div>
-                <div className="track-head ref-add-row" style={{ height: REF_ADD_HEIGHT }}>
-                  <button
-                    type="button"
-                    className="btn subtle small ref-add-btn"
-                    onClick={() => void chooseReferenceFile()}
-                    disabled={refBusy}
-                    title={tt('arrange.add-reference')}
-                  >
-                    {refBusy ? tt('inspector.reading-file') : tt('arrange.add-reference')}
-                  </button>
-                </div>
 
                 <div
                   className="ref-heads-scroll"
@@ -1693,6 +1682,18 @@ export default function StudioClient() {
                       aria-hidden="true"
                     />
                   ) : null}
+                </div>
+
+                <div className="track-head ref-add-row" style={{ height: REF_ADD_HEIGHT }}>
+                  <button
+                    type="button"
+                    className="btn subtle small ref-add-btn"
+                    onClick={() => void chooseReferenceFile()}
+                    disabled={refBusy}
+                    title={tt('arrange.add-reference')}
+                  >
+                    {refBusy ? tt('inspector.reading-file') : tt('arrange.add-reference')}
+                  </button>
                 </div>
               </div>
 
@@ -1834,7 +1835,6 @@ export default function StudioClient() {
                     aria-hidden="true"
                   />
                   <div style={{ height: REF_GROUP_HEIGHT }} aria-hidden="true" />
-                  <div style={{ height: REF_ADD_HEIGHT }} aria-hidden="true" />
 
                   <div
                     className="ref-lanes-scroll"
@@ -1924,6 +1924,7 @@ export default function StudioClient() {
                       );
                     })}
                   </div>
+                  <div style={{ height: REF_ADD_HEIGHT }} aria-hidden="true" />
 
                   <div
                     className="playhead"
