@@ -13,7 +13,7 @@ export type Lesson = {
   steps: Step[];
   tip: Copy;
   important?: boolean;
-  video?: { src: string; captions: Copy };
+  video?: { youtubeId: string; title: Copy; duration: string };
 };
 
 export const chapters: { title: Copy; lessons: Lesson[] }[] = [
@@ -23,6 +23,11 @@ export const chapters: { title: Copy; lessons: Lesson[] }[] = [
       {
         slug: 'introduction',
         title: pair('Your first rehearsal', 'Latihan pertama'),
+        video: {
+          youtubeId: 'TgmipOsaVGs',
+          title: pair('Build your first click track', 'Membuat click track pertama'),
+          duration: '2:03',
+        },
         intro: pair(
           'Try a 16-second rehearsal with a steady click. All you need is a browser and headphones.',
           'Coba latihan 16 detik dengan click yang stabil. Siapkan browser dan headphone.',
@@ -798,6 +803,7 @@ export function searchLessons(query: string) {
       const text = [
         chapter.title,
         lesson.title,
+        ...(lesson.video ? [lesson.video.title] : []),
         lesson.intro,
         ...lesson.steps.map((step) => step.text),
         lesson.tip,

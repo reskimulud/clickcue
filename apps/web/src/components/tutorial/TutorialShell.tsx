@@ -17,6 +17,27 @@ export function useGuide() {
   return state;
 }
 
+export function LessonTitle({ lesson }: { lesson: Lesson }) {
+  const { locale } = useGuide();
+  return (
+    <>
+      {lesson.title[locale]}
+      {lesson.video && (
+        <small
+          role="img"
+          className="guide-video-time"
+          aria-label={'Video ' + lesson.video.duration}
+        >
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
+            <path d="M2 0.5 9 5 2 9.5Z" />
+          </svg>
+          {lesson.video.duration}
+        </small>
+      )}
+    </>
+  );
+}
+
 function Contents({ slug, close }: { slug: string | null; close?: () => void }) {
   const { locale, read } = useGuide();
   const id = locale === 'id';
@@ -58,7 +79,7 @@ function Contents({ slug, close }: { slug: string | null; close?: () => void }) 
         >
           {done ? '✓' : String(lessons.indexOf(lesson) + 1).padStart(2, '0')}
         </span>
-        {lesson.title[locale]}
+        <LessonTitle lesson={lesson} />
       </Link>
     );
   }

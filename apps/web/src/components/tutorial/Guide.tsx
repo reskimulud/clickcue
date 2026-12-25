@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { t } from '@/lib/i18n';
-import { chapters, lessons } from '@/content/tutorial/lessons';
+import { chapters, lessons, type Lesson } from '@/content/tutorial/lessons';
 import { screenshots, type Shot } from '@/content/tutorial/screenshots';
-import { useGuide } from './TutorialShell';
+import { LessonTitle, useGuide } from './TutorialShell';
 
 function formatText(text: string) {
   return text.split('**').map((part, k) => (k % 2 ? <strong key={k}>{part}</strong> : part));
@@ -65,6 +65,72 @@ function Screenshot({ name }: { name: Shot }) {
   );
 }
 
+function LessonVideo({ slug, video }: { slug: string; video: NonNullable<Lesson['video']> }) {
+  const { locale } = useGuide();
+  const id = locale === 'id';
+  const title = video.title[locale];
+  // Capture the language on play so changing the guide language won't restart the video.
+  const [src, setSrc] = useState('');
+  const player = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    if (src) player.current?.focus({ preventScroll: true });
+  }, [src]);
+  function play() {
+    const params = new URLSearchParams({
+      autoplay: '1',
+      playsinline: '1',
+      hl: locale,
+      cc_lang_pref: locale,
+      cc_load_policy: '1',
+      rel: '0',
+    });
+    setSrc(`https://www.youtube-nocookie.com/embed/${video.youtubeId}?${params}`);
+  }
+  return (
+    <figure className="guide-video">
+      {src ? (
+        <iframe
+          ref={player}
+          title={title}
+          src={src}
+          allow="autoplay; encrypted-media; picture-in-picture"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+      ) : (
+        <button
+          type="button"
+          aria-label={`${id ? 'Putar video' : 'Play video'} — ${title} (${video.duration})`}
+          onClick={play}
+        >
+          <Image
+            unoptimized
+            src={`/tutorial/posters/${slug}.webp`}
+            alt=""
+            width={1920}
+            height={1080}
+          />
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
+            <path d="M8 4 24 14 8 24Z" />
+          </svg>
+        </button>
+      )}
+      <figcaption>
+        <div>
+          <strong>{title}</strong>
+          {video.duration} · {id ? 'Narasi bahasa Inggris' : 'English narration'}
+        </div>
+        <a href={`https://youtu.be/${video.youtubeId}`} target="_blank" rel="noopener noreferrer">
+          {id ? 'Tonton di YouTube' : 'Watch on YouTube'}
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3 13 13 3M4 3h9v9" stroke="currentColor" strokeWidth="1.6" />
+          </svg>
+        </a>
+      </figcaption>
+    </figure>
+  );
+}
+
 export function TutorialHome() {
   const { locale, read } = useGuide();
   const id = locale === 'id';
@@ -106,7 +172,8 @@ export function TutorialHome() {
             </h3>
             {chapter.lessons.map((l) => (
               <Link href={'/tutorial/' + l.slug} prefetch={false} key={l.slug}>
-                {l.title[locale]} <span aria-hidden="true">{read.includes(l.slug) ? '✓' : '→'}</span>
+                <LessonTitle lesson={l} />
+                <span aria-hidden="true">{read.includes(l.slug) ? '✓' : '→'}</span>
               </Link>
             ))}
           </section>
@@ -138,6 +205,7 @@ export function Article({ slug }: { slug: string }) {
       </p>
       <h1>{lesson.title[locale]}</h1>
       <p className="guide-lead">{formatText(lesson.intro[locale])}</p>
+      {lesson.video && <LessonVideo key={slug} slug={slug} video={lesson.video} />}
       <ol className="guide-steps">
         {lesson.steps.map(({ text, image }, i) => (
           <li key={i}>

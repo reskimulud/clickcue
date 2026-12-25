@@ -32,6 +32,27 @@ test('the tutorial has unique routes and complete bilingual lessons', () => {
   }
 });
 
+test('lesson videos have a YouTube ID, searchable titles, duration and a local poster', () => {
+  const videos = lessons.filter((lesson) => lesson.video);
+  assert.equal(
+    videos.find((lesson) => lesson.slug === 'introduction')?.video?.youtubeId,
+    'TgmipOsaVGs',
+  );
+  for (const lesson of videos) {
+    const video = lesson.video!;
+    assert.match(video.youtubeId, /^[\w-]{11}$/);
+    assert.match(video.duration, /^\d+:[0-5]\d$/);
+    checkCopy(video.title);
+    for (const locale of LOCALES) {
+      assert.ok(searchLessons(video.title[locale]).includes(lesson));
+    }
+    const poster = readFileSync(
+      new URL(`../public/tutorial/posters/${lesson.slug}.webp`, import.meta.url),
+    );
+    assert.equal(poster.toString('ascii', 8, 12), 'WEBP');
+  }
+});
+
 test('all tutorial screenshots have localized captions and WebP assets', () => {
   const used = new Set<Shot>(['studio']);
   for (const lesson of lessons) for (const step of lesson.steps) if (step.image) used.add(step.image);
