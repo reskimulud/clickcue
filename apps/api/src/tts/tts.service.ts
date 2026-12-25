@@ -6,8 +6,10 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { CounterStore, createCounterStore } from './counter.store';
-import { exceedsBudget, intEnv, TtsInput } from './limits';
+import { createCounterStore } from './counter.store.js';
+import type { CounterStore } from './counter.store.js';
+import { exceedsBudget, intEnv } from './limits.js';
+import type { TtsInput } from './limits.js';
 
 export interface TtsResult {
   audioBase64: string;

@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, HttpCode, Inject, Post, Req } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
-import { validateTtsInput } from './limits';
-import { TtsService } from './tts.service';
+import { validateTtsInput } from './limits.js';
+import { TtsService } from './tts.service.js';
 
 @Controller()
 export class TtsController {

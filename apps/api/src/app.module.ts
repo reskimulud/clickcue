@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { HealthController } from './health.controller';
-import { TtsModule } from './tts/tts.module';
+import { HealthController } from './health.controller.js';
+import { TtsModule } from './tts/tts.module.js';
 
 @Module({
   imports: [TtsModule],

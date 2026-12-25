@@ -5,7 +5,7 @@ import {
   MAX_TEXT_CHARS,
   normalizeText,
   validateTtsInput,
-} from '../src/tts/limits';
+} from '../src/tts/limits.js';
 
 test('normalizeText collapses extra spaces', () => {
   assert.equal(normalizeText('  Reff   terakhir \n'), 'Reff terakhir');

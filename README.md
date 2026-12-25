@@ -84,7 +84,7 @@ Stereo output to audio interface → mixer/IEM. Not for Bluetooth or phone speak
 Two projects from the same repo:
 
 - Web: Root Directory `apps/web`, env `NEXT_PUBLIC_API_URL` = public API URL.
-- API: Root Directory `apps/api`, env `GOOGLE_TTS_API_KEY`, `WEB_ORIGIN` (web origin), `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`.
+- API: Root Directory `apps/api`, env `GOOGLE_TTS_API_KEY`, `WEB_ORIGIN` (web origin), `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `NODE_OPTIONS` = `--experimental-require-module` (Vercel disables `require(esm)` by default; `@fastify/middie` inside `@nestjs/platform-fastify` still needs it).
 
 The Nest API runs as a Vercel Function (Fluid compute). Do not rely on disk; server TTS caching is not used yet — audio is cached in the client and embedded in `.mcue`.
 
