@@ -1,0 +1,49 @@
+name: Bug report
+description: Report a bug in ClickCue
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please **remove any API keys, tokens, or `.env` values** from logs, screenshots, and text before submitting.
+        For security vulnerabilities, do not open a public issue — see [SECURITY.md](https://github.com/reskimulud/clickcue/blob/main/SECURITY.md).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open /studio
+        2. Add a section...
+        3. Click...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or error messages
+      description: Browser console output and/or API terminal logs (redact secrets).
+      render: text
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Where did you see it?
+      options:
+        - Hosted demo (clickcue-umber.vercel.app)
+        - Local development (npm run dev)
+        - Self-hosted (Vercel / Docker / VPS)
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser, OS, Node version, and device/audio setup if relevant.
+      placeholder: Chrome 142, Windows 11, Node 26.15.1

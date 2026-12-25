@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="ClickCue — click tracks and voice cues for in-ear monitoring">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="0.55" stop-color="#0b1224"/>
+      <stop offset="1" stop-color="#0a1020"/>
+    </linearGradient>
+    <radialGradient id="glow-pink" cx="0.18" cy="0.2" r="0.65">
+      <stop offset="0" stop-color="#ec4899" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ec4899" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-blue" cx="0.88" cy="0.9" r="0.55">
+      <stop offset="0" stop-color="#2563eb" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#2563eb" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mark-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1e293b"/>
+      <stop offset="1" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="mark-pink" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f472b6"/>
+      <stop offset="1" stop-color="#ec4899"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="400" fill="url(#bg)"/>
+  <rect width="1280" height="400" fill="url(#glow-pink)"/>
+  <rect width="1280" height="400" fill="url(#glow-blue)"/>
+  <g opacity="0.5" stroke="#94a3b8" stroke-opacity="0.12" stroke-width="1">
+    <path d="M0 300 H1280 M0 340 H1280 M0 380 H1280"/>
+    <path d="M80 0 V400 M160 0 V400 M240 0 V400 M320 0 V400 M400 0 V400 M480 0 V400 M560 0 V400 M640 0 V400 M720 0 V400 M800 0 V400 M880 0 V400 M960 0 V400 M1040 0 V400 M1120 0 V400 M1200 0 V400"/>
+  </g>
+  <g opacity="0.55">
+    <rect x="712" y="286" width="72" height="54" rx="10" fill="#ec4899" fill-opacity="0.22" stroke="#ec4899" stroke-opacity="0.55"/>
+    <rect x="796" y="262" width="112" height="78" rx="10" fill="#ec4899" fill-opacity="0.16" stroke="#ec4899" stroke-opacity="0.45"/>
+    <rect x="920" y="286" width="84" height="54" rx="10" fill="#2563eb" fill-opacity="0.22" stroke="#60a5fa" stroke-opacity="0.55"/>
+    <rect x="1016" y="262" width="120" height="78" rx="10" fill="#ec4899" fill-opacity="0.16" stroke="#ec4899" stroke-opacity="0.45"/>
+  </g>
+  <g transform="translate(88 96)">
+    <rect width="140" height="140" rx="32" fill="url(#mark-bg)" stroke="#334155" stroke-width="2.5"/>
+    <path d="M35 96 L70 32 L105 96" stroke="url(#mark-pink)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <circle cx="70" cy="107" r="12" fill="#2563eb"/>
+  </g>
+  <text x="270" y="178" font-family="'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="96" font-weight="800" letter-spacing="-2.5" fill="#f8fafc">Click<tspan fill="#ec4899">Cue</tspan></text>
+  <text x="274" y="236" font-family="'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="30" font-weight="500" fill="#94a3b8">Click tracks &amp; voice cues for in-ear monitoring</text>
+  <g transform="translate(274 274)" font-family="'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="20" font-weight="600">
+    <rect width="164" height="38" rx="19" fill="#ec4899" fill-opacity="0.14" stroke="#ec4899" stroke-opacity="0.4"/>
+    <text x="82" y="25" text-anchor="middle" fill="#f472b6">Web Audio engine</text>
+    <rect x="178" width="152" height="38" rx="19" fill="#2563eb" fill-opacity="0.16" stroke="#60a5fa" stroke-opacity="0.4"/>
+    <text x="254" y="25" text-anchor="middle" fill="#93c5fd">Google TTS</text>
+    <rect x="344" width="158" height="38" rx="19" fill="#34d399" fill-opacity="0.12" stroke="#34d399" stroke-opacity="0.35"/>
+    <text x="423" y="25" text-anchor="middle" fill="#6ee7b7">Offline PWA</text>
+  </g>
+</svg>

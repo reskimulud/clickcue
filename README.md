@@ -1,106 +1,283 @@
-# ClickCue
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="ClickCue — click tracks and voice cues for in-ear monitoring" width="100%">
+</p>
 
-A web app for building click tracks and voice cues (Google TTS) for musicians using in-ear monitoring. No login, projects are stored on the device, it works offline, and projects can be shared as `.mcue` files.
+<p align="center">
+  <a href="https://github.com/reskimulud/clickcue/actions/workflows/ci.yml"><img src="https://github.com/reskimulud/clickcue/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/Next.js-16.5-000?logo=nextdotjs" alt="Next.js 16.5">
+  <img src="https://img.shields.io/badge/NestJS-12.7-e0234e?logo=nestjs" alt="NestJS 12.7">
+  <img src="https://img.shields.io/badge/TypeScript-7.1-3178c6?logo=typescript&logoColor=white" alt="TypeScript 7.1">
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="PRs welcome"></a>
+</p>
 
-The interface supports English and Indonesian. Use the language toggle in the top bar to switch languages; the preference is saved in `localStorage`. By default the app follows the device language: Indonesian devices get Indonesian, everything else gets English.
+<p align="center">
+  <strong>Click tracks and voice cues for in-ear monitoring musicians.</strong><br>
+  Build sections and tempo, write cues, generate voice with Google TTS, and perform with a locked click — right in the browser.
+</p>
 
-## Repo layout
+<p align="center">
+  <a href="https://clickcue-umber.vercel.app/"><strong>Try the live demo »</strong></a>
+</p>
 
+---
+
+## What is ClickCue?
+
+ClickCue is a browser-based studio for musicians who perform with in-ear monitors. You arrange song sections (BPM, time signature, bars), place spoken cues on the timeline, render those cues with Google Text-to-Speech, and play everything back with a local backing track.
+
+- **No account required** — projects are stored on your device (IndexedDB) and work offline as a PWA.
+- **Shareable `.mcue` files** — a ZIP project containing `project.json` plus rendered cue audio.
+- **Your backing track stays local** — reference audio is never uploaded; only its fingerprint is stored.
+- **English and Indonesian UI** — follows the device language or the toggle in the top bar.
+
+Live demo: [clickcue-umber.vercel.app](https://clickcue-umber.vercel.app/)
+
+## Screenshots
+
+| Landing page | Studio |
+| --- | --- |
+| ![ClickCue landing page](docs/assets/screenshot-landing.png) | ![ClickCue Studio editor](docs/assets/screenshot-studio.png) |
+
+## Features
+
+- **Precise click track** — per-section BPM, time signature, bar count, and subdivisions; tempo stays locked in every section.
+- **Voice cues from text** — write a cue, generate its voice with Google TTS, and cache the audio locally.
+- **Timeline editor** — click the ruler to move the playhead, drag cue blocks and the reference waveform, reorder or duplicate sections, and use the contextual inspector.
+- **Backing track (reference lane)** — choose a local file, set its offset and volume; the file is never uploaded and is matched by SHA-256 when a project is reopened on another device.
+- **Live Mode** — keyboard-driven performance: `Space` start/stop, `←`/`→` jump sections (with count-in), `Esc` stop.
+- **Shareable `.mcue` project file** — a single ZIP with the arrangement and rendered cue audio.
+- **Offline PWA** — installable shell; open `/studio` once online before going offline.
+- **Bilingual** — English and Indonesian.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser / installed PWA"]
+    UI["Next.js 16 UI<br/>Landing + /studio"]
+    Audio["Web Audio engine<br/>click · cue · reference"]
+    IDB[("IndexedDB<br/>kv · tts · handles")]
+    MCUE[".mcue file<br/>project.json + audio/*.mp3"]
+    UI --> Audio
+    UI <--> IDB
+    Audio --> IDB
+    UI <--> MCUE
+  end
+
+  subgraph Vercel["Vercel"]
+    Web["apps/web<br/>Next.js 16"]
+    API["apps/api<br/>NestJS 12 + Fastify 5"]
+    Guard["Validation · per-IP rate limit<br/>daily character budget"]
+    Web -. "serves UI" .-> UI
+    API --> Guard
+    Guard --> Store[("Upstash Redis REST<br/>in-memory fallback in local dev")]
+  end
+
+  UI -- "POST /tts { text, languageCode, voice, speakingRate }" --> API
+  API -- "{ audioBase64, mimeType }" --> UI
+  API -- "text:synthesize" --> TTS["Google Cloud<br/>Text-to-Speech API"]
 ```
-apps/web   Next.js 16 (landing page + /studio, PWA, Web Audio engine, .mcue)
-apps/api   NestJS 12 + Fastify 5 (Google TTS proxy, rate limit, daily budget)
+
+The browser owns editing, playback, the TTS cache, and `.mcue` files. The API only proxies Google TTS with validation, per-IP rate limiting, and a daily character budget; it does not store projects or audio.
+
+## How it works
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Studio as Studio (browser)
+    participant API as NestJS API
+    participant Redis as Upstash Redis
+    participant Google as Google TTS
+
+    User->>Studio: Write cue text and press Generate
+    Studio->>API: POST /tts { text, languageCode, voice, speakingRate }
+    API->>API: validateTtsInput()
+    API->>Redis: INCR rate-limit key (TTL)
+    API->>Redis: INCRBY daily characters key (TTL)
+    API->>Google: POST /v1/text:synthesize?key=...
+    Google-->>API: audioContent (base64 MP3)
+    API-->>Studio: 200 { audioBase64, mimeType }
+    Studio->>Studio: Cache audio in IndexedDB, measure duration
 ```
 
-All packages are pinned exactly; `package-lock.json` is committed. Verified versions at scaffold time: Node 26.15.1 LTS, Next 16.5.3, React 19.3.1, TypeScript 7.1.2, NestJS 12.7.6, Fastify 5.12.10. Build & tests have also been run on Node 25.2.1.
-
-## Local development (no Docker)
-
-```bash
-npm install
-npm run dev       # both: api http://localhost:3001 + web http://localhost:3000
-npm run dev:api   # http://localhost:3001  (NestJS + Fastify)
-npm run dev:web   # http://localhost:3000  (Next.js)
-```
-
-Environment:
-
-- `apps/api/.env` — see `.env.example`. At minimum set `GOOGLE_TTS_API_KEY` so the Generate button works.
-- `apps/web/.env.local` — `NEXT_PUBLIC_API_URL=http://localhost:3001`.
-- Without Upstash, rate limits and the daily budget are kept in memory per process (fine for dev; serverless production requires Upstash).
-
-Other scripts:
-
-```bash
-npm test            # unit tests for timeline, .mcue, TTS cache keys, API validation/budget
-npm run build       # build API + web
-npm run audit:ci    # npm audit --omit=dev --audit-level=high (CI gate)
-```
-
-## TTS setup (Google Cloud)
-
-1. Enable the Cloud Text-to-Speech API on a Google Cloud project with billing enabled.
-2. Create an API key and set `GOOGLE_TTS_API_KEY` in the API env. The key is server-only.
-3. Set a **quota limit** (characters/day) and a **budget alert** in Google Cloud.
-4. Optional: restrict `WEB_ORIGIN`, `TTS_DAILY_CHAR_LIMIT` (default 200,000 characters/day), `TTS_RATE_LIMIT` (default 30 requests / 10 minutes / IP).
-
-The default voice uses Google's `id-ID` selection (WaveNet/Standard count toward the monthly free tier). You can set a voice manually per cue, e.g. `id-ID-Wavenet-A`.
-
-The rate limit and budget counter use Upstash Redis REST (no SDK):
-
-```
-UPSTASH_REDIS_REST_URL=https://...
-UPSTASH_REDIS_REST_TOKEN=...
+```mermaid
+flowchart TD
+    A["Open /studio"] --> B["Add sections<br/>name · BPM · time signature · bars"]
+    B --> C["Place cues on the timeline"]
+    C --> D["Generate a cue or Render all cues"]
+    D --> E["Optional: choose a local reference track"]
+    E --> F{"Play or perform"}
+    F -->|"Editor"| G["Play click + cue + reference"]
+    F -->|"Live Mode"| H["Space play/stop · arrows jump sections · Esc stop"]
+    F -->|"Share"| I["Save .mcue ZIP"]
 ```
 
 ## Usage flow
 
-1. `/studio` — project title, new/open/save actions, and song info in the editor project bar; arrangement timeline on the right, contextual inspector on the left (no page scroll on desktop). Click the ruler to move the playhead and select a section; click a cue block to edit it; click/use the reference lane to select reference audio. Cue blocks and the reference waveform can be dragged directly on the timeline. Cue block width follows rendered audio duration (falling back to text width when not rendered); durations are cached in memory only. When a section is selected, the inspector also shows a collapsible section list: drag the handle to reorder sections, or use the copy button to append a `Copy of <name>` duplicate (with its cues) at the end.
-2. Click **+ Cue at playhead**, enter the text, then press **Generate** or **Render all cues**.
-3. Choose a local reference audio file (not uploaded; the project file only stores its SHA-256 fingerprint). Reference offset (seconds, positive = starts later) is saved in the project; the waveform is computed in memory only.
-4. Each lane (Click, Cue, Reference) has volume 0–150% (saved in the project) and mute/unmute (session-only, not saved). Volume/mute changes apply immediately during playback. Per-lane dB meters (post-fader) and a master meter are in the panel; the scale is RMS dBFS −60…0, not LUFS.
-5. **Play** in the editor plays click + cue + reference (same mix) from the playhead without count-in. **Save .mcue** → ZIP containing `project.json` + `audio/*.mp3`.
-6. **Live Mode**: Space starts/stops, left/right arrows jump sections (restarts that section with count-in), Esc stops; the same reference offset and mix are used.
+1. Open `/studio`. The project bar holds the song title, new/open/save actions, and song info. The arrangement timeline is on the right and the contextual inspector on the left.
+2. Add sections and set BPM, time signature, and bars. Click the ruler to move the playhead and select a section; drag cue blocks and the reference waveform directly on the timeline. Cue block width follows rendered audio duration (falling back to text width when not rendered); durations are cached in memory only.
+3. Click **+ Cue at playhead**, enter the text, then press **Generate** or **Render all cues**. When a section is selected, the inspector also shows a collapsible section list: drag the handle to reorder sections, or use the copy button to append a `Copy of <name>` duplicate with its cues at the end.
+4. Choose a local reference audio file. It is not uploaded; the project file only stores its SHA-256 fingerprint. Reference offset (seconds, positive = starts later) is saved in the project; the waveform is computed in memory only.
+5. Each lane (Click, Cue, Reference) has volume 0–150% (saved) and mute/unmute (session-only). Per-lane dB meters (post-fader) and a master meter are RMS dBFS −60…0, not LUFS.
+6. **Play** plays click + cue + reference from the playhead without count-in. **Save .mcue** exports a ZIP containing `project.json` + `audio/*.mp3`.
+7. **Live Mode**: `Space` starts/stops, `←`/`→` jump sections (restarts that section with count-in), `Esc` stops; the same reference offset and mix are used.
 
-Stereo output to audio interface → mixer/IEM. Not for Bluetooth or phone speakers.
+Stereo output to an audio interface → mixer/IEM. Not for Bluetooth or phone speakers.
 
-## Language / i18n
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Web app | Next.js 16.5.3 (App Router, Turbopack), React 19.3.1, TypeScript 7.1.2, Web Audio API, IndexedDB, service worker PWA |
+| API | NestJS 12.7.6, Fastify 5.12.10, TypeScript 7.1.2 (ESM) |
+| Voice | Google Cloud Text-to-Speech API (REST) |
+| Rate limit & budget | Upstash Redis REST (no SDK; in-memory fallback for local dev) |
+| Hosting | Vercel (web + API as a Function) or Docker Compose + Caddy on a VPS |
+
+All packages are pinned exactly and `package-lock.json` is committed. Verified versions at scaffold time: Node 26.15.1 LTS, Next 16.5.3, React 19.3.1, TypeScript 7.1.2, NestJS 12.7.6, Fastify 5.12.10. Build and tests have also been run on Node 25.2.1.
+
+## Repository layout
+
+```text
+apps/
+  web/   Next.js app: landing page, /studio, PWA, Web Audio engine, .mcue, IndexedDB
+  api/   NestJS + Fastify API: Google TTS proxy, validation, rate limit, daily budget
+docs/
+  assets/   Logo, banner, screenshots
+.github/    CI workflow, issue and PR templates
+```
+
+## Getting started
+
+### Prerequisites
+
+- Node.js 26 LTS (or Node 25+; NestJS 12 requires at least 20.19 / 22.12)
+- npm
+- Optional: a Google Cloud API key with Cloud Text-to-Speech enabled (needed for voice generation; everything else works without it)
+
+### Run locally
+
+```bash
+git clone https://github.com/reskimulud/clickcue.git
+cd clickcue
+npm install
+cp .env.example .env
+cp apps/api/.env.example apps/api/.env
+npm run dev        # both: api http://localhost:3001 + web http://localhost:3000
+```
+
+Root `.env` holds web/Docker variables; `apps/api/.env` holds API variables (set `GOOGLE_TTS_API_KEY` there for voice generation).
+
+Open [http://localhost:3000](http://localhost:3000) for the landing page or [http://localhost:3000/studio](http://localhost:3000/studio) for the studio.
+
+Prefer separate terminals?
+
+```bash
+npm run dev:api    # http://localhost:3001  (NestJS + Fastify)
+npm run dev:web    # http://localhost:3000  (Next.js)
+```
+
+### Environment variables
+
+Env is split per workspace:
+
+- **Root `.env`** (from [`.env.example`](.env.example)) — web and Docker Compose variables.
+- **`apps/api/.env`** (from [`apps/api/.env.example`](apps/api/.env.example)) — API-only variables. The API loads it with `dotenv/config` when run from `apps/api`; Docker and Vercel inject env directly.
+
+| Variable | File | Default | Purpose |
+| --- | --- | --- | --- |
+| `GOOGLE_TTS_API_KEY` | `apps/api/.env` | — | Server-only Google Cloud TTS API key. Without it `POST /tts` returns 503. |
+| `WEB_ORIGIN` | `apps/api/.env` | `http://localhost:3000` | Comma-separated allowed web origins (`*` allows all). |
+| `TTS_RATE_LIMIT` | `apps/api/.env` | `30` | Requests per IP per rate window. |
+| `TTS_RATE_WINDOW_SECONDS` | `apps/api/.env` | `600` | Rate-limit window length in seconds. |
+| `TTS_DAILY_CHAR_LIMIT` | `apps/api/.env` | `200000` | Global daily character budget for Google TTS. |
+| `UPSTASH_REDIS_REST_URL` | `apps/api/.env` | — | Upstash Redis REST endpoint for shared counter state. |
+| `UPSTASH_REDIS_REST_TOKEN` | `apps/api/.env` | — | Upstash Redis REST token. |
+| `PORT` | API runtime | `3001` | API listen port (set by Docker Compose/Vercel; not in `.env.example`). |
+| `NEXT_PUBLIC_API_URL` | root `.env` | `http://localhost:3001` (web fallback) | Public API URL baked into the web build (Docker build arg). Local dev falls back to `http://localhost:3001`; override in `apps/web/.env.local` if needed. |
+| `DOMAIN` | root `.env` | — | Public web domain for Caddy/Docker Compose. |
+| `API_DOMAIN` | root `.env` | — | Public API domain for Caddy/Docker Compose. |
+
+Without Upstash, rate limits and the daily budget live in memory per process — fine for local development, but serverless production requires Upstash so limits are shared across instances.
+
+### Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Run web and API together with prefixed output |
+| `npm run dev:web` | Run the Next.js dev server |
+| `npm run dev:api` | Run the NestJS API in watch mode |
+| `npm run build` | Build API (`tsc`) and web (`next build`) |
+| `npm test` | Unit tests for web (timeline, `.mcue`, TTS cache keys) and API (validation, budget) |
+| `npm run audit:ci` | `npm audit --omit=dev --audit-level=high` (CI gate) |
+
+## TTS setup (Google Cloud)
+
+1. Create a Google Cloud project with billing enabled and enable the **Cloud Text-to-Speech API** on it.
+2. Create an API key in that same project. Keep it server-side and set it as `GOOGLE_TTS_API_KEY` in `apps/api/.env`.
+3. Restrict the key safely:
+   - **Application restrictions**: `None` — ClickCue calls Google from the API server, not from a browser, so HTTP referrer/domain restrictions will block requests with 403. IP restrictions are awkward on Vercel because egress IPs are not static.
+   - **API restrictions**: restrict the key to **Cloud Text-to-Speech API** only.
+   - Set a **quota limit** (characters/day) in the API quota settings and a **billing budget alert** as a backstop.
+4. Optional: restrict `WEB_ORIGIN`, and tune `TTS_DAILY_CHAR_LIMIT`, `TTS_RATE_LIMIT`, and `TTS_RATE_WINDOW_SECONDS` in `apps/api/.env`.
+5. Use separate keys for local development and production; rotate a key immediately if it leaks.
+
+The default voice uses Google's `id-ID` selection (WaveNet/Standard count toward the monthly free tier). A voice can be set per cue, e.g. `id-ID-Wavenet-A`.
+
+Rate limit and daily budget counters use Upstash Redis REST:
+
+```env
+UPSTASH_REDIS_REST_URL=https://...
+UPSTASH_REDIS_REST_TOKEN=...
+```
+
+API logs include a `[Bootstrap]` warning when `GOOGLE_TTS_API_KEY` is missing, per-request `[TtsController]` lines, and `[TtsService]` status/detail on failure so 400/429/502/503 can be diagnosed from the terminal.
+
+## `.mcue` format
+
+- ZIP with no extra compression (MP3 is already compressed).
+- `project.json`: `format`, `id`, `updatedAt`, `song` (title, sections, cues, reference fingerprint, `referenceGain`, `clickGain`, `cueGain`, `referenceOffset`), `audio` (cache key → mimeType). All gains are clamped to 0–1.5; legacy projects without `referenceOffset`/gains are migrated to 0 offset and defaults 1 (click/cue) / 0.7 (reference). Mute state is not saved.
+- `audio/<cacheKey>.mp3`: TTS output referenced by cues.
+- Reference audio is stored only as `{ name, size, sha256 }`. When a project is opened on another device, the app asks for the matching file (hash match); Chrome/Edge can remember a `FileSystemFileHandle`, Safari/iPad re-picks the file.
+- Device TTS cache lives in IndexedDB (`tts`), project autosave in `kv`, reference handles in `handles`.
+
+## Internationalization
 
 - Translations live in `apps/web/src/lib/i18n.ts` (`translations` keyed by locale, English keys as the source of truth).
 - `LOCALES` lists the supported locales; add a locale by adding it to `LOCALES`, `LANGUAGE_NAMES`, and the `translations` map. Remove a locale by deleting its entry.
 - `getLocale()` reads `localStorage` (`locale`) first, then falls back to `navigator.language`: `id*` → Indonesian, everything else → English. `setLocale()` persists the choice.
 - The toggle in the top bar is rendered by `apps/web/src/components/LanguageToggle.tsx`.
 
-## `.mcue` format
-
-- ZIP with no extra compression (MP3 is already compressed).
-- `project.json`: `format`, `id`, `updatedAt`, `song` (title, sections, cues, reference fingerprint, referenceGain, clickGain, cueGain, referenceOffset), `audio` (cache key → mimeType). All gains are clamped to 0–1.5; legacy projects without `referenceOffset`/gains are migrated to 0 offset and defaults 1 (click/cue) / 0.7 (reference). Mute state is not saved.
-- `audio/<cacheKey>.mp3`: TTS output referenced by cues.
-- Reference audio is stored only as `{ name, size, sha256 }`. When a project is opened on another device, the app asks for the matching file (hash match); Chrome/Edge can remember a `FileSystemFileHandle`, Safari/iPad re-picks the file.
-- Device TTS cache lives in IndexedDB (`tts`), project autosave in `kv`, reference handles in `handles`.
-
 ## Deployment
 
-### Vercel (first stage)
+### Vercel
 
 Two projects from the same repo:
 
-- Web: Root Directory `apps/web`, env `NEXT_PUBLIC_API_URL` = public API URL.
-- API: Root Directory `apps/api`, env `GOOGLE_TTS_API_KEY`, `WEB_ORIGIN` (web origin), `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `NODE_OPTIONS` = `--experimental-require-module` (Vercel disables `require(esm)` by default; `@fastify/middie` inside `@nestjs/platform-fastify` still needs it).
+- **Web**: Root Directory `apps/web`, env `NEXT_PUBLIC_API_URL` = public API URL.
+- **API**: Root Directory `apps/api`, env `GOOGLE_TTS_API_KEY`, `WEB_ORIGIN` (web origin), `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and `NODE_OPTIONS=--experimental-require-module`.
 
-The Nest API runs as a Vercel Function (Fluid compute). Do not rely on disk; server TTS caching is not used yet — audio is cached in the client and embedded in `.mcue`.
+`NODE_OPTIONS=--experimental-require-module` is required because Vercel disables `require(esm)` by default, while `@fastify/middie` (inside `@nestjs/platform-fastify`) still loads the ESM-only `path-to-regexp` with `require()`. Add it to the API project's Environment Variables for Production/Preview, then redeploy — environment changes only apply to new deployments.
 
-### VPS (Docker)
+The Nest API runs as a Vercel Function (Fluid compute). Do not rely on disk; server TTS caching is not used — audio is cached in the client and embedded in `.mcue`.
 
-A Dockerfile is prepared but not tested on this machine (no local Docker). Steps:
+### Docker / VPS
+
+A Dockerfile is prepared but has not been tested on the original development machine (no local Docker). Steps:
 
 ```bash
-cp .env.example .env   # fill DOMAIN, API_DOMAIN, NEXT_PUBLIC_API_URL, WEB_ORIGIN, GOOGLE_TTS_API_KEY, Upstash
+cp .env.example .env
+cp apps/api/.env.example apps/api/.env
+# root .env: DOMAIN, API_DOMAIN, NEXT_PUBLIC_API_URL
+# apps/api/.env: WEB_ORIGIN, GOOGLE_TTS_API_KEY, Upstash
 docker compose up -d --build
 ```
 
 - `web` on port 3000, `api` on port 3001 (not published), `caddy` handles HTTPS for `DOMAIN` and `API_DOMAIN`.
 - Point DNS for `DOMAIN` and `API_DOMAIN` to the VPS before starting so Caddy can obtain certificates.
-- `apps/api/.env` is not used in Docker; env vars come in through compose `env_file`.
+- `api` reads `apps/api/.env` via compose `env_file`; root `.env` supplies the `NEXT_PUBLIC_API_URL` build arg and Caddy's `DOMAIN`/`API_DOMAIN`.
 
 ## Known limitations
 
@@ -108,6 +285,26 @@ docker compose up -d --build
 - No login/accounts, server projects, or payments yet.
 - Separate multi-bus output per musician is not supported by browsers; stereo output to a mixer is used.
 - Level meters are RMS dBFS without LUFS calibration or peak hold; lane mute is session-only (resets on reload/project open).
-- Global server TTS audio cache is deferred; reuse currently goes through the client IndexedDB cache + `.mcue` embed.
+- Global server TTS audio cache is deferred; reuse goes through the client IndexedDB cache + `.mcue` embed.
 - The service worker is registered only in production builds and the app-shell cache is runtime-only (open `/studio` once while online before going offline).
 - Web MIDI is not implemented yet; live control is keyboard-only.
+
+## Roadmap / ideas
+
+- Accounts and cross-device projects (prerequisite for any server-side features).
+- Remote MCP server so AI agents can help draft click tracks and cues for a song after login.
+- WAV export and MIDI live control.
+
+## Contributing
+
+Contributions are welcome! Read [CONTRIBUTING.md](CONTRIBUTING.md) for the setup, test/build expectations, commit style, and licensing note on contributions.
+
+- [Code of Conduct](CODE_OF_CONDUCT.md) — Contributor Covenant 2.1
+- [Security Policy](SECURITY.md) — please report vulnerabilities privately, not in public issues
+- [Issues](https://github.com/reskimulud/clickcue/issues) — bug reports and feature requests use the templates
+
+## License
+
+[MIT](LICENSE) © 2026 Reski Mulud Muchamad
+
+ClickCue is an independent project and is not affiliated with Google. Google Cloud Text-to-Speech usage is subject to Google's own terms and pricing. "ClickCue" name and logo are not covered by the MIT license for use as a product identity.
