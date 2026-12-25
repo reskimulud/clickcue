@@ -40,8 +40,9 @@ export default function LevelMeter({
     return () => cancelAnimationFrame(frame);
   }, [active, engineRef, source, vertical]);
 
+  const tone = source.startsWith('reference:') ? 'reference' : source;
   return (
-    <div className={`meter meter-${source} ${vertical ? 'meter-vertical' : 'meter-horizontal'}`} aria-hidden="true">
+    <div className={`meter meter-${tone} ${vertical ? 'meter-vertical' : 'meter-horizontal'}`} aria-hidden="true">
       <div ref={fillRef} className="meter-fill" />
     </div>
   );

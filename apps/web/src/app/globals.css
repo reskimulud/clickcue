@@ -1395,6 +1395,93 @@ p {
   border-bottom: none;
 }
 
+.track-divider,
+.arrange-divider {
+  flex: none;
+  background:
+    linear-gradient(
+        to bottom,
+        transparent 9px,
+        var(--border-strong) 9px,
+        var(--border-strong) 10px,
+        transparent 10px
+      )
+      center / 100% 100% no-repeat,
+    rgba(2, 6, 23, 0.35);
+}
+
+.track-head-cue {
+  border-bottom: none;
+}
+
+.ref-group-head {
+  gap: 6px;
+  padding-bottom: 0;
+  border-bottom: 1px solid var(--border);
+  background: rgba(13, 148, 136, 0.08);
+  color: #99f6e4;
+}
+
+.ref-count {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(13, 148, 136, 0.22);
+  color: #5eead4;
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ref-add-row {
+  padding-bottom: 0;
+  border-bottom: 1px solid var(--border);
+  background: rgba(10, 16, 32, 0.5);
+}
+
+.ref-add-btn {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ref-heads-scroll {
+  flex: none;
+  overflow: hidden;
+}
+
+.ref-lanes-scroll {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+.ref-lanes-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ref-lanes-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+}
+
+.ref-lanes-scroll .ref-lane {
+  border-bottom: 1px solid var(--border);
+}
+
+.ref-lanes-scroll .ref-lane:last-child {
+  border-bottom: none;
+}
+
+.ref-ghost-head {
+  border-bottom: none;
+}
+
 .ruler-head {
   padding-bottom: 0;
   font-size: 11px;
@@ -1609,6 +1696,7 @@ p {
 }
 
 .cue-lane {
+  border-bottom: none;
   background: rgba(15, 23, 42, 0.55);
 }
 
@@ -3118,6 +3206,18 @@ kbd {
   .track-micro {
     font-size: 8.5px;
     letter-spacing: 0.03em;
+  }
+
+  .ref-group-head,
+  .ref-add-row {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .ref-add-btn {
+    font-size: 10.5px;
+    padding-left: 4px;
+    padding-right: 4px;
   }
 
   .master-body {
