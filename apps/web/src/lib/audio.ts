@@ -161,6 +161,7 @@ export class PlaybackEngine {
         this.buses[name] = bus;
         this.analysers.set(name, analyser);
       }
+      this.applyMix(true);
       const clickBus = this.buses.click!;
       const cueBus = this.buses.cue!;
 
