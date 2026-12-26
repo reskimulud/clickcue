@@ -1,0 +1,112 @@
+import { readFile } from 'node:fs/promises';
+import { parseMcue } from '../src/lib/mcue';
+import { test, expect, studio, button, demo, enterLive } from './fixtures';
+
+test('@smoke @mobile edit a section, seek and add a cue', async ({ page }) => {
+  await studio(page);
+  await button(page, '+ Section').click();
+  await page.getByLabel('Section name').fill('Bridge');
+  await page.locator('#section-bpm').fill('90');
+  await page.getByLabel('Numerator').selectOption('3');
+  await page.locator('#section-bars').fill('6');
+  await expect(page.locator('.ruler-section-name').last()).toContainText('Bridge');
+  await expect(page.locator('.transport-time')).toHaveText('0:00 / 0:28');
+  await page.locator('.arrange-ruler').click({ position: { x: 80, y: 10 } });
+  await expect(page.locator('.transport-time')).toHaveText('0:02 / 0:28');
+  await button(page, '+ Cue at playhead').click();
+  await expect(page.locator('.cue-block-meta')).toHaveText('2.1');
+});
+
+test('duplicate, drag to reorder, and delete a section', async ({ page }) => {
+  await studio(page);
+  await button(page, '+ Section').click();
+  await button(page, 'Duplicate section').click();
+  const names = page.locator('.ruler-section-name');
+  await expect(names).toHaveCount(3);
+  await page.locator('.arrange-toggle').click();
+  const handles = page.getByLabel('Drag to reorder');
+  await handles.nth(2).dragTo(handles.first(), { targetPosition: { x: 5, y: 1 } });
+  await expect(names.first()).toContainText('Copy of Section 2');
+  await page.locator('.arrange-ruler').click({ position: { x: 8, y: 10 } });
+  page.once('dialog', (d) => d.accept());
+  await button(page, 'Delete section').click();
+  await expect(names).toHaveText(['1. Verse', '2. Section 2']);
+});
+
+test('generate and preview a cue, then reopen its embedded audio without TTS', async ({ page }) => {
+  const audio = Object.values(demo.audio)[0]!;
+  const requests: string[] = [];
+  await page.route('**/tts', async (route) => {
+    if (route.request().method() === 'POST') requests.push(route.request().postDataJSON().text);
+    await route.fulfill({
+      json: { audioBase64: audio.base64, mimeType: audio.mimeType },
+      headers: { 'Access-Control-Allow-Origin': '*' },
+    });
+  });
+  await studio(page);
+  const title = page.getByLabel('Song title');
+  await title.fill('Practice');
+  await button(page, '+ Cue at playhead').click();
+  await page.getByLabel(/Cue text/).fill('Verse');
+  const cue = page.locator('.cue-block');
+  const box = await cue.boundingBox();
+  if (!box) throw Error('Missing cue');
+  await page.mouse.move(box.x + 4, box.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 84, box.y + 10, { steps: 10 });
+  await page.mouse.up();
+  await expect(page.locator('.cue-block-meta')).toHaveText('2.1');
+  await button(page, 'Generate').click();
+  await expect(page.getByText('Audio ready', { exact: true })).toBeVisible();
+  await button(page, 'Play cue').click();
+  await expect(button(page, 'Playing…')).toBeVisible();
+  const downloaded = page.waitForEvent('download');
+  await button(page, 'Save .mcue').click();
+  const file = await downloaded;
+  const buffer = await readFile(await file.path());
+  const result = parseMcue(buffer);
+  expect(result.project.song.title).toBe('Practice');
+  expect(Object.values(result.audio)).toEqual([audio]);
+  page.once('dialog', (d) => d.accept());
+  await button(page, 'New').click();
+  await expect(title).toHaveValue('New Song');
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: file.suggestedFilename(), buffer, mimeType: 'application/zip' });
+  await expect(title).toHaveValue('Practice');
+  await cue.click();
+  await expect(button(page, 'Play cue')).toBeEnabled();
+  await button(page, 'Render all cues').click();
+  await expect(page.getByRole('status')).toContainText('All cues already have audio');
+  expect(requests).toEqual(['Verse']);
+  await button(page, 'Delete cue').click();
+  await expect(cue).toHaveCount(0);
+});
+
+test('reject invalid files and float the toast without moving the editor', async ({ page }) => {
+  await studio(page);
+  const timeline = page.locator('.arrange-grid');
+  const before = await timeline.boundingBox();
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'invalid.mcue',
+    mimeType: 'application/zip',
+    buffer: Buffer.from('broken'),
+  });
+  await expect(page.locator('.notice')).toBeVisible();
+  expect(await timeline.boundingBox()).toEqual(before);
+  await expect(page.getByLabel('Song title')).toHaveValue('New Song');
+  await button(page, 'Close notification').click();
+  await expect(page.locator('.notice')).toHaveCount(0);
+});
+
+test('show a useful error when voice generation is unavailable', async ({ page }) => {
+  await page.route('**/tts', (r) => r.abort());
+  await studio(page);
+  await button(page, '+ Cue at playhead').click();
+  await page.getByLabel(/Cue text/).fill('Chorus');
+  await button(page, 'Generate').click();
+  await expect(page.locator('.notice.err')).toBeVisible();
+  await expect(button(page, 'Generate')).toBeEnabled();
+  await enterLive(page);
+  await expect(page.locator('.live-warning')).toContainText('have no audio');
+});
