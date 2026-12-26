@@ -127,6 +127,8 @@ flowchart TD
 7. **Play** plays click + cue + all connected references from the playhead without count-in. **Save .mcue** exports a ZIP containing `project.json` + `audio/*.mp3`.
 8. **Live Mode**: `Space` starts/stops, `←`/`→` jump sections (restarts that section with count-in), `Esc` stops; the same reference offsets and mix are used, and missing reference files are flagged before starting.
 
+If audio is interrupted, use **Try again** when ready. The editor keeps the last reported playhead position. Live Mode restarts the last reported section with your count-in setting. If a rendered cue or connected reference fails to decode, check the indicated cue position or reference track. **Play click only** skips voice and references for this run, including Live Mode jumps. It requires an audible click mix. Stop and play again to restore normal playback. See the [timing audit and device checks](docs/audio-timing-audit.md).
+
 Stereo output to an audio interface → mixer/IEM. Not for Bluetooth or phone speakers.
 
 ## Tech stack

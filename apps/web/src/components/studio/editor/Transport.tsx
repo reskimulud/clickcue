@@ -37,7 +37,7 @@ export default function Transport({
         type="button"
         className="btn primary"
         onClick={toggleEditorPlayback}
-        disabled={song.sections.length === 0 || rendering !== null}
+        disabled={!playing && (song.sections.length === 0 || rendering !== null)}
       >
         {playing ? (
           <>
@@ -58,7 +58,13 @@ export default function Transport({
       <span className="transport-time" aria-live="off">
         {formatTime(playhead)} / {formatTime(timeline.duration)}
       </span>
-      <span className="pill">{tt('transport.cue-count', song.cues.length)}</span>
+      <span className="pill" aria-live="polite">
+        {playback.status === 'starting'
+          ? tt('playback.starting')
+          : playback.clickOnly
+            ? tt('playback.click-active')
+            : tt('transport.cue-count', song.cues.length)}
+      </span>
       <div className="transport-tools">
         <button type="button" className="btn subtle small" onClick={addSection}>
           {tt('transport.add-section')}

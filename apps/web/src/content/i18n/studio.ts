@@ -1,4 +1,16 @@
 export const en = {
+  'playback.starting': 'Preparing audio…',
+  'playback.interrupted': 'Playback interrupted',
+  'playback.error': 'Playback stopped',
+  'playback.click-active': 'Click only',
+  'playback.cue': 'Cannot play the cue in %s, bar %d, beat %d. Check the cue audio in the editor.',
+  'playback.reference':
+    'Cannot read reference track %d. Check the local file or replace the track.',
+  'playback.context': 'Audio could not start. Check your audio output and try again.',
+  'playback.paused': 'Audio was interrupted. Restart playback when you are ready.',
+  'playback.muted': 'To play just the click, unmute it and raise its volume in the editor.',
+  'playback.retry': 'Try again',
+  'playback.click': 'Play click only',
   'tooltip.info': 'Info',
   'tooltip.output':
     'Use an audio interface, not Bluetooth. Recommended: desktop Chrome/Edge or iPad Safari.',
@@ -93,6 +105,19 @@ export const en = {
 };
 
 export const id = {
+  'playback.starting': 'Menyiapkan audio…',
+  'playback.interrupted': 'Pemutaran terputus',
+  'playback.error': 'Pemutaran berhenti',
+  'playback.click-active': 'Hanya click',
+  'playback.cue':
+    'Cue di bagian %s, bar %d, ketukan %d gagal diputar. Periksa audio cue di editor.',
+  'playback.reference': 'Audio referensi ke-%d gagal dibaca. Periksa file lokal atau ganti trek.',
+  'playback.context': 'Audio gagal dimulai. Periksa output audio dan coba lagi.',
+  'playback.paused': 'Audio terputus. Mulai lagi saat kamu siap.',
+  'playback.muted':
+    'Untuk memutar click saja, aktifkan suara click dan naikkan volumenya di editor.',
+  'playback.retry': 'Coba lagi',
+  'playback.click': 'Putar click saja',
   'tooltip.info': 'Info',
   'tooltip.output':
     'Gunakan audio interface, bukan Bluetooth. Disarankan: Chrome/Edge desktop atau Safari iPad.',

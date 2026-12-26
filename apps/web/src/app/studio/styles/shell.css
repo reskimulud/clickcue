@@ -184,7 +184,7 @@
   overflow-y: auto;
 }
 
-.notice button {
+.notice button:not(.btn) {
   flex: none;
   background: transparent;
   border: none;
@@ -195,6 +195,28 @@
   border-radius: 6px;
 }
 
-.notice button:hover {
+.notice button:not(.btn):hover {
   background: rgba(255, 255, 255, 0.1);
+}
+
+.playback-notice {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+  max-height: 85dvh;
+  overflow: auto;
+}
+
+.playback-notice span {
+  flex-basis: 100%;
+  line-height: 1.5;
+}
+
+.playback-notice button {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.playback-notice button:last-child {
+  margin-left: auto;
 }

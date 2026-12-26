@@ -49,8 +49,14 @@ export default function LiveMode({
       <section className="live-panel" aria-label={tt('aria.live-mode')}>
         <div className="live-top">
           <div>
-            <span className="eyebrow">
-              {playing ? tt('live.status-playing') : tt('live.status-ready')}
+            <span className="eyebrow" aria-live="polite">
+              {playback.status === 'idle'
+                ? tt('live.status-ready')
+                : playback.status === 'playing'
+                  ? playback.clickOnly
+                    ? tt('playback.click-active')
+                    : tt('live.status-playing')
+                  : tt('playback.' + playback.status)}
             </span>
             <div className="live-section-name">
               {displaySpan?.section.name || tt('live.no-section')}
