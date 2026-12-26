@@ -1,7 +1,7 @@
 import { MAX_CUE_CHARS, type Cue, type Section } from '@/lib/types';
 import type { Translate } from '../types';
 import { numberOr, rangeFill } from '../controls';
-import { UiIcon } from '../icons';
+import { UiIcon } from '../StudioIcons';
 import type { Cues } from '../hooks/useCues';
 
 const LANGUAGE_OPTIONS = [

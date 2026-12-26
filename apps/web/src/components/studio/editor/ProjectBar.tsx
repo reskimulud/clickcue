@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import type { Song } from '@/lib/types';
 import { formatTime } from '@/lib/timeline';
 import type { Translate } from '../types';
@@ -22,8 +21,7 @@ export default function ProjectBar({
   totalDuration: number;
   tt: Translate;
 }) {
-  const mcueInputRef = useRef<HTMLInputElement | null>(null);
-  const { newProject, openMcueFile, saveMcue } = files;
+  const { mcueInputRef, newProject, openMcueFile, saveMcue } = files;
   return (
     <div className="project-bar">
       <label className="field project-title">

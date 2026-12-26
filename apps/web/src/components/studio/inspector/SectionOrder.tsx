@@ -1,6 +1,6 @@
 import type { Section } from '@/lib/types';
-import type { Translate, SetSelection, SectionCard, SetSectionCard } from '../types';
-import { UiIcon } from '../icons';
+import type { Translate, SetSelection } from '../types';
+import { UiIcon } from '../StudioIcons';
 import type { Playback } from '../hooks/usePlayback';
 import type { Sections } from '../hooks/useSections';
 import { useSectionOrder } from '../hooks/useSectionOrder';
@@ -8,24 +8,19 @@ import { useSectionOrder } from '../hooks/useSectionOrder';
 export default function SectionOrder({
   sections,
   selectedSection,
-  openSectionCard,
-  setOpenSectionCard,
-  duplicateSectionById,
+  actions,
   setSelection,
   playback,
-  reorderSection,
   tt,
 }: {
   sections: Section[];
   selectedSection: Section;
-  openSectionCard: SectionCard;
-  setOpenSectionCard: SetSectionCard;
-  duplicateSectionById: Sections['duplicateSectionById'];
+  actions: Sections;
   setSelection: SetSelection;
   playback: Playback;
-  reorderSection: Sections['reorderSection'];
   tt: Translate;
 }) {
+  const { openSectionCard, toggleCard, duplicateSectionById, reorderSection } = actions;
   const { dragSectionId, sectionListRef, sectionItemRefs, handleSectionDragStart } =
     useSectionOrder(selectedSection.id, openSectionCard === 'order', playback, reorderSection);
   return (
@@ -37,7 +32,7 @@ export default function SectionOrder({
         className="arrange-toggle"
         aria-expanded={openSectionCard === 'order'}
         aria-controls="arrange-section-list"
-        onClick={() => setOpenSectionCard((open) => (open === 'order' ? null : 'order'))}
+        onClick={() => toggleCard('order')}
       >
         <h2>{tt('inspector.section-order')}</h2>
         <UiIcon name="chevron" size={16} />

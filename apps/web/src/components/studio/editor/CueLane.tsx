@@ -1,6 +1,6 @@
 import type { Section } from '@/lib/types';
 import type { Translate, Selection, SetSelection } from '../types';
-import { CUE_ROW_STEP, type TrackLayout } from './layout';
+import { CUE_ROW_STEP, type TrackLayout } from './trackLayout';
 import type { Cues } from '../hooks/useCues';
 import type { TrackDrag } from '../hooks/useTrackDrag';
 

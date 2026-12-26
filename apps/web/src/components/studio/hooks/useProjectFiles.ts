@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { createDefaultProject, type CueAudio, type Project } from '@/lib/types';
 import type { Locale } from '@/lib/i18n';
 import { idbSet } from '@/lib/storage';
@@ -12,6 +13,7 @@ export function useProjectFiles(
   { tt, notify }: StudioMessages,
   resetEditor: () => void,
 ) {
+  const mcueInputRef = useRef<HTMLInputElement>(null);
   const { project, setProject, audioMap, setAudioMap, setRefFiles } = state;
   function load(next: Project, audio: Record<string, CueAudio>) {
     resetEditor();
@@ -51,7 +53,7 @@ export function useProjectFiles(
     }
   }
 
-  return { newProject, saveMcue, openMcueFile };
+  return { mcueInputRef, newProject, saveMcue, openMcueFile };
 }
 
 export type ProjectFiles = ReturnType<typeof useProjectFiles>;

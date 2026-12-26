@@ -34,7 +34,7 @@ export default function Inspector({
   setReferenceGain: Mixer['setReferenceGain'];
   tt: Translate;
 }) {
-  const { selection, setSelection, openSectionCard, setOpenSectionCard } = editor;
+  const { selection, setSelection } = editor;
   const { sections, references } = song;
   const selectedSection =
     selection?.kind === 'section' ? sections.find((s) => s.id === selection.id) : undefined;
@@ -47,17 +47,14 @@ export default function Inspector({
         <SectionOrder
           sections={sections}
           selectedSection={selectedSection}
-          openSectionCard={openSectionCard}
-          setOpenSectionCard={setOpenSectionCard}
-          duplicateSectionById={actions.duplicateSectionById}
+          actions={actions}
           setSelection={setSelection}
           playback={playback}
-          reorderSection={actions.reorderSection}
           tt={tt}
         />
       ) : null}
       <div
-        className={`inspector-card${selectedSection ? ` section-detail-card${openSectionCard === 'detail' ? ' open' : ''}` : ''}`}
+        className={`inspector-card${selectedSection ? ` section-detail-card${actions.openSectionCard === 'detail' ? ' open' : ''}` : ''}`}
       >
         {selectedCue ? (
           <CueInspector selectedCue={selectedCue} sections={sections} cues={cues} tt={tt} />
@@ -67,8 +64,6 @@ export default function Inspector({
             sections={sections}
             timeline={timeline}
             actions={actions}
-            openSectionCard={openSectionCard}
-            setOpenSectionCard={setOpenSectionCard}
             tt={tt}
           />
         ) : selection?.kind === 'reference' ? (

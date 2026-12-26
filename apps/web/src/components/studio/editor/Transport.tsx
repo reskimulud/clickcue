@@ -28,7 +28,7 @@ export default function Transport({
   setPxPerSecond: (px: number) => void;
   tt: Translate;
 }) {
-  const { playhead, playing, startEditorPlayback } = playback;
+  const { playhead, playing, toggleEditorPlayback } = playback;
   const { rendering, renderAllCues } = cues;
 
   return (
@@ -36,7 +36,7 @@ export default function Transport({
       <button
         type="button"
         className="btn primary"
-        onClick={() => void startEditorPlayback()}
+        onClick={toggleEditorPlayback}
         disabled={song.sections.length === 0 || rendering !== null}
       >
         {playing ? (

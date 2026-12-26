@@ -9,7 +9,7 @@ import {
   REF_GROUP_HEIGHT,
   REF_LANE_HEIGHT,
   getTrackLayout,
-} from './layout';
+} from './trackLayout';
 import LevelMeter from './LevelMeter';
 import Transport from './Transport';
 import TrackHeads from './TrackHeads';

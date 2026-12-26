@@ -49,37 +49,35 @@ export function usePlayback(
     setLivePos(null);
   }
 
-  async function startEditorPlayback() {
-    if (project.song.sections.length === 0) {
+  async function play(startSectionIndex: number, startTime?: number) {
+    if (!project.song.sections.length) {
       notify(tt('notify.section-added'), 'err');
       return;
     }
-    if (playing) {
-      stopPlayback();
-      return;
-    }
-    const total = timeline.duration;
-    let from = playhead >= total - 0.01 ? 0 : playhead;
-    from = Math.min(Math.max(0, from), Math.max(0, total - 1e-6));
+    const live = startTime === undefined;
     stopPreview();
+    if (live) setLiveSection(startSectionIndex);
+    else setPlayhead(startTime);
     engineRef.current ??= new PlaybackEngine();
     setPlaying(true);
     setLivePos(null);
-    setPlayhead(from);
     try {
       await engineRef.current.start({
         song: project.song,
         cueAudio: audioMap,
         referenceFiles: refFiles,
-        startSectionIndex: Math.max(0, positionAt(timeline, from).sectionIndex),
-        startTime: from,
+        startSectionIndex,
+        startTime,
         mix,
-        countIn: false,
-        onPosition: (position) => setPlayhead(position.time),
+        countIn: live && countIn,
+        onPosition: (position) => {
+          if (live) setLivePos(position);
+          else setPlayhead(position.time);
+        },
         onEnded: () => {
           setPlaying(false);
           setLivePos(null);
-          setPlayhead(total);
+          if (!live) setPlayhead(timeline.duration);
         },
       });
     } catch (err) {
@@ -89,36 +87,18 @@ export function usePlayback(
     }
   }
 
-  async function startPlayback(index: number) {
-    if (project.song.sections.length === 0) {
-      notify(tt('notify.section-added'), 'err');
+  function toggleEditorPlayback() {
+    if (playing) {
+      stopPlayback();
       return;
     }
-    const clamped = Math.min(Math.max(index, 0), project.song.sections.length - 1);
-    stopPreview();
-    setLiveSection(clamped);
-    engineRef.current ??= new PlaybackEngine();
-    setPlaying(true);
-    setLivePos(null);
-    try {
-      await engineRef.current.start({
-        song: project.song,
-        cueAudio: audioMap,
-        referenceFiles: refFiles,
-        startSectionIndex: clamped,
-        mix,
-        countIn,
-        onPosition: (position) => setLivePos(position),
-        onEnded: () => {
-          setPlaying(false);
-          setLivePos(null);
-        },
-      });
-    } catch (err) {
-      setPlaying(false);
-      setLivePos(null);
-      notify((err as Error).message || tt('notify.playback-error'), 'err');
-    }
+    const total = timeline.duration;
+    const from = playhead >= total - 0.01 ? 0 : Math.max(0, playhead);
+    void play(Math.max(0, positionAt(timeline, from).sectionIndex), from);
+  }
+
+  function startPlayback(index: number) {
+    return play(Math.max(0, Math.min(index, project.song.sections.length - 1)));
   }
 
   function goToSection(index: number) {
@@ -178,7 +158,7 @@ export function usePlayback(
     playhead,
     setPlayhead,
     engineRef,
-    startEditorPlayback,
+    toggleEditorPlayback,
     stopPlayback,
     liveSection,
     setLiveSection,

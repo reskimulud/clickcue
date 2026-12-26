@@ -1,6 +1,6 @@
 import type { Timeline } from '@/lib/timeline';
 import type { Translate, Selection } from '../types';
-import { RULER_HEIGHT, CLICK_LANE_HEIGHT } from './layout';
+import { RULER_HEIGHT, CLICK_LANE_HEIGHT } from './trackLayout';
 import type { TrackDrag } from '../hooks/useTrackDrag';
 
 export default function Ruler({

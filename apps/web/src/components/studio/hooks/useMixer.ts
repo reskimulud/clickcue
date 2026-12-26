@@ -63,7 +63,6 @@ export function useMixer({ project, updateSong }: StudioProject) {
 
   return {
     mix,
-    muted,
     setTrackGain,
     setReferenceGain,
     toggleMute,

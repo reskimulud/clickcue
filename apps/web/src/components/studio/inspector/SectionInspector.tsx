@@ -1,7 +1,7 @@
 import type { Section } from '@/lib/types';
 import { formatTime, type Timeline } from '@/lib/timeline';
-import type { Translate, SectionCard, SetSectionCard } from '../types';
-import { UiIcon } from '../icons';
+import type { Translate } from '../types';
+import { UiIcon } from '../StudioIcons';
 import type { Sections } from '../hooks/useSections';
 import SectionSettings from './SectionSettings';
 
@@ -10,19 +10,16 @@ export default function SectionInspector({
   sections,
   timeline,
   actions,
-  openSectionCard,
-  setOpenSectionCard,
   tt,
 }: {
   selectedSection: Section;
   sections: Section[];
   timeline: Timeline;
   actions: Sections;
-  openSectionCard: SectionCard;
-  setOpenSectionCard: SetSectionCard;
   tt: Translate;
 }) {
-  const { updateSection, duplicateSectionById, removeSection } = actions;
+  const { openSectionCard, toggleCard, updateSection, duplicateSectionById, removeSection } =
+    actions;
   const selectedSectionIndexInSong = sections.indexOf(selectedSection);
   const selectedSectionDuration = timeline.spans[selectedSectionIndexInSong]?.duration ?? 0;
 
@@ -34,7 +31,7 @@ export default function SectionInspector({
           className="section-card-toggle"
           aria-expanded={openSectionCard === 'detail'}
           aria-controls="section-detail-body"
-          onClick={() => setOpenSectionCard((open) => (open === 'detail' ? null : 'detail'))}
+          onClick={() => toggleCard('detail')}
         >
           <span className="section-toggle-text">
             <span className="eyebrow">

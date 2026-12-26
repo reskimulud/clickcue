@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { newId, type Section } from '@/lib/types';
 import { duplicateSection, moveSection } from '@/lib/sections';
 import type { Translate, SetSelection } from '../types';
@@ -10,6 +11,11 @@ export function useSections(
   setSelection: SetSelection,
   { setLiveSection }: Playback,
 ) {
+  const [openSectionCard, setOpenSectionCard] = useState<'order' | 'detail' | null>('detail');
+  function toggleCard(card: 'order' | 'detail') {
+    setOpenSectionCard((open) => (open === card ? null : card));
+  }
+
   function addSection() {
     const id = newId();
     updateSong((song) => ({
@@ -85,7 +91,15 @@ export function useSections(
     setLiveSection((index) => Math.max(0, Math.min(index, project.song.sections.length - 2)));
   }
 
-  return { reorderSection, addSection, updateSection, duplicateSectionById, removeSection };
+  return {
+    openSectionCard,
+    toggleCard,
+    reorderSection,
+    addSection,
+    updateSection,
+    duplicateSectionById,
+    removeSection,
+  };
 }
 
 export type Sections = ReturnType<typeof useSections>;

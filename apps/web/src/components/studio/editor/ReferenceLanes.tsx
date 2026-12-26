@@ -2,7 +2,7 @@ import type { RefObject } from 'react';
 import type { ReferenceTrack } from '@/lib/types';
 import { syncReferenceScroll } from '@/lib/referenceScroll';
 import type { Translate, Selection, SetSelection } from '../types';
-import { REF_LANE_HEIGHT } from './layout';
+import { REF_LANE_HEIGHT } from './trackLayout';
 import Waveform from './Waveform';
 import type { TrackDrag } from '../hooks/useTrackDrag';
 import type { Waveforms } from '../hooks/useWaveforms';

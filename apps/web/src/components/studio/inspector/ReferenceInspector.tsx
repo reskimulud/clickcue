@@ -1,7 +1,7 @@
 import type { ReferenceTrack } from '@/lib/types';
 import type { Translate } from '../types';
 import { numberOr, rangeFill, safeGain, MAX_GAIN, MAX_REFERENCE_OFFSET } from '../controls';
-import { SpeakerIcon, UiIcon } from '../icons';
+import { SpeakerIcon, UiIcon } from '../StudioIcons';
 import InfoTooltip from '../InfoTooltip';
 import type { Mixer } from '../hooks/useMixer';
 import type { References } from '../hooks/useReferences';

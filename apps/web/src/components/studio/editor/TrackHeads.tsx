@@ -2,8 +2,8 @@ import type { RefObject } from 'react';
 import type { ReferenceTrack } from '@/lib/types';
 import { syncReferenceScroll } from '@/lib/referenceScroll';
 import type { Translate } from '../types';
-import { rangeFill, safeGain, MAX_GAIN } from '../controls';
-import { TrackIcon, SpeakerIcon } from '../icons';
+import MixerChannel from './MixerChannel';
+import { TrackIcon } from '../StudioIcons';
 import {
   RULER_HEIGHT,
   CLICK_LANE_HEIGHT,
@@ -11,8 +11,7 @@ import {
   REF_GROUP_HEIGHT,
   REF_ADD_HEIGHT,
   REF_LANE_HEIGHT,
-} from './layout';
-import LevelMeter from './LevelMeter';
+} from './trackLayout';
 import type { Mixer } from '../hooks/useMixer';
 import type { Playback } from '../hooks/usePlayback';
 import type { References } from '../hooks/useReferences';
@@ -36,8 +35,6 @@ export default function TrackHeads({
   refLanesScrollRef: RefObject<HTMLDivElement | null>;
   tt: Translate;
 }) {
-  const { engineRef, playing } = playback;
-  const { mix, muted, setTrackGain, setReferenceGain, toggleMute, toggleReferenceMute } = mixer;
   const { refBusy, chooseReferenceFile } = tracks;
 
   return (
@@ -45,64 +42,24 @@ export default function TrackHeads({
       <div className="track-head ruler-head" style={{ height: RULER_HEIGHT }}>
         <span className="track-label">{tt('arrange.ruler-title')}</span>
       </div>
-      {(
-        [
-          {
-            name: 'click',
-            label: tt('arrange.track.click'),
-            title: tt('arrange.track.click-title'),
-            height: CLICK_LANE_HEIGHT,
-          },
-          {
-            name: 'cue',
-            label: tt('arrange.track.cue'),
-            title: tt('arrange.track.cue-title'),
-            height: cueLaneHeight,
-          },
-        ] as const
-      ).map((track) => {
-        const gain = track.name === 'click' ? mix.clickGain : mix.cueGain;
-        const isMuted = Boolean(muted[track.name]);
-        const muteLabel = `${isMuted ? tt('arrange.unmute') : tt('arrange.mute')} ${track.title}`;
-        const volumeLabel = tt('arrange.volume', track.title, Math.round(gain * 100));
-        return (
-          <div
-            key={track.name}
-            className={`track-head track-head-mix track-head-${track.name} ${isMuted ? 'is-muted' : ''}`}
-            style={{ height: track.height }}
-            title={track.title}
-          >
-            <span className="track-label" aria-hidden="true">
-              <TrackIcon track={track.name} />
-              <span className="track-micro">{track.label}</span>
-            </span>
-            <button
-              type="button"
-              className="mute-btn"
-              onClick={() => toggleMute(track.name)}
-              aria-pressed={isMuted}
-              aria-label={muteLabel}
-              title={muteLabel}
-            >
-              <SpeakerIcon muted={isMuted} />
-            </button>
-            <input
-              type="range"
-              className="track-gain"
-              min={0}
-              max={MAX_GAIN}
-              step={0.05}
-              value={gain}
-              style={rangeFill(gain, 0, MAX_GAIN)}
-              onChange={(event) => setTrackGain(track.name, Number(event.target.value))}
-              aria-label={volumeLabel}
-              title={volumeLabel}
-            />
-            <LevelMeter engineRef={engineRef} source={track.name} active={playing} />
-          </div>
-        );
-      })}
-
+      <MixerChannel
+        source="click"
+        label={tt('arrange.track.click')}
+        title={tt('arrange.track.click-title')}
+        height={CLICK_LANE_HEIGHT}
+        mixer={mixer}
+        playback={playback}
+        tt={tt}
+      />
+      <MixerChannel
+        source="cue"
+        label={tt('arrange.track.cue')}
+        title={tt('arrange.track.cue-title')}
+        height={cueLaneHeight}
+        mixer={mixer}
+        playback={playback}
+        tt={tt}
+      />
       <div className="track-divider" style={{ height: DIVIDER_HEIGHT }} aria-hidden="true" />
 
       <div className="track-head ref-group-head" style={{ height: REF_GROUP_HEIGHT }}>
@@ -119,52 +76,18 @@ export default function TrackHeads({
         onScroll={(event) => syncReferenceScroll(event.currentTarget, refLanesScrollRef.current)}
       >
         {references.map((track, index) => {
-          const gain = safeGain(track.gain, 0.7);
-          const isMuted = Boolean(muted.references[track.sha256]);
-          const title = `${tt('arrange.track.reference-index', index + 1)} · ${track.name}`;
-          const muteLabel = `${isMuted ? tt('arrange.unmute') : tt('arrange.mute')} ${title}`;
-          const volumeLabel = tt('arrange.volume', title, Math.round(gain * 100));
+          const label = tt('arrange.track.reference-index', index + 1);
           return (
-            <div
+            <MixerChannel
               key={track.sha256}
-              className={`track-head track-head-mix ref-track-head ${isMuted ? 'is-muted' : ''}`}
-              style={{ height: REF_LANE_HEIGHT }}
-              title={title}
-            >
-              <span className="track-label" aria-hidden="true">
-                <TrackIcon track="reference" />
-                <span className="track-micro">
-                  {tt('arrange.track.reference-index', index + 1)}
-                </span>
-              </span>
-              <button
-                type="button"
-                className="mute-btn"
-                onClick={() => toggleReferenceMute(track.sha256)}
-                aria-pressed={isMuted}
-                aria-label={muteLabel}
-                title={muteLabel}
-              >
-                <SpeakerIcon muted={isMuted} />
-              </button>
-              <input
-                type="range"
-                className="track-gain"
-                min={0}
-                max={MAX_GAIN}
-                step={0.05}
-                value={gain}
-                style={rangeFill(gain, 0, MAX_GAIN)}
-                onChange={(event) => setReferenceGain(track.sha256, Number(event.target.value))}
-                aria-label={volumeLabel}
-                title={volumeLabel}
-              />
-              <LevelMeter
-                engineRef={engineRef}
-                source={`reference:${track.sha256}`}
-                active={playing}
-              />
-            </div>
+              source={{ sha256: track.sha256 }}
+              label={label}
+              title={label + ' · ' + track.name}
+              height={REF_LANE_HEIGHT}
+              mixer={mixer}
+              playback={playback}
+              tt={tt}
+            />
           );
         })}
         {references.length === 0 ? (

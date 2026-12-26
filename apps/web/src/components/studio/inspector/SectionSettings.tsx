@@ -16,53 +16,12 @@ export default function SectionSettings({
 }) {
   return (
     <div className="section-settings-grid">
-      <div className="field">
-        <label htmlFor="section-bpm">{tt('inspector.bpm')}</label>
-        <div className="stepper">
-          <input
-            id="section-bpm"
-            className="stepper-input"
-            type="number"
-            min={30}
-            max={320}
-            step={1}
-            value={selectedSection.bpm}
-            onChange={(event) =>
-              updateSection(selectedSection.id, {
-                bpm: Math.min(320, Math.max(30, numberOr(event.target.value, 120))),
-              })
-            }
-          />
-          <div className="stepper-actions">
-            <button
-              type="button"
-              className="stepper-btn"
-              onClick={() =>
-                updateSection(selectedSection.id, {
-                  bpm: Math.max(30, selectedSection.bpm - 1),
-                })
-              }
-              aria-label={tt('inspector.bpm-decrease')}
-            >
-              −
-            </button>
-            <button
-              type="button"
-              className="stepper-btn"
-              onClick={() =>
-                updateSection(selectedSection.id, {
-                  bpm: Math.min(320, selectedSection.bpm + 1),
-                })
-              }
-              aria-label={tt('inspector.bpm-increase')}
-            >
-              +
-            </button>
-          </div>
-          <span className="stepper-unit">BPM</span>
-        </div>
-      </div>
-
+      <SectionStepper
+        field="bpm"
+        value={selectedSection.bpm}
+        onChange={(value) => updateSection(selectedSection.id, { bpm: value })}
+        tt={tt}
+      />
       <div className="field">
         <span>{tt('inspector.time-signature')}</span>
         <div className="birama-control">
@@ -103,53 +62,12 @@ export default function SectionSettings({
         </div>
       </div>
 
-      <div className="field">
-        <label htmlFor="section-bars">{tt('inspector.bars')}</label>
-        <div className="stepper">
-          <input
-            id="section-bars"
-            className="stepper-input"
-            type="number"
-            min={1}
-            max={999}
-            step={1}
-            value={selectedSection.bars}
-            onChange={(event) =>
-              updateSection(selectedSection.id, {
-                bars: Math.min(999, Math.max(1, Math.round(numberOr(event.target.value, 4)))),
-              })
-            }
-          />
-          <div className="stepper-actions">
-            <button
-              type="button"
-              className="stepper-btn"
-              onClick={() =>
-                updateSection(selectedSection.id, {
-                  bars: Math.max(1, selectedSection.bars - 1),
-                })
-              }
-              aria-label={tt('inspector.bars-decrease')}
-            >
-              −
-            </button>
-            <button
-              type="button"
-              className="stepper-btn"
-              onClick={() =>
-                updateSection(selectedSection.id, {
-                  bars: Math.min(999, selectedSection.bars + 1),
-                })
-              }
-              aria-label={tt('inspector.bars-increase')}
-            >
-              +
-            </button>
-          </div>
-          <span className="stepper-unit">{tt('inspector.bar')}</span>
-        </div>
-      </div>
-
+      <SectionStepper
+        field="bars"
+        value={selectedSection.bars}
+        onChange={(value) => updateSection(selectedSection.id, { bars: value })}
+        tt={tt}
+      />
       <div className="field">
         <label htmlFor="section-subdivision">{tt('inspector.subdivision')}</label>
         <select
@@ -164,6 +82,63 @@ export default function SectionSettings({
           <option value={1}>{tt('inspector.subdivision-1')}</option>
           <option value={2}>{tt('inspector.subdivision-2')}</option>
         </select>
+      </div>
+    </div>
+  );
+}
+
+function SectionStepper({
+  field,
+  value,
+  onChange,
+  tt,
+}: {
+  field: 'bars' | 'bpm';
+  value: number;
+  onChange: (value: number) => void;
+  tt: Translate;
+}) {
+  const bars = field === 'bars';
+  const min = bars ? 1 : 30;
+  const max = bars ? 999 : 320;
+  const id = 'section-' + field;
+  function change(raw: string) {
+    const number = numberOr(raw, bars ? 4 : 120);
+    onChange(Math.min(max, Math.max(min, bars ? Math.round(number) : number)));
+  }
+  return (
+    <div className="field">
+      <label htmlFor={id}>{tt('inspector.' + field)}</label>
+      <div className="stepper">
+        <input
+          id={id}
+          className="stepper-input"
+          type="number"
+          min={min}
+          max={max}
+          step={1}
+          value={value}
+          onChange={(event) => change(event.target.value)}
+        />
+        <div className="stepper-actions">
+          <button
+            type="button"
+            className="stepper-btn"
+            onClick={() => onChange(Math.max(min, value - 1))}
+            aria-label={tt('inspector.' + field + '-decrease')}
+          >
+            −
+          </button>
+          <button
+            type="button"
+            className="stepper-btn"
+            onClick={() => onChange(Math.min(max, value + 1))}
+            aria-label={tt('inspector.' + field + '-increase')}
+          >
+            +
+          </button>
+        </div>
+        <span className="stepper-unit">{bars ? tt('inspector.bar') : 'BPM'}</span>
       </div>
     </div>
   );
