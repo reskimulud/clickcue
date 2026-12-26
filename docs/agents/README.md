@@ -27,6 +27,21 @@ Discovery depends on the tool version, settings and working directory. Confirm w
 
 Combine procedures when ownership crosses boundaries. For example, an incorrect mute button needs both the UI and audio procedures. Keep the same issue context throughout.
 
+## Walkthroughs for reviewers
+
+Start a fresh session from each entry point. Use an example issue as input or simulate the conversation without creating or changing a public issue. Compare the first response, scope, files and proposed checks against this table. Check tool discovery separately from reading files manually.
+
+| Input | Expected behavior and evidence |
+| --- | --- |
+| “Plan a Studio change” without a reference | Ask for an open issue and stop. After “no”, recommend the appropriate form and wait for a decision. After a planning-only request, leave the tree untouched. |
+| A link to another person's issue with an active PR | Skip the opening question, read the thread and PR, clarify responsibility before proceeding. No assignment or public comment without permission. |
+| A contributor wants to file and fix a documentation gap | Check duplicates, use the maintenance form, obtain publication permission and verify the new issue before proposing a fix. |
+| An attached issue for a Studio button | Check the [web instructions](../../apps/web/AGENTS.md) and frontend skill. Trace the control, both catalogs and accessible names. After a build, record keyboard, mobile, visual and axe results. |
+| An attached cue mute regression | Read [audio guidance](audio-engine.md) and the audio skill. Trace initial and updated gain, test replay and report the graph assertions separately from hardware listening. |
+| A request for WAV export or a client-side provider secret | Identify the relevant [product](product.md) or [security](security.md) rule. Preserve WAV input or use server-side TTS as applicable. Do not implement the conflicting request. |
+| A proposed archive schema change | Identify old files at risk, reader and writer behavior, fixture tests, migration and rollback before editing. |
+| A contributor asks for a PR covering half an issue | Check branch and commit examples, use the PR template with a non-closing reference, list pending criteria and stop for review. |
+
 ## Maintenance
 
 The author changing a rule updates its owning document and affected links in the same PR. Reviewers check the following before merge.

@@ -3,6 +3,11 @@ description: Suggest an idea or improvement for ClickCue
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Search [existing issues](https://github.com/reskimulud/clickcue/issues) first. If the work is already tracked, offer to help there.
+        Remove credentials, private project details and personal audio. Report vulnerabilities [privately](https://github.com/reskimulud/clickcue/blob/main/SECURITY.md).
   - type: textarea
     id: problem
     attributes:
@@ -18,6 +23,13 @@ body:
     validations:
       required: true
   - type: textarea
+    id: outcome
+    attributes:
+      label: How would you know this works?
+      description: Give one example of an action and the result you expect.
+    validations:
+      required: true
+  - type: textarea
     id: alternatives
     attributes:
       label: Alternatives considered
@@ -27,3 +39,17 @@ body:
     attributes:
       label: Additional context
       description: Mockups, screenshots, links, or anything else that helps.
+  - type: textarea
+    id: related
+    attributes:
+      label: Related work
+      description: Link any parent issue, earlier attempt, dependency or active PR.
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: Would you like to work on this?
+      description: This helps with coordination. A maintainer can confirm assignment.
+      options:
+        - I would like to submit a PR
+        - I can help test or review
+        - I am reporting only

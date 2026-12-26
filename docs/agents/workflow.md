@@ -10,7 +10,7 @@ For **each new contribution**, including a planning-only request, check the cont
 
 > Apakah sudah ada issue GitHub yang masih terbuka untuk perubahan ini? Kirim tautan atau nomornya, atau beri tahu kalau belum ada.
 
-- **Issue supplied** — skip the opening question. Read and validate it below. Keep this context across follow-ups. A new, unrelated contribution starts the interaction again.
+- **Issue supplied** — skip the opening question. Read and validate it below. Keep this context across follow-ups, including an explicit decision to work without an issue. A new, unrelated contribution starts the interaction again.
 - **Yes, without a reference** — ask for the number or link. If they need help finding it, search with their keywords and ask which match they mean.
 - **No** — recommend opening an issue first. Search for duplicates before proposing a new one. Offer to draft the matching form or let them file it. Ask which route they want and wait. The conversation is mandatory, opening an issue is recommended. If they explicitly choose to proceed without one, document that choice and the agreed scope in the PR. Follow [contributor guidance](../../CONTRIBUTING.md) for large changes that need prior discussion.
 - **Security concern** — keep the conversation private. Ask only whether there is an existing private report. Follow [SECURITY.md](../../SECURITY.md) and never request sensitive details in a public issue.
@@ -23,6 +23,8 @@ Target the upstream repository even on a fork. Use the GitHub UI or the followin
 gh issue view 13 -R reskimulud/clickcue --comments --json number,url,title,state,body,labels,assignees,comments
 gh issue list -R reskimulud/clickcue --state open --search 'agent guardrails'
 gh pr list -R reskimulud/clickcue --state open --search '13 in:body'
+gh api repos/reskimulud/clickcue/issues/13/dependencies/blocked_by --jq '.[].html_url'
+gh api repos/reskimulud/clickcue/issues/13/sub_issues --jq '.[].html_url'
 ```
 
 1. Confirm the repository, issue identity and open state. Inspect the discussion, current assignees, related PRs, parent, sub-issues and blockers in GitHub. A search can miss a linked PR. Check the issue timeline as well.
