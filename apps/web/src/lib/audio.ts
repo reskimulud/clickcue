@@ -173,7 +173,9 @@ class PlaybackRun {
 
       this.referenceNodes = new Map();
       for (const track of options.clickOnly ? [] : options.song.references) {
-        const buffer = this.cache.reference(options.referenceFiles[track.sha256]!);
+        const file = options.referenceFiles[track.sha256];
+        if (!file) continue;
+        const buffer = this.cache.reference(file);
         if (!buffer) continue;
         const plan = referenceSchedule(track.offset ?? 0, buffer.duration, startAt);
         if (!plan) continue;

@@ -5,6 +5,7 @@ import { buildTimeline } from '@/lib/timeline';
 import { t } from '@/lib/i18n';
 import { useLocale } from '@/components/hooks/useLocale';
 import { useEditor } from './hooks/useEditor';
+import PlaybackNotice from './PlaybackNotice';
 import StudioHeader from './StudioHeader';
 import ProjectBar from './editor/ProjectBar';
 import Arrangement from './editor/Arrangement';
@@ -60,7 +61,9 @@ function Studio({ state }: { state: StudioProject }) {
         setAppLocale={changeLocale}
         tt={tt}
       />
-      {notice ? (
+      {playback.failure ? (
+        <PlaybackNotice playback={playback} song={song} tt={tt} failure={playback.failure} />
+      ) : notice ? (
         <div className={`notice ${notice.kind}`} role="status" aria-live="polite">
           <span>{notice.text}</span>
           <button

@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { PlaybackError, type PlaybackFailure } from '@/lib/audioDecode';
 import { positionAt, type Timeline } from '@/lib/timeline';
 import { PlaybackEngine, type PlaybackPosition, type TrackMix } from '@/lib/audio';
 import type { Mode, StudioMessages } from '../types';
@@ -12,7 +13,11 @@ export function usePlayback(
   stopPreview: () => void,
 ) {
   const [mode, setMode] = useState<Mode>('editor');
-  const [playing, setPlaying] = useState(false);
+  const [phase, setPhase] = useState<'idle' | 'starting' | 'playing'>('idle');
+  const [failure, setFailure] = useState<PlaybackFailure | null>(null);
+  const [clickOnly, setClickOnly] = useState(false);
+  const playing = phase !== 'idle';
+  const request = useRef(0);
   const [liveSection, setLiveSection] = useState(0);
   const [livePos, setLivePos] = useState<PlaybackPosition | null>(null);
   const [countIn, setCountIn] = useState(true);
@@ -22,12 +27,22 @@ export function usePlayback(
   useEffect(() => {
     engineRef.current?.setMix(mix);
   }, [mix]);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const cancel = () => {
+      request.current++;
       engineRef.current?.stop();
-    },
-    [],
-  );
+    };
+    const leave = () => {
+      cancel();
+      setPhase('idle');
+      setLivePos(null);
+    };
+    window.addEventListener('pagehide', leave);
+    return () => {
+      window.removeEventListener('pagehide', leave);
+      cancel();
+    };
+  }, []);
 
   // Only clamp after a timeline edit. Finishing playback can land exactly at the end.
   const [previousTimeline, setPreviousTimeline] = useState(timeline);
@@ -44,12 +59,14 @@ export function usePlayback(
   }
 
   function stopPlayback() {
+    request.current++;
     engineRef.current?.stop();
-    setPlaying(false);
+    setPhase('idle');
+    setFailure(null);
     setLivePos(null);
   }
 
-  async function play(startSectionIndex: number, startTime?: number) {
+  async function play(startSectionIndex: number, startTime?: number, onlyClick = false) {
     if (!project.song.sections.length) {
       notify(tt('notify.section-added'), 'err');
       return;
@@ -59,7 +76,18 @@ export function usePlayback(
     if (live) setLiveSection(startSectionIndex);
     else setPlayhead(startTime);
     engineRef.current ??= new PlaybackEngine();
-    setPlaying(true);
+    const id = ++request.current;
+    let lastSection = startSectionIndex;
+    function fail(reason: PlaybackFailure) {
+      if (id !== request.current) return;
+      if (live) setLiveSection(lastSection);
+      setPhase('idle');
+      setFailure(reason);
+      setLivePos(null);
+    }
+    setClickOnly(onlyClick);
+    setFailure(null);
+    setPhase('starting');
     setLivePos(null);
     try {
       await engineRef.current.start({
@@ -70,21 +98,32 @@ export function usePlayback(
         startTime,
         mix,
         countIn: live && countIn,
+        clickOnly: onlyClick,
+        onStarted: () => {
+          if (id === request.current) setPhase('playing');
+        },
+        onInterrupted: () => fail({ kind: 'interrupted' }),
         onPosition: (position) => {
+          if (id !== request.current) return;
+          lastSection = position.sectionIndex;
           if (live) setLivePos(position);
           else setPlayhead(position.time);
         },
         onEnded: () => {
-          setPlaying(false);
+          if (id !== request.current) return;
+          setPhase('idle');
           setLivePos(null);
           if (!live) setPlayhead(timeline.duration);
         },
       });
     } catch (err) {
-      setPlaying(false);
-      setLivePos(null);
-      notify((err as Error).message || tt('notify.playback-error'), 'err');
+      fail(err instanceof PlaybackError ? err.failure : { kind: 'context' });
     }
+  }
+
+  function retry(onlyClick = false) {
+    if (mode === 'live') void play(liveSection, undefined, onlyClick);
+    else void play(Math.max(0, positionAt(timeline, playhead).sectionIndex), playhead, onlyClick);
   }
 
   function toggleEditorPlayback() {
@@ -105,8 +144,9 @@ export function usePlayback(
     if (project.song.sections.length === 0) return;
     const clamped = Math.min(Math.max(index, 0), project.song.sections.length - 1);
     if (playing) {
-      void startPlayback(clamped);
+      void play(clamped, undefined, clickOnly);
     } else {
+      setFailure(null);
       setLiveSection(clamped);
       setLivePos(null);
     }
@@ -155,6 +195,11 @@ export function usePlayback(
     mode,
     changeMode,
     playing,
+    status: failure ? (failure.kind === 'interrupted' ? 'interrupted' : 'error') : phase,
+    failure,
+    retry,
+    clickOnly: playing && clickOnly,
+    canPlayClick: !mix.muted.click && mix.clickGain > 0,
     playhead,
     setPlayhead,
     engineRef,
