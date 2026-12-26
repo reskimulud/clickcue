@@ -111,3 +111,27 @@ test('a failed batch skips queued files and ignores late sibling decodes', async
   await engine.start(options, next.asContext());
   assert.equal(next.decodeCount, 8);
 });
+
+test('repeated plays, restarts and jumps leave one run at most', async (t) => {
+  const { engine, ticks, frames, options } = setup(t);
+  options.song.sections.push({ ...options.song.sections[0]!, id: 'next' });
+  for (let i = 0; i < 8; i++) reference(options, 0, String(i));
+  for (let cycle = 0; cycle < 20; cycle++) {
+    const first = new AudioClock();
+    await engine.start(options, first.asContext());
+    engine.stop();
+    assert.equal(ticks.size + frames.size, 0);
+    const replay = new AudioClock();
+    await engine.start(options, replay.asContext());
+    assert.equal(replay.decodeCount, 0);
+    const jump = new AudioClock();
+    await engine.start({ ...options, startSectionIndex: 1, countIn: true }, jump.asContext());
+    assert.equal(replay.disconnected, replay.starts.length);
+    assert.equal(replay.closed, 1);
+    assert.equal(ticks.size, 1);
+    assert.equal(frames.size, 1);
+    engine.stop();
+    assert.equal(jump.disconnected, jump.starts.length);
+    assert.equal(ticks.size + frames.size, 0);
+  }
+});
