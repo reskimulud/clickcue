@@ -21,3 +21,9 @@ export async function runLimited<T>(
   }
   await Promise.all(Array.from({ length: Math.min(items.length, limit) }, worker));
 }
+
+// Encoded size is only a hint. Bound simultaneous file reads more tightly
+// for large inputs without assuming their decoded size.
+export function decodeLimit(files: Record<string, Blob>) {
+  return Object.values(files).some((file) => file.size > 8 * 2 ** 20) ? 2 : 4;
+}

@@ -1,4 +1,4 @@
-import { runLimited } from './decodeQueue';
+import { runLimited, decodeLimit } from './decodeQueue';
 import { base64ToBytes } from './mcue';
 import type { PlaybackOptions } from './audio';
 import type { CueEvent } from './timeline';
@@ -64,13 +64,7 @@ export class AudioCache {
         throw new PlaybackError({ kind: 'cue', sectionId, bar, beat });
       }
     }
-    // Bound transient input copies more tightly for large files. Encoded size
-    // is only a hint and cannot predict the size of decoded PCM.
-    const concurrency = Object.values(options.referenceFiles).some(
-      (file) => file.size > 8 * 2 ** 20,
-    )
-      ? 2
-      : 4;
+    const concurrency = decodeLimit(options.referenceFiles);
     await runLimited(options.song.references, concurrency, signal, async (track, index) => {
       const file = options.referenceFiles[track.sha256];
       if (!file || this.references.has(file)) return;

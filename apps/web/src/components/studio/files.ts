@@ -1,3 +1,4 @@
+import { runLimited } from '@/lib/decodeQueue';
 import type { ReferenceInfo, ReferenceTrack } from '@/lib/types';
 import { idbGet } from '@/lib/storage';
 import { sha256Hex } from '@/lib/mcue';
@@ -114,13 +115,12 @@ export function slugify(text: string): string {
   );
 }
 
-export async function restoreReferences(tracks: ReferenceTrack[]) {
+export async function restoreReferences(tracks: ReferenceTrack[], signal: AbortSignal) {
   const resolved: Record<string, File> = {};
-  await Promise.all(
-    tracks.map(async (track) => {
-      const file = await resolveStoredHandle(track, false);
-      if (file) resolved[track.sha256] = file;
-    }),
-  );
+  // Fingerprinting reads the complete file. Bound the simultaneous copies.
+  await runLimited(tracks, 4, signal, async (track) => {
+    const file = await resolveStoredHandle(track, false);
+    if (file && !signal.aborted) resolved[track.sha256] = file;
+  });
   return resolved;
 }
