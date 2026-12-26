@@ -1,270 +1,210 @@
 'use client';
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
-import { useEffect, useState } from 'react';
-import { getLocale, setLocale, t, type Locale } from '@/lib/i18n';
-import LanguageToggle from '@/components/LanguageToggle';
-import InfoTooltip from '@/components/InfoTooltip';
+import localFont from 'next/font/local';
+import { useEffect, useRef, useState } from 'react';
+import { getLocale, getLanguageName, LOCALES, setLocale, t, type Locale } from '@/lib/i18n';
 import Brand from '@/components/Brand';
+import LessonVideo from '@/components/LessonVideo';
+import { introductionVideo } from '@/content/tutorial/introductionVideo';
+import Hero from '@/components/landing/Hero';
+import Icon from '@/components/landing/Icon';
+import Showcase from '@/components/landing/Showcase';
+import FeatureArt from '@/components/landing/FeatureArt';
+import { benefits, faq, features, steps } from '@/components/landing/content';
+import './landing.css';
 
-function FeatureIcon({ name }: { name: 'click' | 'voice' | 'file' | 'local' | 'live' | 'offline' }) {
-  const paths: Record<typeof name, ReactNode> = {
-    click: (
-      <>
-        <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
-        <circle cx="12" cy="12" r="3.5" />
-        <path d="M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
-      </>
-    ),
-    voice: (
-      <>
-        <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" strokeLinecap="round" />
-      </>
-    ),
-    file: (
-      <>
-        <path d="M7 3h7l5 5v13H7z" strokeLinejoin="round" />
-        <path d="M14 3v5h5M10 13h6M10 17h6" strokeLinecap="round" />
-      </>
-    ),
-    local: (
-      <>
-        <path d="M3 7h7l2 2h9v10H3z" strokeLinejoin="round" />
-        <path d="M12 12v4M10 14h4" strokeLinecap="round" />
-      </>
-    ),
-    live: (
-      <>
-        <rect x="2.5" y="6" width="19" height="12" rx="2.5" />
-        <path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8" strokeLinecap="round" />
-      </>
-    ),
-    offline: (
-      <>
-        <path d="M12 20h.01" strokeLinecap="round" />
-        <path d="M8.5 16.5a5 5 0 017 0M5.5 13.5a9 9 0 0113 0M2.5 10.5a13 13 0 0119 0" strokeLinecap="round" />
-      </>
-    ),
-  };
+const inter = localFont({ src: './fonts/inter.woff2', weight: '100 900' });
+
+function Header({ locale, change }: { locale: Locale; change: (value: Locale) => void }) {
+  const [expanded, setExpanded] = useState(false);
+  const menu = useRef<HTMLButtonElement>(null);
+  const header = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!expanded) return;
+    function outside(e: Event) {
+      if (!header.current?.contains(e.target as Node)) setExpanded(false);
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setExpanded(false);
+        menu.current?.focus();
+      }
+    }
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [expanded]);
   return (
-    <span className="feature-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8">
-        {paths[name]}
-      </svg>
-    </span>
+    <header className="lp-header" ref={header}>
+      <div className="lp-width">
+        <Brand locale={locale} />
+        <div className="lp-tools">
+          <label className="lp-language">
+            <Icon name="globe" size={17} />
+            {locale.toUpperCase()}
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              aria-hidden="true"
+            >
+              <path d="m3 6 5 5 5-5" />
+            </svg>
+            <select
+              aria-label={t('studio.language', locale)}
+              value={locale}
+              onChange={(e) => change(e.target.value as Locale)}
+            >
+              {LOCALES.map((lang) => (
+                <option key={lang} value={lang}>
+                  {getLanguageName(lang)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Link className="lp-button lp-primary" href="/studio">
+            {t('nav.open-studio', locale)}
+            <Icon name="external" size={16} />
+          </Link>
+          <button
+            className="lp-menu"
+            aria-label="Menu"
+            ref={menu}
+            aria-expanded={expanded}
+            aria-controls="landing-nav"
+            onClick={() => setExpanded(!expanded)}
+          >
+            <Icon name={expanded ? 'close' : 'menu'} />
+          </button>
+        </div>
+        <nav
+          id="landing-nav"
+          aria-label={t('aria.main-nav', locale)}
+          className={expanded ? 'expanded' : ''}
+          onClick={() => setExpanded(false)}
+        >
+          <a href="#fitur">{t('nav.features', locale)}</a>
+          <a href="#cara-kerja">{t('nav.how-it-works', locale)}</a>
+          <Link href="/tutorial">{t('nav.tutorial', locale)}</Link>
+          <a href="#faq">FAQ</a>
+        </nav>
+      </div>
+    </header>
   );
 }
 
-const features = [
-  {
-    icon: 'click' as const,
-    title: 'feature.click.title',
-    body: 'feature.click.body',
-  },
-  {
-    icon: 'voice' as const,
-    title: 'feature.voice.title',
-    body: 'feature.voice.body',
-  },
-  {
-    icon: 'file' as const,
-    title: 'feature.file.title',
-    body: 'feature.file.body',
-  },
-  {
-    icon: 'local' as const,
-    title: 'feature.local.title',
-    body: 'feature.local.body',
-  },
-  {
-    icon: 'live' as const,
-    title: 'feature.live.title',
-    body: 'feature.live.body',
-  },
-  {
-    icon: 'offline' as const,
-    title: 'feature.offline.title',
-    body: 'feature.offline.body',
-  },
-];
-
 export default function LandingPage() {
-  const [locale, setLocaleState] = useState<Locale>('en');
-  const tt = (key: string, ...args: unknown[]) => t(key, locale, ...args);
-
-  useEffect(() => {
-    setLocaleState(getLocale());
-  }, []);
+  const [locale, updateLocale] = useState<Locale>('en');
+  const [videoKey, setVideoKey] = useState(0);
+  const demo = useRef<{ stop: () => void }>(null);
+  const tt = (key: string) => t(key, locale);
+  useEffect(() => updateLocale(getLocale()), []);
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
-  const handleLocaleChange = (next: Locale) => {
-    setLocaleState(next);
+  function change(next: Locale) {
+    updateLocale(next);
     setLocale(next);
-  };
-
+  }
   return (
-    <div className="landing">
-      <header className="nav">
-        <div className="nav-inner">
-          <Brand locale={locale} />
-          <nav className="nav-links" aria-label={tt('aria.main-nav')}>
-            <a href="#fitur">{tt('nav.features')}</a>
-            <a href="#cara-kerja">{tt('nav.how-it-works')}</a>
-            <Link href="/tutorial">{tt('nav.tutorial')}</Link>
-            <LanguageToggle locale={locale} onChange={handleLocaleChange} label={tt('studio.language')} />
-            <Link href="/studio" className="btn primary small">
-              {tt('nav.open-studio')}
-            </Link>
-          </nav>
-        </div>
-      </header>
-
+    <div className={'landing ' + inter.className} lang={locale}>
+      <Header locale={locale} change={change} />
       <main>
-        <section className="hero">
-          <div className="hero-glow" aria-hidden="true" />
-          <div className="hero-copy">
-            <span className="badge">{tt('badge')}</span>
-            <h1 dangerouslySetInnerHTML={{ __html: tt('hero.title') }} />
-            <p className="lead">{tt('hero.lead')}</p>
-            <div className="hero-cta">
-              <Link href="/studio" className="btn primary big">
-                {tt('hero.cta.open-studio')}
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </Link>
-              <a href="#cara-kerja" className="btn subtle big">
-                {tt('hero.cta.how-it-works')}
-              </a>
-            </div>
-            <p className="hero-note">
-              <InfoTooltip text={tt('tooltip.output')} label={tt('tooltip.info')} />
-              {tt('hero.note')}
-            </p>
-          </div>
-
-          <div className="hero-visual" aria-hidden="true">
-            <div className="mock-window">
-              <div className="mock-bar">
-                <span className="mock-dot" />
-                <span className="mock-title">{tt('mock.title')}</span>
-                <span className="pill ok">{tt('mock.pill')}</span>
-              </div>
-              <div className="mock-body">
-                <div className="mock-row">
-                  <span className="mock-label">{tt('mock.label.verse')}</span>
-                  <span className="mock-meta">{tt('mock.meta')}</span>
-                </div>
-                <div className="mock-clicks">
-                  {Array.from({ length: 16 }).map((_, index) => (
-                    <span
-                      key={index}
-                      className={index % 4 === 0 ? 'beat accent' : index % 2 === 0 ? 'beat' : 'beat sub'}
-                    />
-                  ))}
-                </div>
-                <div className="mock-cue">
-                  <span className="mock-cue-tag">{tt('mock.cue.tag')}</span>
-                  <strong>{tt('mock.cue.text')}</strong>
-                  <span className="mock-wave">
-                    {[6, 14, 20, 10, 24, 16, 8, 22, 12, 18, 6, 14, 20, 9, 16, 7].map((height, index) => (
-                      <i key={index} style={{ height: `${height}px` }} />
-                    ))}
-                  </span>
-                </div>
-                <div className="mock-controls">
-                  <span className="mock-play">{tt('mock.play')}</span>
-                  <span className="mock-rect">
-                    <i />
-                    <i />
-                    <i />
-                    <i />
-                  </span>
-                  <span className="mock-meta">{tt('mock.meta2')}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="strip" aria-label={tt('aria.highlights')}>
-          <div className="strip-item">
-            <strong>{tt('strip.account')}</strong>
-            <span>{tt('strip.account.body')}</span>
-          </div>
-          <div className="strip-item">
-            <strong>{tt('strip.backing')}</strong>
-            <span>{tt('strip.backing.body')}</span>
-          </div>
-          <div className="strip-item">
-            <strong>{tt('strip.share')}</strong>
-            <span>{tt('strip.share.body')}</span>
-          </div>
-        </section>
-
-        <section id="fitur" className="features">
-          <div className="section-head">
-            <span className="eyebrow">{tt('features.title')}</span>
-            <h2>{tt('features.heading')}</h2>
-            <p>{tt('features.body')}</p>
-          </div>
-          <div className="feature-grid">
+        <Hero locale={locale} ref={demo} onPlay={() => setVideoKey((v) => v + 1)} />
+        <ul className="lp-width lp-benefits" aria-label={t('aria.highlights', locale)}>
+          {benefits.map(([icon, label]) => (
+            <li key={icon}>
+              <Icon name={icon} size={21} />
+              {tt(label)}
+            </li>
+          ))}
+        </ul>
+        <Showcase locale={locale} />
+        <section id="fitur" className="lp-section lp-width lp-features">
+          <div className="lp-kicker">{t('nav.features', locale)}</div>
+          <h2>{tt('features.heading')}</h2>
+          <div className="lp-cards">
             {features.map((feature) => (
-              <article className="feature-card" key={feature.title}>
-                <FeatureIcon name={feature.icon} />
+              <article key={feature.icon}>
                 <h3>{tt(feature.title)}</h3>
-                <p>{tt(feature.body)}</p>
+                <p>{tt(feature.description)}</p>
+                <div className="lp-art" aria-hidden="true">
+                  <FeatureArt icon={feature.icon} />
+                </div>
               </article>
             ))}
           </div>
         </section>
-
-        <section id="cara-kerja" className="steps">
-          <div className="section-head">
-            <span className="eyebrow">{tt('steps.title')}</span>
-            <h2>{tt('steps.heading')}</h2>
-          </div>
-          <ol className="step-grid">
-            <li>
-              <span className="step-num">1</span>
-              <h3>{tt('step1.title')}</h3>
-              <p>{tt('step1.body')}</p>
-            </li>
-            <li>
-              <span className="step-num">2</span>
-              <h3>{tt('step2.title')}</h3>
-              <p>{tt('step2.body')}</p>
-            </li>
-            <li>
-              <span className="step-num">3</span>
-              <h3>{tt('step3.title')}</h3>
-              <p>{tt('step3.body')}</p>
-            </li>
-          </ol>
-          <Link href="/tutorial" className="btn subtle steps-tutorial">
-            {tt('steps.tutorial')} →
-          </Link>
-        </section>
-
-        <section className="cta-band">
+        <section id="cara-kerja" className="lp-width lp-section lp-learn">
           <div>
-            <span className="eyebrow">{tt('cta.title')}</span>
+            <div className="lp-kicker">{t('nav.how-it-works', locale)}</div>
+            <h2>{tt('steps.heading')}</h2>
+            <ol>
+              {steps.map(([title, detail], index) => (
+                <li key={title}>
+                  <span>0{index + 1}</span>
+                  <div>
+                    <h3>{tt(title)}</h3>
+                    <p>{tt(detail)}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <Link href="/tutorial">
+              {tt('steps.tutorial')}
+              <Icon name="arrow" size={18} />
+            </Link>
+          </div>
+          <LessonVideo
+            key={videoKey}
+            locale={locale}
+            video={introductionVideo}
+            slug="introduction"
+            onPlay={() => demo.current?.stop()}
+          />
+        </section>
+        <section className="lp-section lp-width lp-faq" id="faq">
+          <div>
+            <div className="lp-kicker">FAQ</div>
+            <h2>{tt('faq.heading')}</h2>
+          </div>
+          <div>
+            {faq.map(([title, body]) => (
+              <details key={title}>
+                <summary>{tt(title)}</summary>
+                <p>{tt(body)}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+        <section className="lp-section lp-end">
+          <div className="lp-width">
             <h2>{tt('cta.heading')}</h2>
             <p>{tt('cta.body')}</p>
+            <Link className="lp-button lp-primary" href="/studio">
+              {t('nav.open-studio', locale)}
+              <Icon name="arrow" size={19} />
+            </Link>
           </div>
-          <Link href="/studio" className="btn primary big">
-            {tt('cta.button')}
-          </Link>
         </section>
       </main>
-
-      <footer className="footer">
-        <div className="footer-inner">
-          <Brand locale={locale} />
-          <p>{tt('footer.tagline')}</p>
-        </div>
+      <footer className="lp-width lp-footer">
+        <Brand locale={locale} />
+        <span>{tt('footer.source')} · MIT</span>
+        <Link href="/studio">Studio</Link>
+        <Link href="/tutorial">{t('nav.tutorial', locale)}</Link>
+        <a href="https://github.com/reskimulud/clickcue">
+          GitHub <Icon name="external" size={15} />
+        </a>
       </footer>
     </div>
   );
