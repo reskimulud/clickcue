@@ -31,7 +31,8 @@
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run check:structure && npm test && npm run audit:ci",
     "test:e2e": "playwright test --config apps/web/playwright.config.ts",
     "test:visual": "npm run test:e2e -- --project=chromium --grep @visual",
-    "test:a11y": "npm run test:e2e -- --project=chromium --grep @a11y"
+    "test:a11y": "npm run test:e2e -- --project=chromium --project=mobile --grep @a11y",
+    "test:coverage": "npm run test:coverage --workspaces"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
