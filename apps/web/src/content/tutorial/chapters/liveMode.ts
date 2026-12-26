@@ -1,5 +1,4 @@
 import { pair, step, type Chapter } from '../model';
-import { keyboardShortcutsVideo } from '../videos';
 
 export const liveMode: Chapter = {
   title: pair('Live Mode', 'Mode Live'),
@@ -72,7 +71,14 @@ export const liveMode: Chapter = {
     {
       slug: 'keyboard-shortcuts',
       title: pair('Keyboard shortcuts', 'Pintasan keyboard'),
-      video: keyboardShortcutsVideo,
+      video: {
+        youtubeId: 'SmbNKt55EmM',
+        title: pair(
+          'Control Live Mode with keyboard shortcuts',
+          'Mengendalikan Mode Live dengan pintasan keyboard',
+        ),
+        duration: '1:37',
+      },
       intro: pair(
         'Control Live Mode from a keyboard while keeping your hands near your instrument.',
         'Kendalikan Mode Live lewat keyboard agar tangan tetap dekat dengan instrumen.',

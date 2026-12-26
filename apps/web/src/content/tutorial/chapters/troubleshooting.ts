@@ -1,8 +1,4 @@
 import { pair, step, type Chapter } from '../model';
-import { keyboardShortcutsVideo } from '../videos';
-
-// Set this ID when episode 11 is uploaded. Until then, show episode 10 with its own poster.
-const troubleshootingYouTubeId = '';
 
 export const troubleshooting: Chapter = {
   title: pair('Troubleshooting', 'Pemecahan masalah'),
@@ -10,16 +6,14 @@ export const troubleshooting: Chapter = {
     {
       slug: 'troubleshooting',
       title: pair('Fix common problems', 'Mengatasi masalah umum'),
-      video: troubleshootingYouTubeId
-        ? {
-            youtubeId: troubleshootingYouTubeId,
-            title: pair(
-              'Fix silent cues, missing audio and timing problems',
-              'Mengatasi cue senyap, audio yang hilang, dan masalah sinkronisasi',
-            ),
-            duration: '2:37',
-          }
-        : { ...keyboardShortcutsVideo, poster: 'keyboard-shortcuts' },
+      video: {
+        youtubeId: 'V7dWREz4JYg',
+        title: pair(
+          'Fix silent cues, missing audio and timing problems',
+          'Mengatasi cue senyap, audio yang hilang, dan masalah sinkronisasi',
+        ),
+        duration: '2:37',
+      },
       intro: pair(
         'Start with the symptom you hear or the warning on the Live Mode screen.',
         'Mulai dari gejala yang terdengar atau peringatan di layar Mode Live.',
