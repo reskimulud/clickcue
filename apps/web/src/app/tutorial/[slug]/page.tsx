@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { tutorialMetadata } from '@/content/tutorial/social';
 import { lessons } from '@/content/tutorial/lessons';
-import { Article } from '@/components/tutorial/Guide';
+import { LessonArticle } from '@/components/tutorial/LessonArticle';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -25,5 +25,5 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function LessonPage(props: Props) {
   const lesson = await findLesson(props);
-  return <Article slug={lesson.slug} />;
+  return <LessonArticle slug={lesson.slug} />;
 }

@@ -1,0 +1,221 @@
+.guide-main {
+  background:
+    radial-gradient(ellipse at 89% 0%, rgba(37, 99, 235, 0.09), transparent 50%), var(--bg);
+}
+.guide-page {
+  width: min(100% - 88px, 830px);
+  margin: auto;
+  padding: 50px 0 90px;
+  overflow-wrap: anywhere;
+}
+.guide-kicker,
+.guide-tip > strong {
+  font-size: 12px;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--primary-text);
+}
+.guide-page h1 {
+  font-size: clamp(32px, 4vw, 52px);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  margin: 12px 0 18px;
+}
+.guide-lead {
+  font-size: 18px;
+  color: #b3c1d7;
+  max-width: 66ch;
+  line-height: 1.6;
+}
+.guide-start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 24px 0 32px;
+}
+.guide-start .btn {
+  padding: 12px 20px;
+}
+.guide-page h2 {
+  font-size: 26px;
+  margin-top: 42px;
+  letter-spacing: -0.025em;
+}
+.guide-index {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 32px;
+  margin-top: 14px;
+}
+.guide-index section {
+  border-top: 1px solid var(--border-strong);
+  padding: 18px 0 8px;
+}
+.guide-index h3 {
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.guide-index h3 span {
+  color: var(--primary-text);
+  font-size: 13px;
+}
+.guide-index a {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  color: #bdcce2;
+}
+.guide-index a:hover,
+.guide-crumb a:hover {
+  color: var(--primary-text);
+}
+.guide-crumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #bfcee4;
+  font-size: 14px;
+  margin-bottom: 30px;
+}
+.guide-crumb a,
+.guide-crumb span {
+  color: var(--muted);
+}
+.guide-video-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: #f9a8d4;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.guide-steps {
+  margin: 32px 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.guide-steps li {
+  counter-increment: step;
+  position: relative;
+  padding: 0 0 0 46px;
+  margin: 28px 0;
+}
+.guide-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -2px;
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  font-size: 14px;
+  font-weight: 700;
+  border: 1px solid rgba(236, 72, 153, 0.34);
+  border-radius: 50%;
+  color: #f9a8d4;
+  background: rgba(236, 72, 153, 0.1);
+}
+.guide-steps p,
+.guide-tip p {
+  color: #d0d9e9;
+  font-size: 16px;
+  line-height: 1.75;
+}
+.guide-steps strong {
+  color: var(--fg);
+}
+.guide-shot {
+  margin: 18px 0 0;
+}
+.guide-shot > button {
+  display: block;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-deep);
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: zoom-in;
+  width: 100%;
+  box-shadow: var(--card-shadow);
+}
+.guide-shot > button:hover {
+  border-color: var(--primary-text);
+}
+.guide-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.guide-shot figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin-top: 9px;
+}
+.guide-shot figcaption span {
+  font-size: 19px;
+  line-height: 1;
+}
+.guide-tip {
+  border-left: 3px solid #60a5fa;
+  background: rgba(37, 99, 235, 0.1);
+  border-radius: 0 12px 12px 0;
+  padding: 16px 20px;
+}
+.guide-tip > strong {
+  color: #93c5fd;
+}
+.guide-tip p {
+  font-size: 15px;
+  margin-top: 4px;
+}
+.guide-tip.important {
+  border-color: var(--warn);
+  background: rgba(245, 158, 11, 0.07);
+}
+.guide-tip.important > strong {
+  color: #fcd34d;
+}
+.guide-read {
+  margin-top: 26px;
+}
+.guide-read[aria-pressed='true'] {
+  color: var(--ok);
+  border-color: #34d39980;
+}
+.guide-pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  border-top: 1px solid var(--border-strong);
+  margin-top: 32px;
+  padding-top: 22px;
+}
+.guide-pager a {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.guide-pager a:last-child {
+  text-align: right;
+}
+.guide-pager a span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.guide-pager a:hover {
+  color: var(--primary-text);
+}

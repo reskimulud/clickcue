@@ -1,0 +1,115 @@
+@media (max-width: 900px) {
+  .guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide-side,
+  .guide-home,
+  .guide-header .lang-toggle > span {
+    display: none;
+  }
+  .guide .guide-menu {
+    display: flex;
+    order: -1;
+    gap: 6px;
+  }
+  .guide-header {
+    gap: 12px;
+    padding: 12px 16px;
+  }
+  .guide-page {
+    width: min(100% - 48px, 740px);
+    padding: 34px 0 56px;
+  }
+}
+@media (max-width: 640px) {
+  .guide-header {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .guide-header .brand-wordmark,
+  .guide-menu span,
+  .guide-header .btn svg {
+    display: none;
+  }
+  .guide .guide-menu {
+    padding: 8px 5px;
+  }
+  .guide-header .lang-toggle {
+    padding: 0 7px;
+  }
+  .guide-header .lang-toggle select {
+    font-size: 12px;
+    padding-right: 15px;
+    max-width: 140px;
+  }
+  .guide-header .btn {
+    padding: 9px;
+    font-size: 12px;
+  }
+  .guide-page {
+    width: calc(100% - 36px);
+  }
+  .guide-page h1 {
+    font-size: 32px;
+  }
+  .guide-lead {
+    font-size: 16px;
+  }
+  .guide-index {
+    grid-template-columns: 1fr;
+  }
+  .guide-steps li {
+    padding-left: 34px;
+  }
+  .guide-steps li::before {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+    top: 1px;
+  }
+  .guide-steps .guide-shot {
+    margin-left: -34px;
+  }
+  .guide-steps p,
+  .guide-tip p {
+    font-size: 15px;
+  }
+  .guide-start .btn {
+    font-size: 13px;
+    padding: 11px 15px;
+  }
+  .guide-pager a {
+    font-size: 14px;
+  }
+}
+@media (max-width: 365px) {
+  .guide-header {
+    gap: 5px;
+    padding: 9px 8px;
+  }
+  .guide-header .lang-toggle select {
+    max-width: 118px;
+    font-size: 10px;
+  }
+  .guide-header .btn {
+    font-size: 11px;
+    padding-inline: 7px;
+  }
+}
+
+.guide-skip {
+  position: fixed;
+  z-index: 2;
+  top: 8px;
+  left: 8px;
+  transform: translateY(-150%);
+  padding: 10px;
+  background: var(--card);
+  border-radius: 8px;
+}
+.guide-skip:focus {
+  transform: none;
+}
+.guide-contents nav a {
+  scroll-margin-block: 18px;
+}
