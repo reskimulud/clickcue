@@ -25,6 +25,9 @@ export function usePlayback(
   const engineRef = useRef<PlaybackEngine | null>(null);
 
   useEffect(() => {
+    engineRef.current?.retainReferences(refFiles);
+  }, [refFiles]);
+  useEffect(() => {
     engineRef.current?.setMix(mix);
   }, [mix]);
   useEffect(() => {
@@ -185,6 +188,7 @@ export function usePlayback(
   }, [mode]);
   function resetPlayback() {
     stopPlayback();
+    engineRef.current = null;
     stopPreview();
     setLiveSection(0);
     setPlayhead(0);

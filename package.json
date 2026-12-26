@@ -32,7 +32,8 @@
     "test:e2e": "playwright test --config apps/web/playwright.config.ts",
     "test:visual": "npm run test:e2e -- --project=chromium --grep @visual",
     "test:a11y": "npm run test:e2e -- --project=chromium --project=mobile --grep @a11y",
-    "test:coverage": "npm run test:coverage --workspaces"
+    "test:coverage": "npm run test:coverage --workspaces",
+    "benchmark:audio": "playwright test --config apps/web/benchmarks/config.ts"
   },
   "devDependencies": {
     "concurrently": "10.1.0",

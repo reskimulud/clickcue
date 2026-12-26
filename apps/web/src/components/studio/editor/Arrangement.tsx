@@ -149,7 +149,12 @@ export default function Arrangement({
             {tt('arrange.master-db')}
           </div>
           <div className="master-body">
-            <LevelMeter engineRef={engineRef} source="master" active={playing} vertical />
+            <LevelMeter
+              engineRef={engineRef}
+              source="master"
+              active={playback.status === 'playing'}
+              vertical
+            />
             <div className="master-scale" aria-hidden="true">
               <span>0</span>
               <span>−12</span>

@@ -1,10 +1,10 @@
-import { useRef } from 'react';
-import { createDefaultProject, type CueAudio, type Project } from '@/lib/types';
+import { useEffect, useRef } from 'react';
+import { createDefaultProject } from '@/lib/types';
 import type { Locale } from '@/lib/i18n';
 import { idbSet } from '@/lib/storage';
 import { buildMcue, MCUE_EXTENSION, parseMcue } from '@/lib/mcue';
 import type { StudioMessages } from '../types';
-import { downloadBytes, slugify, restoreReferences } from '../files';
+import { downloadBytes, slugify } from '../files';
 import type { StudioProject } from './useProject';
 
 export function useProjectFiles(
@@ -14,19 +14,22 @@ export function useProjectFiles(
   resetEditor: () => void,
 ) {
   const mcueInputRef = useRef<HTMLInputElement>(null);
-  const { project, setProject, audioMap, setAudioMap, setRefFiles } = state;
-  function load(next: Project, audio: Record<string, CueAudio>) {
-    resetEditor();
-    setProject(next);
-    setAudioMap(audio);
-    setRefFiles({});
-  }
+  const { project, audioMap, loadProject } = state;
+  const openRequest = useRef(0);
+  useEffect(() => {
+    const cancel = () => {
+      openRequest.current++;
+    };
+    return cancel;
+  }, []);
 
   function newProject() {
     if (!window.confirm(tt('notify.new-project.confirm'))) {
       return;
     }
-    load(createDefaultProject(locale), {});
+    openRequest.current++;
+    resetEditor();
+    void loadProject(createDefaultProject(locale), {});
     notify(tt('notify.new-project.created'));
   }
 
@@ -37,18 +40,24 @@ export function useProjectFiles(
   }
 
   async function openMcueFile(file: File) {
+    const request = ++openRequest.current;
     try {
-      const bundle = parseMcue(new Uint8Array(await file.arrayBuffer()));
-      load(bundle.project, bundle.audio);
+      const bytes = await file.arrayBuffer();
+      if (request !== openRequest.current) return;
+      const bundle = parseMcue(new Uint8Array(bytes));
+      resetEditor();
+      const restore = loadProject(bundle.project, bundle.audio);
       await Promise.all(
         Object.entries(bundle.audio).map(([key, item]) =>
           idbSet('tts', key, item).catch(() => undefined),
         ),
       );
 
-      setRefFiles(await restoreReferences(bundle.project.song.references));
+      await restore;
+      if (request !== openRequest.current) return;
       notify(tt('notify.project-opened'));
     } catch (err) {
+      if (request !== openRequest.current) return;
       notify((err as Error).message || tt('notify.project-open-error'));
     }
   }

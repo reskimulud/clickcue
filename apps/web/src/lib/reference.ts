@@ -38,9 +38,12 @@ export function computePeaks(channels: Float32Array[], buckets: number): number[
 export async function decodeReferencePeaks(
   file: Blob,
   buckets = 700,
+  signal?: AbortSignal,
 ): Promise<{ duration: number; peaks: number[] }> {
-  const ctx = offlineContext();
-  const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
+  const bytes = await file.arrayBuffer();
+  if (signal?.aborted) throw new Error('Waveform cancelled');
+  const buffer = await offlineContext().decodeAudioData(bytes);
+  if (signal?.aborted) throw new Error('Waveform cancelled');
   const channels: Float32Array[] = [];
   for (let c = 0; c < Math.min(2, buffer.numberOfChannels); c++) {
     channels.push(buffer.getChannelData(c));

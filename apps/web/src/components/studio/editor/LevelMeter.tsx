@@ -3,7 +3,10 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import type { PlaybackEngine, TrackLevel } from '@/lib/audio';
 
-const MIN_DB = -60;
+import { MIN_DB } from '@/lib/mix';
+import { MeterScheduler } from '@/lib/meterScheduler';
+
+const meters = new MeterScheduler();
 
 export default function LevelMeter({
   engineRef,
@@ -26,18 +29,31 @@ export default function LevelMeter({
       fill.style.transform = `${scale}(0)`;
       return;
     }
-    let frame = 0;
     let shown = 0;
-    const tick = () => {
+    let previous = '';
+    let visible = true;
+    const observer =
+      source.startsWith('reference:') && typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver((entries) => {
+            visible = entries.at(-1)?.isIntersecting ?? true;
+          })
+        : null;
+    // Observe the outer meter. A silent fill can have a zero-width transform.
+    if (fill.parentElement) observer?.observe(fill.parentElement);
+    const unsubscribe = meters.subscribe((elapsed) => {
+      if (!visible) return;
       const db = engineRef.current?.getLevel(source) ?? MIN_DB;
       const target = Math.max(0, Math.min(1, (db - MIN_DB) / -MIN_DB));
-      // Simple decay so the meter stays readable between frames.
-      shown = target > shown ? target : Math.max(target, shown - 0.04);
-      fill.style.transform = `${scale}(${shown.toFixed(3)})`;
-      frame = requestAnimationFrame(tick);
+      // Preserve the old 0.04 per 60 Hz frame decay at other frame rates.
+      shown = Math.max(target, shown - 0.0024 * elapsed);
+      const value = shown.toFixed(3);
+      if (value !== previous) fill.style.transform = `${scale}(${value})`;
+      previous = value;
+    });
+    return () => {
+      unsubscribe();
+      observer?.disconnect();
     };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
   }, [active, engineRef, source, vertical]);
 
   const tone = source.startsWith('reference:') ? 'reference' : source;

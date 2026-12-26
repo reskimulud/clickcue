@@ -76,7 +76,7 @@ export default function MixerChannel({
       <LevelMeter
         engineRef={playback.engineRef}
         source={reference ? `reference:${source.sha256}` : source}
-        active={playback.playing}
+        active={playback.status === 'playing'}
       />
     </div>
   );

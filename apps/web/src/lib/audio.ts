@@ -57,6 +57,10 @@ export class PlaybackEngine {
     }
   }
 
+  retainReferences(files: Record<string, Blob>) {
+    this.cache.retainReferences(files);
+  }
+
   stop() {
     this.current?.stop();
     this.current = null;
@@ -80,7 +84,7 @@ class PlaybackRun {
   }
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
-  private sources: AudioScheduledSourceNode[] = [];
+  private readonly sources = new Set<AudioScheduledSourceNode>();
   private tickId: number | null = null;
   private rafId: number | null = null;
   private referenceNodes = new Map<string, { gain: GainNode; analyser: AnalyserNode }>();
@@ -194,7 +198,7 @@ class PlaybackRun {
         );
         this.referenceNodes.set(track.sha256, { gain, analyser });
         this.analysers.set(`reference:${track.sha256}`, analyser);
-        this.sources.push(source);
+        this.trackSource(source);
       }
 
       let pointer = 0;
@@ -261,6 +265,7 @@ class PlaybackRun {
     this.tickId = null;
     this.rafId = null;
     for (const source of this.sources) {
+      source.onended = null;
       try {
         source.stop();
       } catch {
@@ -272,7 +277,7 @@ class PlaybackRun {
         // ignore
       }
     }
-    this.sources = [];
+    this.sources.clear();
     try {
       this.master?.disconnect();
     } catch {
@@ -323,6 +328,14 @@ class PlaybackRun {
     }
   }
 
+  private trackSource(source: AudioScheduledSourceNode) {
+    this.sources.add(source);
+    source.onended = () => {
+      source.onended = null;
+      if (this.sources.delete(source)) source.disconnect();
+    };
+  }
+
   private scheduleClick(
     ctx: AudioContext,
     dest: AudioNode,
@@ -341,7 +354,7 @@ class PlaybackRun {
     osc.connect(gain).connect(dest);
     osc.start(when);
     osc.stop(when + 0.07);
-    this.sources.push(osc);
+    this.trackSource(osc);
   }
 
   private scheduleCue(
@@ -362,7 +375,7 @@ class PlaybackRun {
     panner.pan.value = Math.min(1, Math.max(-1, cue.pan));
     source.connect(gain).connect(panner).connect(dest);
     source.start(when);
-    this.sources.push(source);
+    this.trackSource(source);
   }
 }
 
