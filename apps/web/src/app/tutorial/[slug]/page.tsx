@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { tutorialMetadata } from '@/content/tutorial/social';
 import { lessons } from '@/content/tutorial/lessons';
 import { Article } from '@/components/tutorial/Guide';
 
@@ -19,8 +20,7 @@ async function findLesson({ params }: Props) {
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const lesson = await findLesson(props);
-  return { title: lesson.title.en + ' · Tutorial', description: lesson.intro.en };
+  return tutorialMetadata(await findLesson(props));
 }
 
 export default async function LessonPage(props: Props) {
