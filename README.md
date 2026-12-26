@@ -200,6 +200,7 @@ Env is split per workspace:
 | `UPSTASH_REDIS_REST_TOKEN` | `apps/api/.env` | — | Upstash Redis REST token. |
 | `PORT` | API runtime | `3001` | API listen port (set by Docker Compose/Vercel; not in `.env.example`). |
 | `NEXT_PUBLIC_API_URL` | root `.env` | `http://localhost:3001` (web fallback) | Public API URL baked into the web build (Docker build arg). Local dev falls back to `http://localhost:3001`; override in `apps/web/.env.local` if needed. |
+| `SITE_URL` | Web build, `apps/web/.env.local` or root `.env` for Compose | `http://localhost:3000` (Next.js) | Public web origin for canonical links and social previews. Compose uses `https://${DOMAIN}` when this is empty. |
 | `DOMAIN` | root `.env` | — | Public web domain for Caddy/Docker Compose. |
 | `API_DOMAIN` | root `.env` | — | Public API domain for Caddy/Docker Compose. |
 
@@ -257,7 +258,9 @@ API logs include a `[Bootstrap]` warning when `GOOGLE_TTS_API_KEY` is missing, p
 
 ### Link previews
 
-The web build uses `https://clickcue-umber.vercel.app` for canonical links, Open Graph and X cards. For a different deployment, set `SITE_URL` to the public web origin before building. Docker Compose derives it from `DOMAIN`.
+Set `SITE_URL` to the public web origin before building for production. Next.js uses it for canonical links, Open Graph URLs and X card images. If the value is empty or missing, Next.js falls back to `http://localhost:3000`, which external crawlers cannot reach. Rebuild after changing the value.
+
+For local development, set `SITE_URL` in `apps/web/.env.local` to override the default. Docker Compose reads the root `.env` and passes `SITE_URL` or `https://${DOMAIN}` to the web build.
 
 The 1200 × 630 images live in [apps/web/public/og](apps/web/public/og). Tutorial pages use JPEG exports of the video posters. Lessons without a video share a related poster, as defined in [social.ts](apps/web/src/content/tutorial/social.ts).
 
@@ -267,7 +270,7 @@ GitHub uses a separate [1280 × 640 social preview](docs/assets/github-social-pr
 
 Two projects from the same repo:
 
-- **Web**: Root Directory `apps/web`, env `NEXT_PUBLIC_API_URL` = public API URL.
+- **Web** — Set the Root Directory to `apps/web`. Set `NEXT_PUBLIC_API_URL` to the public API URL and `SITE_URL` to the public web origin (for example, `https://clickcue-umber.vercel.app`). Redeploy after changing these settings.
 - **API**: Root Directory `apps/api`, env `GOOGLE_TTS_API_KEY`, `WEB_ORIGIN` (web origin), `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and `NODE_OPTIONS=--experimental-require-module`.
 
 `NODE_OPTIONS=--experimental-require-module` is required because Vercel disables `require(esm)` by default, while `@fastify/middie` (inside `@nestjs/platform-fastify`) still loads the ESM-only `path-to-regexp` with `require()`. Add it to the API project's Environment Variables for Production/Preview, then redeploy — environment changes only apply to new deployments.
@@ -281,14 +284,14 @@ A Dockerfile is prepared but has not been tested on the original development mac
 ```bash
 cp .env.example .env
 cp apps/api/.env.example apps/api/.env
-# root .env: DOMAIN, API_DOMAIN, NEXT_PUBLIC_API_URL
+# root .env: DOMAIN, API_DOMAIN, NEXT_PUBLIC_API_URL, optional SITE_URL
 # apps/api/.env: WEB_ORIGIN, GOOGLE_TTS_API_KEY, Upstash
 docker compose up -d --build
 ```
 
 - `web` on port 3000, `api` on port 3001 (not published), `caddy` handles HTTPS for `DOMAIN` and `API_DOMAIN`.
 - Point DNS for `DOMAIN` and `API_DOMAIN` to the VPS before starting so Caddy can obtain certificates.
-- `api` reads `apps/api/.env` via compose `env_file`; root `.env` supplies the `NEXT_PUBLIC_API_URL` build arg and Caddy's `DOMAIN`/`API_DOMAIN`.
+- The API reads `apps/api/.env` via Compose. The root `.env` supplies the web build arguments and both Caddy domains.
 
 ## Known limitations
 

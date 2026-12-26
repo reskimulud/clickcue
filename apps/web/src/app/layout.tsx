@@ -5,7 +5,7 @@ import { pageMetadata } from '@/lib/social';
 import { getLocale } from '@/lib/i18n';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.SITE_URL || 'https://clickcue-umber.vercel.app'),
+  metadataBase: new URL(process.env.SITE_URL || 'http://localhost:3000'),
   ...pageMetadata({
     path: '/',
     title: 'ClickCue — Click tracks and voice cues for in-ear monitoring',
