@@ -18,7 +18,8 @@ for (const [width, height] of sizes) {
         await page.evaluate(() => document.documentElement.scrollWidth),
         name,
       ).toBeLessThanOrEqual(width);
-      if (snapshots.includes(width)) await expect(page).toHaveScreenshot(`${name}-${width}.png`);
+      if (snapshots.includes(width))
+        await expect.soft(page).toHaveScreenshot(`${name}-${width}.png`);
     }
     await page.goto('/');
     await expect(page.locator('h1')).toContainText('Stay on beat.');

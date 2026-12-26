@@ -19,7 +19,10 @@ export default defineConfig({
     toHaveScreenshot: { animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.001 },
   },
   snapshotPathTemplate: '{testDir}/screenshots/{arg}{ext}',
-  reporter: [['list'], ['html', { open: 'never', outputFolder: './playwright-report' }]],
+  reporter: [
+    [process.env.GITHUB_ACTIONS ? 'github' : 'list'],
+    ['html', { open: 'never', outputFolder: './playwright-report' }],
+  ],
   use: {
     baseURL,
     locale: 'en-US',
