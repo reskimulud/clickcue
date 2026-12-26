@@ -21,9 +21,27 @@
     "dev:api": "npm run dev -w @clickcue/api",
     "build": "npm run build -w @clickcue/api && npm run build -w @clickcue/web",
     "test": "npm test -w @clickcue/web && npm test -w @clickcue/api",
-    "audit:ci": "npm audit --omit=dev --audit-level=high"
+    "audit:ci": "npm audit --omit=dev --audit-level=high",
+    "lint": "eslint . --max-warnings 9",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier \"**/*.{ts,tsx,js,mjs,css}\" --write",
+    "format:check": "prettier \"**/*.{ts,tsx,js,mjs,css}\" --check",
+    "typecheck": "npm run typecheck --workspaces",
+    "check:structure": "node scripts/check-structure.mjs",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm run check:structure && npm test && npm run audit:ci",
+    "test:e2e": "playwright test --config apps/web/playwright.config.ts",
+    "test:visual": "npm run test:e2e -- --project=chromium --grep @visual",
+    "test:a11y": "npm run test:e2e -- --project=chromium --grep @a11y"
   },
   "devDependencies": {
-    "concurrently": "10.1.0"
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "concurrently": "10.1.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "eslint-config-prettier": "10.2.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0"
   }
 }

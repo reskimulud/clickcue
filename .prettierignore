@@ -1,0 +1,7 @@
+**/.next/
+**/dist/
+**/next-env.d.ts
+**/coverage/
+**/playwright-report/
+**/test-results/
+package-lock.json
