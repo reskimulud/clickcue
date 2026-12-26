@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { resumeAudio } from '@/lib/audioRun';
 import { PlaybackEngine } from '@/lib/audio';
 import { parseMcue } from '@/lib/mcue';
 import { demo, demoMix, type Muted } from '../demo';
@@ -71,8 +72,12 @@ export function useSoundCheck(onPlay: () => void) {
         void context.close().catch(() => {});
       };
       signal.addEventListener('abort', close, { once: true });
-      const [, bundle] = await Promise.all([context.resume(), data.current ?? loadDemo(signal)]);
+      const [, bundle] = await Promise.all([
+        resumeAudio(context, signal),
+        data.current ?? loadDemo(signal),
+      ]);
       if (signal.aborted) return;
+      if (context.state !== 'running') throw new Error('Audio interrupted');
       data.current = bundle;
       // The playback engine owns and closes the context from here.
       signal.removeEventListener('abort', close);
@@ -82,6 +87,12 @@ export function useSoundCheck(onPlay: () => void) {
           mix: demoMix(bundle.song, latestMix.current),
           startSectionIndex: 0,
           countIn: false,
+          onStarted: () => setStatus('playing'),
+          onInterrupted: () => {
+            if (signal.aborted) return;
+            stop();
+            setStatus('error');
+          },
           onPosition: (position) => setTime(position.time),
           onEnded: () => {
             setTime(demo.duration);
@@ -90,7 +101,6 @@ export function useSoundCheck(onPlay: () => void) {
         },
         context,
       );
-      if (!signal.aborted) setStatus('playing');
     } catch {
       if (signal.aborted) return;
       stop();
