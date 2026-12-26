@@ -6,7 +6,7 @@ services:
       args:
         # Public API URL (HTTPS), baked in at Next.js build time
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?set NEXT_PUBLIC_API_URL}
-        SITE_URL: ${SITE_URL:-https://${DOMAIN}}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://${DOMAIN}}
     restart: unless-stopped
     depends_on:
       - api
