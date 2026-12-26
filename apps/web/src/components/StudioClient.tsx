@@ -247,7 +247,11 @@ function SpeakerIcon({ muted }: { muted: boolean }) {
       aria-hidden="true"
     >
       <path d="M4 9v6h4l5 4V5L8 9H4z" />
-      {muted ? <path d="M17 9l4 6M21 9l-4 6" /> : <path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11" />}
+      {muted ? (
+        <path d="M17 9l4 6M21 9l-4 6" />
+      ) : (
+        <path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11" />
+      )}
     </svg>
   );
 }
@@ -355,9 +359,9 @@ export default function StudioClient() {
   const [snapReference, setSnapReference] = useState(true);
   const [dragSectionId, setDragSectionId] = useState<string | null>(null);
   const [openSectionCard, setOpenSectionCard] = useState<'order' | 'detail' | null>('detail');
-  const [waveforms, setWaveforms] = useState<
-    Record<string, { duration: number; peaks: number[] }>
-  >({});
+  const [waveforms, setWaveforms] = useState<Record<string, { duration: number; peaks: number[] }>>(
+    {},
+  );
   const [waveformBusy, setWaveformBusy] = useState<Record<string, boolean>>({});
 
   const [locale, setLocaleState] = useState<Locale>('en');
@@ -418,14 +422,18 @@ export default function StudioClient() {
   }, [notice]);
 
   useEffect(() => {
-    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
+    if (
+      typeof navigator !== 'undefined' &&
+      'serviceWorker' in navigator &&
+      process.env.NODE_ENV === 'production'
+    ) {
       navigator.serviceWorker.register('/sw.js').catch(() => undefined);
     }
   }, []);
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+    void (async () => {
       let next: Project | null = null;
       try {
         const saved = await idbGet<Project>('kv', SAVE_KEY);
@@ -481,11 +489,7 @@ export default function StudioClient() {
     for (const track of project?.song.references ?? []) {
       const { sha256 } = track;
       const file = refFiles[sha256];
-      if (
-        !file ||
-        waveformDoneRef.current.has(sha256) ||
-        waveformPendingRef.current.has(sha256)
-      ) {
+      if (!file || waveformDoneRef.current.has(sha256) || waveformPendingRef.current.has(sha256)) {
         continue;
       }
       waveformPendingRef.current.add(sha256);
@@ -517,7 +521,9 @@ export default function StudioClient() {
       decodeBase64Duration(item.base64)
         .then((duration) => {
           if (!Number.isFinite(duration) || duration <= 0) return;
-          setCueDurations((prev) => (prev[key] === undefined ? { ...prev, [key]: duration } : prev));
+          setCueDurations((prev) =>
+            prev[key] === undefined ? { ...prev, [key]: duration } : prev,
+          );
         })
         .catch(() => undefined)
         .finally(() => pendingDurationsRef.current.delete(key));
@@ -530,14 +536,10 @@ export default function StudioClient() {
       clickGain: safeGain(project?.song.clickGain, 1),
       cueGain: safeGain(project?.song.cueGain, 1),
       referenceGains: Object.fromEntries(
-        (project?.song.references ?? []).map((track) => [
-          track.sha256,
-          safeGain(track.gain, 0.7),
-        ]),
+        (project?.song.references ?? []).map((track) => [track.sha256, safeGain(track.gain, 0.7)]),
       ),
       muted,
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project?.song.clickGain, project?.song.cueGain, project?.song.references, muted]);
 
   function setTrackGain(track: TrackName, value: number) {
@@ -686,7 +688,9 @@ export default function StudioClient() {
       }
       return prev;
     });
-    setLiveSection((index) => Math.max(0, Math.min(index, (project?.song.sections.length ?? 2) - 2)));
+    setLiveSection((index) =>
+      Math.max(0, Math.min(index, (project?.song.sections.length ?? 2) - 2)),
+    );
   }
 
   function addCueAtPlayhead() {
@@ -965,9 +969,8 @@ export default function StudioClient() {
   function setReferenceOffset(sha256: string, value: number) {
     if (!project || !Number.isFinite(value)) return;
     const clamped =
-      Math.round(
-        Math.min(MAX_REFERENCE_OFFSET, Math.max(-MAX_REFERENCE_OFFSET, value)) * 1000,
-      ) / 1000;
+      Math.round(Math.min(MAX_REFERENCE_OFFSET, Math.max(-MAX_REFERENCE_OFFSET, value)) * 1000) /
+      1000;
     if (playing) stopPlayback();
     updateSong((song) => ({
       ...song,
@@ -1025,11 +1028,7 @@ export default function StudioClient() {
   }
 
   function newProject() {
-    if (
-      !window.confirm(
-        tt('notify.new-project.confirm'),
-      )
-    ) {
+    if (!window.confirm(tt('notify.new-project.confirm'))) {
       return;
     }
     stopPlayback();
@@ -1146,7 +1145,6 @@ export default function StudioClient() {
       window.removeEventListener('pointerup', onEnd);
       window.removeEventListener('pointercancel', onEnd);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dragSectionId]);
 
   useEffect(() => {
@@ -1154,7 +1152,6 @@ export default function StudioClient() {
     engineRef.current?.stop();
     setPlaying(false);
     setLivePos(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
   useEffect(() => {
@@ -1295,12 +1292,15 @@ export default function StudioClient() {
   const displaySpan = timeline?.spans[displaySectionIndex];
   const nextCue = useMemo(() => {
     if (!timeline) return null;
-    const fromTime = livePos ? livePos.time + 0.02 : (timeline.spans[selectedSectionIndex]?.start ?? 0);
+    const fromTime = livePos
+      ? livePos.time + 0.02
+      : (timeline.spans[selectedSectionIndex]?.start ?? 0);
     return timeline.cues.find((entry) => entry.time >= fromTime) ?? null;
   }, [timeline, livePos, selectedSectionIndex]);
   const missingCues = (project?.song.cues ?? []).filter((cue) => cue.text.trim() && !hasAudio(cue));
   const sectionName = (sectionId: string) =>
-    project?.song.sections.find((section) => section.id === sectionId)?.name ?? tt('inspector.section');
+    project?.song.sections.find((section) => section.id === sectionId)?.name ??
+    tt('inspector.section');
 
   if (!ready || !project) {
     return (
@@ -1313,8 +1313,7 @@ export default function StudioClient() {
   const references = project.song.references;
   const connectedReferences = references.filter((track) => refFiles[track.sha256]).length;
   const referenceEnd = references.reduce(
-    (end, track) =>
-      Math.max(end, track.offset + (waveforms[track.sha256]?.duration ?? 0)),
+    (end, track) => Math.max(end, track.offset + (waveforms[track.sha256]?.duration ?? 0)),
     0,
   );
 
@@ -1341,8 +1340,16 @@ export default function StudioClient() {
   }
   const cueLaneHeight = Math.max(1, cueRowEnds.length) * CUE_ROW_STEP + 6;
   const fixedTrackHeight =
-    RULER_HEIGHT + CLICK_LANE_HEIGHT + cueLaneHeight + DIVIDER_HEIGHT + REF_GROUP_HEIGHT + REF_ADD_HEIGHT;
-  const refListHeight = Math.min(REF_LIST_MAX_HEIGHT, Math.max(1, references.length) * REF_LANE_HEIGHT);
+    RULER_HEIGHT +
+    CLICK_LANE_HEIGHT +
+    cueLaneHeight +
+    DIVIDER_HEIGHT +
+    REF_GROUP_HEIGHT +
+    REF_ADD_HEIGHT;
+  const refListHeight = Math.min(
+    REF_LIST_MAX_HEIGHT,
+    Math.max(1, references.length) * REF_LANE_HEIGHT,
+  );
   const cueEndPx = cueItems.reduce((end, item) => Math.max(end, item.left + item.width), 0);
   const contentWidth = Math.max(
     320,
@@ -1420,7 +1427,11 @@ export default function StudioClient() {
       {notice ? (
         <div className={`notice ${notice.kind}`} role="status" aria-live="polite">
           <span>{notice.text}</span>
-          <button type="button" onClick={() => setNotice(null)} aria-label={tt('aria.close-notification')}>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            aria-label={tt('aria.close-notification')}
+          >
             ×
           </button>
         </div>
@@ -1433,9 +1444,7 @@ export default function StudioClient() {
               <span>{tt('project.title-label')}</span>
               <input
                 value={project.song.title}
-                onChange={(event) =>
-                  updateSong((song) => ({ ...song, title: event.target.value }))
-                }
+                onChange={(event) => updateSong((song) => ({ ...song, title: event.target.value }))}
                 placeholder={tt('project.title-placeholder')}
                 maxLength={120}
               />
@@ -1474,7 +1483,12 @@ export default function StudioClient() {
               </div>
               <div className="song-meta">
                 <span>
-                  {tt('project.sections-count', sections.length, formatTime(totalDuration), project.song.cues.length)}
+                  {tt(
+                    'project.sections-count',
+                    sections.length,
+                    formatTime(totalDuration),
+                    project.song.cues.length,
+                  )}
                   <InfoTooltip text={tt('tooltip.output')} label={tt('tooltip.info')} />
                 </span>
               </div>
@@ -1482,186 +1496,132 @@ export default function StudioClient() {
           </div>
 
           <div className="editor-workspace">
-          <section className="panel arrange-panel" aria-label={tt('aria.arrangement')}>
-            <div className="transport">
-              <button
-                type="button"
-                className="btn primary"
-                onClick={() => void startEditorPlayback()}
-                disabled={sections.length === 0 || rendering !== null}
-              >
-                {playing ? (
-                  <>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor">
-                      <rect x="7" y="7" width="10" height="10" rx="2" />
-                    </svg>
-                    {tt('transport.stop')}
-                  </>
-                ) : (
-                  <>
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor">
-                      <path d="M8 5.5v13l11-6.5z" />
-                    </svg>
-                    {tt('transport.play')}
-                  </>
-                )}
-              </button>
-              <span className="transport-time" aria-live="off">
-                {formatTime(playhead)} / {formatTime(totalDuration)}
-              </span>
-              <span className="pill">
-                {tt('transport.cue-count', project.song.cues.length)}
-              </span>
-              <div className="transport-tools">
-                <button type="button" className="btn subtle small" onClick={addSection}>
-                  {tt('transport.add-section')}
-                </button>
-                <button type="button" className="btn subtle small" onClick={addCueAtPlayhead}>
-                  {tt('transport.add-cue')}
-                </button>
+            <section className="panel arrange-panel" aria-label={tt('aria.arrangement')}>
+              <div className="transport">
                 <button
                   type="button"
-                  className="btn subtle small"
-                  onClick={() => void renderAllCues()}
-                  disabled={rendering !== null || project.song.cues.length === 0}
+                  className="btn primary"
+                  onClick={() => void startEditorPlayback()}
+                  disabled={sections.length === 0 || rendering !== null}
                 >
-                  {rendering
-                    ? tt('transport.rendering', rendering.done, rendering.total)
-                    : tt('transport.render-all')}
-                </button>
-                <label className="zoom-control">
-                  <span>{tt('transport.zoom')}</span>
-                  <input
-                    type="range"
-                    min={MIN_PX_PER_SECOND}
-                    max={MAX_PX_PER_SECOND}
-                    step={4}
-                    value={pxPerSecond}
-                    style={rangeFill(pxPerSecond, MIN_PX_PER_SECOND, MAX_PX_PER_SECOND)}
-                    onChange={(event) => setPxPerSecond(Number(event.target.value))}
-                    aria-label={tt('aria.zoom')}
-                  />
-                </label>
-                <InfoTooltip text={tt('tooltip.timeline')} label={tt('tooltip.info')} />
-              </div>
-            </div>
-
-            <div
-              className="arrange-grid"
-              style={{
-                '--fixed-track-height': `${fixedTrackHeight}px`,
-                '--ref-lane-height': `${REF_LANE_HEIGHT}px`,
-                '--ref-list-height': `${refListHeight}px`,
-              } as CSSProperties}
-            >
-              <div className="track-heads">
-                <div className="track-head ruler-head" style={{ height: RULER_HEIGHT }}>
-                  <span className="track-label">{tt('arrange.ruler-title')}</span>
-                </div>
-                {(
-                  [
-                    {
-                      name: 'click',
-                      label: tt('arrange.track.click'),
-                      title: tt('arrange.track.click-title'),
-                      height: CLICK_LANE_HEIGHT,
-                    },
-                    {
-                      name: 'cue',
-                      label: tt('arrange.track.cue'),
-                      title: tt('arrange.track.cue-title'),
-                      height: cueLaneHeight,
-                    },
-                  ] as const
-                ).map((track) => {
-                  const gain =
-                    track.name === 'click'
-                      ? safeGain(project.song.clickGain, 1)
-                      : safeGain(project.song.cueGain, 1);
-                  const isMuted = Boolean(muted[track.name]);
-                  const muteLabel = `${isMuted ? tt('arrange.unmute') : tt('arrange.mute')} ${track.title}`;
-                  const volumeLabel = tt('arrange.volume', track.title, Math.round(gain * 100));
-                  return (
-                    <div
-                      key={track.name}
-                      className={`track-head track-head-mix track-head-${track.name} ${isMuted ? 'is-muted' : ''}`}
-                      style={{ height: track.height }}
-                      title={track.title}
-                    >
-                      <span className="track-label" aria-hidden="true">
-                        <TrackIcon track={track.name} />
-                        <span className="track-micro">{track.label}</span>
-                      </span>
-                      <button
-                        type="button"
-                        className="mute-btn"
-                        onClick={() => toggleMute(track.name)}
-                        aria-pressed={isMuted}
-                        aria-label={muteLabel}
-                        title={muteLabel}
+                  {playing ? (
+                    <>
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="18"
+                        height="18"
+                        aria-hidden="true"
+                        fill="currentColor"
                       >
-                        <SpeakerIcon muted={isMuted} />
-                      </button>
-                      <input
-                        type="range"
-                        className="track-gain"
-                        min={0}
-                        max={MAX_GAIN}
-                        step={0.05}
-                        value={gain}
-                        style={rangeFill(gain, 0, MAX_GAIN)}
-                        onChange={(event) =>
-                          setTrackGain(track.name, Number(event.target.value))
-                        }
-                        aria-label={volumeLabel}
-                        title={volumeLabel}
-                      />
-                      <LevelMeter engineRef={engineRef} source={track.name} active={playing} />
-                    </div>
-                  );
-                })}
-
-                <div className="track-divider" style={{ height: DIVIDER_HEIGHT }} aria-hidden="true" />
-
-                <div
-                  className="track-head ref-group-head"
-                  style={{ height: REF_GROUP_HEIGHT }}
-                >
-                  <span className="track-label">
-                    <TrackIcon track="reference" />
-                    <span className="track-micro">{tt('arrange.track.reference')}</span>
-                  </span>
-                  <span className="ref-count">{references.length}</span>
+                        <rect x="7" y="7" width="10" height="10" rx="2" />
+                      </svg>
+                      {tt('transport.stop')}
+                    </>
+                  ) : (
+                    <>
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="18"
+                        height="18"
+                        aria-hidden="true"
+                        fill="currentColor"
+                      >
+                        <path d="M8 5.5v13l11-6.5z" />
+                      </svg>
+                      {tt('transport.play')}
+                    </>
+                  )}
+                </button>
+                <span className="transport-time" aria-live="off">
+                  {formatTime(playhead)} / {formatTime(totalDuration)}
+                </span>
+                <span className="pill">{tt('transport.cue-count', project.song.cues.length)}</span>
+                <div className="transport-tools">
+                  <button type="button" className="btn subtle small" onClick={addSection}>
+                    {tt('transport.add-section')}
+                  </button>
+                  <button type="button" className="btn subtle small" onClick={addCueAtPlayhead}>
+                    {tt('transport.add-cue')}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn subtle small"
+                    onClick={() => void renderAllCues()}
+                    disabled={rendering !== null || project.song.cues.length === 0}
+                  >
+                    {rendering
+                      ? tt('transport.rendering', rendering.done, rendering.total)
+                      : tt('transport.render-all')}
+                  </button>
+                  <label className="zoom-control">
+                    <span>{tt('transport.zoom')}</span>
+                    <input
+                      type="range"
+                      min={MIN_PX_PER_SECOND}
+                      max={MAX_PX_PER_SECOND}
+                      step={4}
+                      value={pxPerSecond}
+                      style={rangeFill(pxPerSecond, MIN_PX_PER_SECOND, MAX_PX_PER_SECOND)}
+                      onChange={(event) => setPxPerSecond(Number(event.target.value))}
+                      aria-label={tt('aria.zoom')}
+                    />
+                  </label>
+                  <InfoTooltip text={tt('tooltip.timeline')} label={tt('tooltip.info')} />
                 </div>
+              </div>
 
-                <div
-                  className="ref-heads-scroll"
-                  ref={refHeadsScrollRef}
-                  onScroll={(event) => syncReferenceScroll(event.currentTarget, refLanesScrollRef.current)}
-                >
-                  {references.map((track, index) => {
-                    const gain = safeGain(track.gain, 0.7);
-                    const isMuted = Boolean(muted.references[track.sha256]);
-                    const title = `${tt('arrange.track.reference-index', index + 1)} · ${track.name}`;
-                    const muteLabel = `${isMuted ? tt('arrange.unmute') : tt('arrange.mute')} ${title}`;
-                    const volumeLabel = tt('arrange.volume', title, Math.round(gain * 100));
+              <div
+                className="arrange-grid"
+                style={
+                  {
+                    '--fixed-track-height': `${fixedTrackHeight}px`,
+                    '--ref-lane-height': `${REF_LANE_HEIGHT}px`,
+                    '--ref-list-height': `${refListHeight}px`,
+                  } as CSSProperties
+                }
+              >
+                <div className="track-heads">
+                  <div className="track-head ruler-head" style={{ height: RULER_HEIGHT }}>
+                    <span className="track-label">{tt('arrange.ruler-title')}</span>
+                  </div>
+                  {(
+                    [
+                      {
+                        name: 'click',
+                        label: tt('arrange.track.click'),
+                        title: tt('arrange.track.click-title'),
+                        height: CLICK_LANE_HEIGHT,
+                      },
+                      {
+                        name: 'cue',
+                        label: tt('arrange.track.cue'),
+                        title: tt('arrange.track.cue-title'),
+                        height: cueLaneHeight,
+                      },
+                    ] as const
+                  ).map((track) => {
+                    const gain =
+                      track.name === 'click'
+                        ? safeGain(project.song.clickGain, 1)
+                        : safeGain(project.song.cueGain, 1);
+                    const isMuted = Boolean(muted[track.name]);
+                    const muteLabel = `${isMuted ? tt('arrange.unmute') : tt('arrange.mute')} ${track.title}`;
+                    const volumeLabel = tt('arrange.volume', track.title, Math.round(gain * 100));
                     return (
                       <div
-                        key={track.sha256}
-                        className={`track-head track-head-mix ref-track-head ${isMuted ? 'is-muted' : ''}`}
-                        style={{ height: REF_LANE_HEIGHT }}
-                        title={title}
+                        key={track.name}
+                        className={`track-head track-head-mix track-head-${track.name} ${isMuted ? 'is-muted' : ''}`}
+                        style={{ height: track.height }}
+                        title={track.title}
                       >
                         <span className="track-label" aria-hidden="true">
-                          <TrackIcon track="reference" />
-                          <span className="track-micro">
-                            {tt('arrange.track.reference-index', index + 1)}
-                          </span>
+                          <TrackIcon track={track.name} />
+                          <span className="track-micro">{track.label}</span>
                         </span>
                         <button
                           type="button"
                           className="mute-btn"
-                          onClick={() => toggleReferenceMute(track.sha256)}
+                          onClick={() => toggleMute(track.name)}
                           aria-pressed={isMuted}
                           aria-label={muteLabel}
                           title={muteLabel}
@@ -1676,366 +1636,435 @@ export default function StudioClient() {
                           step={0.05}
                           value={gain}
                           style={rangeFill(gain, 0, MAX_GAIN)}
-                          onChange={(event) =>
-                            setReferenceGain(track.sha256, Number(event.target.value))
-                          }
+                          onChange={(event) => setTrackGain(track.name, Number(event.target.value))}
                           aria-label={volumeLabel}
                           title={volumeLabel}
                         />
-                        <LevelMeter
-                          engineRef={engineRef}
-                          source={`reference:${track.sha256}`}
-                          active={playing}
-                        />
+                        <LevelMeter engineRef={engineRef} source={track.name} active={playing} />
                       </div>
                     );
                   })}
-                  {references.length === 0 ? (
-                    <div
-                      className="track-head ref-ghost-head"
-                      style={{ height: REF_LANE_HEIGHT }}
-                      aria-hidden="true"
-                    />
-                  ) : null}
-                </div>
-
-                <div className="track-head ref-add-row" style={{ height: REF_ADD_HEIGHT }}>
-                  <button
-                    type="button"
-                    className="btn subtle small ref-add-btn"
-                    onClick={() => void chooseReferenceFile()}
-                    disabled={refBusy}
-                    title={tt('arrange.add-reference')}
-                  >
-                    {refBusy ? tt('inspector.reading-file') : tt('arrange.add-reference')}
-                  </button>
-                </div>
-              </div>
-
-              <div className="arrange-scroll" ref={arrangeScrollRef}>
-                <div className="arrange-content" style={{ width: contentWidth }}>
-                  <div
-                    className="arrange-ruler"
-                    style={{ height: RULER_HEIGHT }}
-                    onClick={handleRulerClick}
-                    title={tt('arrange.ruler-click')}
-                  >
-                    {timeline?.spans.map((span, index) => {
-                      const left = span.start * pxPerSecond;
-                      const width = Math.max(1, span.duration * pxPerSecond);
-                      const barWidth = span.section.beatsPerBar * span.beatDuration * pxPerSecond;
-                      const step = barWidth >= 24 ? 1 : Math.max(1, Math.ceil(24 / Math.max(barWidth, 1)));
-                      const bars: number[] = [];
-                      for (let bar = 1; bar <= span.section.bars; bar += step) bars.push(bar);
-                      return (
-                        <div
-                          key={span.section.id}
-                          className={`ruler-section ${
-                            selection?.kind === 'section' && selection.id === span.section.id
-                              ? 'active'
-                              : ''
-                          }`}
-                          style={{ left, width }}
-                        >
-                          <span className="ruler-section-name">
-                            {index + 1}. {span.section.name || tt('inspector.section')}
-                          </span>
-                          {bars.map((bar) => (
-                            <span
-                              key={bar}
-                              className="ruler-bar-label"
-                              style={{ left: (bar - 1) * barWidth }}
-                            >
-                              {bar}
-                            </span>
-                          ))}
-                        </div>
-                      );
-                    })}
-                  </div>
 
                   <div
-                    className="arrange-lane click-lane"
-                    style={{ height: CLICK_LANE_HEIGHT }}
-                    aria-label={tt('aria.click-pattern')}
-                  >
-                    {timeline?.spans.map((span) => {
-                      const beatWidth = span.beatDuration * pxPerSecond;
-                      const barWidth = span.section.beatsPerBar * beatWidth;
-                      const layers = [
-                        'linear-gradient(to right, rgba(236,72,153,.95) 0 2px, transparent 2px)',
-                      ];
-                      const sizes = [`${Math.max(1, barWidth)}px 82%`];
-                      if (beatWidth >= 3) {
-                        layers.push(
-                          'linear-gradient(to right, rgba(147,197,253,.6) 0 1.5px, transparent 1.5px)',
-                        );
-                        sizes.push(`${beatWidth}px 50%`);
-                      }
-                      if (span.section.subdivision === 2 && beatWidth / 2 >= 3) {
-                        layers.push(
-                          'linear-gradient(to right, rgba(148,163,184,.45) 0 1px, transparent 1px)',
-                        );
-                        sizes.push(`${beatWidth / 2}px 28%`);
-                      }
-                      return (
-                        <div
-                          key={span.section.id}
-                          className="click-section"
-                          style={{
-                            left: span.start * pxPerSecond,
-                            width: Math.max(1, span.duration * pxPerSecond),
-                            backgroundImage: layers.join(','),
-                            backgroundSize: sizes.join(','),
-                          }}
-                        />
-                      );
-                    })}
-                  </div>
-
-                  <div
-                    className="arrange-lane cue-lane"
-                    style={{ height: cueLaneHeight }}
-                    aria-label={tt('inspector.cue')}
-                    onClick={(event) => {
-                      if (event.target === event.currentTarget) setSelection(null);
-                    }}
-                  >
-                    {cueItems.length === 0 ? (
-                      <span className="lane-empty">{tt('arrange.cue-empty')}</span>
-                    ) : null}
-                    {cueItems.map((item) => {
-                      const cue = item.cue;
-                      const section = sections.find((entry) => entry.id === cue.sectionId);
-                      const ready = hasAudio(cue);
-                      const cueText = cue.text.trim() || tt('arrange.cue-empty-placeholder');
-                      const positionLabel = tt(
-                        'arrange.position-label',
-                        section?.name || tt('inspector.section'),
-                        cue.bar,
-                        cue.beat,
-                      );
-                      return (
-                        <button
-                          key={cue.id}
-                          type="button"
-                          className={`cue-block ${
-                            selection?.kind === 'cue' && selection.id === cue.id ? 'active' : ''
-                          } ${ready ? '' : 'pending'}`}
-                          style={{
-                            left: item.left,
-                            top: 3 + item.row * CUE_ROW_STEP,
-                            width: item.width,
-                          }}
-                          title={`${cueText} — ${positionLabel}`}
-                          aria-label={tt('arrange.cue-aria', cueText, positionLabel)}
-                          onFocus={() => setSelection({ kind: 'cue', id: cue.id })}
-                          onPointerDown={(event) => handleCuePointerDown(event, cue, item.time)}
-                          onPointerMove={handleCuePointerMove}
-                          onPointerUp={handleCuePointerEnd}
-                          onPointerCancel={handleCuePointerEnd}
-                        >
-                          <span className="cue-block-text">{cueText}</span>
-                          <span className="cue-block-meta">
-                            {cue.bar}.{cue.beat}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div
-                    className="arrange-divider"
+                    className="track-divider"
                     style={{ height: DIVIDER_HEIGHT }}
                     aria-hidden="true"
                   />
-                  <div style={{ height: REF_GROUP_HEIGHT }} aria-hidden="true" />
+
+                  <div className="track-head ref-group-head" style={{ height: REF_GROUP_HEIGHT }}>
+                    <span className="track-label">
+                      <TrackIcon track="reference" />
+                      <span className="track-micro">{tt('arrange.track.reference')}</span>
+                    </span>
+                    <span className="ref-count">{references.length}</span>
+                  </div>
 
                   <div
-                    className="ref-lanes-scroll"
-                    ref={refLanesScrollRef}
-                    onScroll={(event) => syncReferenceScroll(event.currentTarget, refHeadsScrollRef.current)}
+                    className="ref-heads-scroll"
+                    ref={refHeadsScrollRef}
+                    onScroll={(event) =>
+                      syncReferenceScroll(event.currentTarget, refLanesScrollRef.current)
+                    }
                   >
-                    {references.length === 0 ? (
-                      <div
-                        className="arrange-lane ref-lane"
-                        style={{ height: REF_LANE_HEIGHT }}
-                        aria-label={tt('aria.reference-audio')}
-                      >
-                        <button
-                          type="button"
-                          className={`lane-empty-btn ${
-                            selection?.kind === 'reference' ? 'active' : ''
-                          }`}
-                          onClick={() => setSelection({ kind: 'reference', id: null })}
-                        >
-                          {tt('arrange.reference-empty')}
-                        </button>
-                      </div>
-                    ) : null}
-
-                    {references.map((track) => {
-                      const waveformForRef = waveforms[track.sha256] ?? null;
-                      const file = refFiles[track.sha256];
-                      const active =
-                        selection?.kind === 'reference' && selection.id === track.sha256;
+                    {references.map((track, index) => {
+                      const gain = safeGain(track.gain, 0.7);
+                      const isMuted = Boolean(muted.references[track.sha256]);
+                      const title = `${tt('arrange.track.reference-index', index + 1)} · ${track.name}`;
+                      const muteLabel = `${isMuted ? tt('arrange.unmute') : tt('arrange.mute')} ${title}`;
+                      const volumeLabel = tt('arrange.volume', title, Math.round(gain * 100));
                       return (
                         <div
                           key={track.sha256}
-                          className="arrange-lane ref-lane"
+                          className={`track-head track-head-mix ref-track-head ${isMuted ? 'is-muted' : ''}`}
                           style={{ height: REF_LANE_HEIGHT }}
-                          aria-label={tt('aria.reference-audio')}
-                          onClick={(event) => {
-                            if (event.target === event.currentTarget) {
-                              setSelection({ kind: 'reference', id: track.sha256 });
-                            }
-                          }}
+                          title={title}
                         >
-                          {file ? (
-                            <button
-                              type="button"
-                              className={`ref-block ${active ? 'active' : ''}`}
-                              style={{
-                                left: track.offset * pxPerSecond,
-                                width: waveformForRef
-                                  ? Math.max(24, waveformForRef.duration * pxPerSecond)
-                                  : 220,
-                              }}
-                              title={tt('aria.reference-block-title')}
-                              aria-label={tt('aria.reference-block', track.name)}
-                              onFocus={() => setSelection({ kind: 'reference', id: track.sha256 })}
-                              onPointerDown={(event) => handleRefPointerDown(event, track)}
-                              onPointerMove={handleRefPointerMove}
-                              onPointerUp={handleRefPointerEnd}
-                              onPointerCancel={handleRefPointerEnd}
-                            >
-                              {waveformForRef ? (
-                                <Waveform peaks={waveformForRef.peaks} />
-                              ) : (
-                                <span className="ref-placeholder">
-                                  {waveformBusy[track.sha256]
-                                    ? tt('arrange.reading-waveform')
-                                    : tt('arrange.waveform-unavailable')}
-                                </span>
-                              )}
-                              <span className="ref-block-label">{track.name}</span>
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              className={`lane-empty-btn ${active ? 'active' : ''}`}
-                              onClick={() =>
-                                setSelection({ kind: 'reference', id: track.sha256 })
-                              }
-                            >
-                              {tt('aria.reference-unconnected')}
-                            </button>
-                          )}
+                          <span className="track-label" aria-hidden="true">
+                            <TrackIcon track="reference" />
+                            <span className="track-micro">
+                              {tt('arrange.track.reference-index', index + 1)}
+                            </span>
+                          </span>
+                          <button
+                            type="button"
+                            className="mute-btn"
+                            onClick={() => toggleReferenceMute(track.sha256)}
+                            aria-pressed={isMuted}
+                            aria-label={muteLabel}
+                            title={muteLabel}
+                          >
+                            <SpeakerIcon muted={isMuted} />
+                          </button>
+                          <input
+                            type="range"
+                            className="track-gain"
+                            min={0}
+                            max={MAX_GAIN}
+                            step={0.05}
+                            value={gain}
+                            style={rangeFill(gain, 0, MAX_GAIN)}
+                            onChange={(event) =>
+                              setReferenceGain(track.sha256, Number(event.target.value))
+                            }
+                            aria-label={volumeLabel}
+                            title={volumeLabel}
+                          />
+                          <LevelMeter
+                            engineRef={engineRef}
+                            source={`reference:${track.sha256}`}
+                            active={playing}
+                          />
                         </div>
                       );
                     })}
+                    {references.length === 0 ? (
+                      <div
+                        className="track-head ref-ghost-head"
+                        style={{ height: REF_LANE_HEIGHT }}
+                        aria-hidden="true"
+                      />
+                    ) : null}
                   </div>
 
-                  <div
-                    className="playhead"
-                    style={{ left: playheadLeft }}
-                    aria-hidden="true"
-                  />
+                  <div className="track-head ref-add-row" style={{ height: REF_ADD_HEIGHT }}>
+                    <button
+                      type="button"
+                      className="btn subtle small ref-add-btn"
+                      onClick={() => void chooseReferenceFile()}
+                      disabled={refBusy}
+                      title={tt('arrange.add-reference')}
+                    >
+                      {refBusy ? tt('inspector.reading-file') : tt('arrange.add-reference')}
+                    </button>
+                  </div>
                 </div>
-              </div>
 
-              <div className="master-meter" aria-label={tt('aria.master-level')}>
-                <div className="master-head" style={{ height: RULER_HEIGHT }}>
-                  {tt('arrange.master-db')}
+                <div className="arrange-scroll" ref={arrangeScrollRef}>
+                  <div className="arrange-content" style={{ width: contentWidth }}>
+                    <div
+                      className="arrange-ruler"
+                      style={{ height: RULER_HEIGHT }}
+                      onClick={handleRulerClick}
+                      title={tt('arrange.ruler-click')}
+                    >
+                      {timeline?.spans.map((span, index) => {
+                        const left = span.start * pxPerSecond;
+                        const width = Math.max(1, span.duration * pxPerSecond);
+                        const barWidth = span.section.beatsPerBar * span.beatDuration * pxPerSecond;
+                        const step =
+                          barWidth >= 24 ? 1 : Math.max(1, Math.ceil(24 / Math.max(barWidth, 1)));
+                        const bars: number[] = [];
+                        for (let bar = 1; bar <= span.section.bars; bar += step) bars.push(bar);
+                        return (
+                          <div
+                            key={span.section.id}
+                            className={`ruler-section ${
+                              selection?.kind === 'section' && selection.id === span.section.id
+                                ? 'active'
+                                : ''
+                            }`}
+                            style={{ left, width }}
+                          >
+                            <span className="ruler-section-name">
+                              {index + 1}. {span.section.name || tt('inspector.section')}
+                            </span>
+                            {bars.map((bar) => (
+                              <span
+                                key={bar}
+                                className="ruler-bar-label"
+                                style={{ left: (bar - 1) * barWidth }}
+                              >
+                                {bar}
+                              </span>
+                            ))}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div
+                      className="arrange-lane click-lane"
+                      style={{ height: CLICK_LANE_HEIGHT }}
+                      aria-label={tt('aria.click-pattern')}
+                    >
+                      {timeline?.spans.map((span) => {
+                        const beatWidth = span.beatDuration * pxPerSecond;
+                        const barWidth = span.section.beatsPerBar * beatWidth;
+                        const layers = [
+                          'linear-gradient(to right, rgba(236,72,153,.95) 0 2px, transparent 2px)',
+                        ];
+                        const sizes = [`${Math.max(1, barWidth)}px 82%`];
+                        if (beatWidth >= 3) {
+                          layers.push(
+                            'linear-gradient(to right, rgba(147,197,253,.6) 0 1.5px, transparent 1.5px)',
+                          );
+                          sizes.push(`${beatWidth}px 50%`);
+                        }
+                        if (span.section.subdivision === 2 && beatWidth / 2 >= 3) {
+                          layers.push(
+                            'linear-gradient(to right, rgba(148,163,184,.45) 0 1px, transparent 1px)',
+                          );
+                          sizes.push(`${beatWidth / 2}px 28%`);
+                        }
+                        return (
+                          <div
+                            key={span.section.id}
+                            className="click-section"
+                            style={{
+                              left: span.start * pxPerSecond,
+                              width: Math.max(1, span.duration * pxPerSecond),
+                              backgroundImage: layers.join(','),
+                              backgroundSize: sizes.join(','),
+                            }}
+                          />
+                        );
+                      })}
+                    </div>
+
+                    <div
+                      className="arrange-lane cue-lane"
+                      style={{ height: cueLaneHeight }}
+                      aria-label={tt('inspector.cue')}
+                      onClick={(event) => {
+                        if (event.target === event.currentTarget) setSelection(null);
+                      }}
+                    >
+                      {cueItems.length === 0 ? (
+                        <span className="lane-empty">{tt('arrange.cue-empty')}</span>
+                      ) : null}
+                      {cueItems.map((item) => {
+                        const cue = item.cue;
+                        const section = sections.find((entry) => entry.id === cue.sectionId);
+                        const ready = hasAudio(cue);
+                        const cueText = cue.text.trim() || tt('arrange.cue-empty-placeholder');
+                        const positionLabel = tt(
+                          'arrange.position-label',
+                          section?.name || tt('inspector.section'),
+                          cue.bar,
+                          cue.beat,
+                        );
+                        return (
+                          <button
+                            key={cue.id}
+                            type="button"
+                            className={`cue-block ${
+                              selection?.kind === 'cue' && selection.id === cue.id ? 'active' : ''
+                            } ${ready ? '' : 'pending'}`}
+                            style={{
+                              left: item.left,
+                              top: 3 + item.row * CUE_ROW_STEP,
+                              width: item.width,
+                            }}
+                            title={`${cueText} — ${positionLabel}`}
+                            aria-label={tt('arrange.cue-aria', cueText, positionLabel)}
+                            onFocus={() => setSelection({ kind: 'cue', id: cue.id })}
+                            onPointerDown={(event) => handleCuePointerDown(event, cue, item.time)}
+                            onPointerMove={handleCuePointerMove}
+                            onPointerUp={handleCuePointerEnd}
+                            onPointerCancel={handleCuePointerEnd}
+                          >
+                            <span className="cue-block-text">{cueText}</span>
+                            <span className="cue-block-meta">
+                              {cue.bar}.{cue.beat}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div
+                      className="arrange-divider"
+                      style={{ height: DIVIDER_HEIGHT }}
+                      aria-hidden="true"
+                    />
+                    <div style={{ height: REF_GROUP_HEIGHT }} aria-hidden="true" />
+
+                    <div
+                      className="ref-lanes-scroll"
+                      ref={refLanesScrollRef}
+                      onScroll={(event) =>
+                        syncReferenceScroll(event.currentTarget, refHeadsScrollRef.current)
+                      }
+                    >
+                      {references.length === 0 ? (
+                        <div
+                          className="arrange-lane ref-lane"
+                          style={{ height: REF_LANE_HEIGHT }}
+                          aria-label={tt('aria.reference-audio')}
+                        >
+                          <button
+                            type="button"
+                            className={`lane-empty-btn ${
+                              selection?.kind === 'reference' ? 'active' : ''
+                            }`}
+                            onClick={() => setSelection({ kind: 'reference', id: null })}
+                          >
+                            {tt('arrange.reference-empty')}
+                          </button>
+                        </div>
+                      ) : null}
+
+                      {references.map((track) => {
+                        const waveformForRef = waveforms[track.sha256] ?? null;
+                        const file = refFiles[track.sha256];
+                        const active =
+                          selection?.kind === 'reference' && selection.id === track.sha256;
+                        return (
+                          <div
+                            key={track.sha256}
+                            className="arrange-lane ref-lane"
+                            style={{ height: REF_LANE_HEIGHT }}
+                            aria-label={tt('aria.reference-audio')}
+                            onClick={(event) => {
+                              if (event.target === event.currentTarget) {
+                                setSelection({ kind: 'reference', id: track.sha256 });
+                              }
+                            }}
+                          >
+                            {file ? (
+                              <button
+                                type="button"
+                                className={`ref-block ${active ? 'active' : ''}`}
+                                style={{
+                                  left: track.offset * pxPerSecond,
+                                  width: waveformForRef
+                                    ? Math.max(24, waveformForRef.duration * pxPerSecond)
+                                    : 220,
+                                }}
+                                title={tt('aria.reference-block-title')}
+                                aria-label={tt('aria.reference-block', track.name)}
+                                onFocus={() =>
+                                  setSelection({ kind: 'reference', id: track.sha256 })
+                                }
+                                onPointerDown={(event) => handleRefPointerDown(event, track)}
+                                onPointerMove={handleRefPointerMove}
+                                onPointerUp={handleRefPointerEnd}
+                                onPointerCancel={handleRefPointerEnd}
+                              >
+                                {waveformForRef ? (
+                                  <Waveform peaks={waveformForRef.peaks} />
+                                ) : (
+                                  <span className="ref-placeholder">
+                                    {waveformBusy[track.sha256]
+                                      ? tt('arrange.reading-waveform')
+                                      : tt('arrange.waveform-unavailable')}
+                                  </span>
+                                )}
+                                <span className="ref-block-label">{track.name}</span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                className={`lane-empty-btn ${active ? 'active' : ''}`}
+                                onClick={() =>
+                                  setSelection({ kind: 'reference', id: track.sha256 })
+                                }
+                              >
+                                {tt('aria.reference-unconnected')}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="playhead" style={{ left: playheadLeft }} aria-hidden="true" />
+                  </div>
                 </div>
-                <div className="master-body">
-                  <LevelMeter engineRef={engineRef} source="master" active={playing} vertical />
-                  <div className="master-scale" aria-hidden="true">
-                    <span>0</span>
-                    <span>−12</span>
-                    <span>−24</span>
-                    <span>−48</span>
-                    <span>−60</span>
+
+                <div className="master-meter" aria-label={tt('aria.master-level')}>
+                  <div className="master-head" style={{ height: RULER_HEIGHT }}>
+                    {tt('arrange.master-db')}
+                  </div>
+                  <div className="master-body">
+                    <LevelMeter engineRef={engineRef} source="master" active={playing} vertical />
+                    <div className="master-scale" aria-hidden="true">
+                      <span>0</span>
+                      <span>−12</span>
+                      <span>−24</span>
+                      <span>−48</span>
+                      <span>−60</span>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            </section>
 
-          </section>
-
-          <section className="panel inspector" aria-label={tt('aria.project-inspector')}>
-            {selectedSection ? (
-              <div className={`inspector-card arrange-sections-card${openSectionCard === 'order' ? ' open' : ''}`}>
-                <button
-                  type="button"
-                  className="arrange-toggle"
-                  aria-expanded={openSectionCard === 'order'}
-                  aria-controls="arrange-section-list"
-                  onClick={() =>
-                    setOpenSectionCard((open) => (open === 'order' ? null : 'order'))
-                  }
+            <section className="panel inspector" aria-label={tt('aria.project-inspector')}>
+              {selectedSection ? (
+                <div
+                  className={`inspector-card arrange-sections-card${openSectionCard === 'order' ? ' open' : ''}`}
                 >
-                  <h2>{tt('inspector.section-order')}</h2>
-                  <UiIcon name="chevron" size={16} />
-                </button>
-                {openSectionCard === 'order' ? (
-                <ul
-                  id="arrange-section-list"
-                  className="arrange-section-list"
-                  ref={sectionListRef}
-                  aria-label={tt('inspector.section-order')}
-                >
-                  {sections.map((section) => {
-                    const active = section.id === selectedSection.id;
-                    const name = section.name || tt('notify.section-empty-name');
-                    return (
-                      <li
-                        key={section.id}
-                        ref={(el) => {
-                          sectionItemRefs.current[section.id] = el;
-                        }}
-                        className={`section-order-item${active ? ' active' : ''}${
-                          dragSectionId === section.id ? ' dragging' : ''
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          className="section-drag-handle"
-                          aria-label={tt('inspector.drag-section')}
-                          title={tt('inspector.drag-section')}
-                          onPointerDown={(event) => handleSectionDragStart(event, section.id)}
-                        >
-                          <UiIcon name="grip" size={16} />
-                        </button>
-                        <button
-                          type="button"
-                          className="section-order-name"
-                          title={name}
-                          aria-current={active ? 'true' : undefined}
-                          onClick={() => setSelection({ kind: 'section', id: section.id })}
-                        >
-                          {name}
-                        </button>
-                        <button
-                          type="button"
-                          className="section-copy-btn"
-                          aria-label={`${tt('inspector.copy-section')}: ${name}`}
-                          title={tt('inspector.copy-section')}
-                          onClick={() => duplicateSectionById(section.id)}
-                        >
-                          <UiIcon name="copy" size={15} />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-                ) : null}
-              </div>
-            ) : null}
-            <div
-              className={`inspector-card${selectedSection ? ` section-detail-card${openSectionCard === 'detail' ? ' open' : ''}` : ''}`}
-            >
-              {selectedCue ? (
+                  <button
+                    type="button"
+                    className="arrange-toggle"
+                    aria-expanded={openSectionCard === 'order'}
+                    aria-controls="arrange-section-list"
+                    onClick={() =>
+                      setOpenSectionCard((open) => (open === 'order' ? null : 'order'))
+                    }
+                  >
+                    <h2>{tt('inspector.section-order')}</h2>
+                    <UiIcon name="chevron" size={16} />
+                  </button>
+                  {openSectionCard === 'order' ? (
+                    <ul
+                      id="arrange-section-list"
+                      className="arrange-section-list"
+                      ref={sectionListRef}
+                      aria-label={tt('inspector.section-order')}
+                    >
+                      {sections.map((section) => {
+                        const active = section.id === selectedSection.id;
+                        const name = section.name || tt('notify.section-empty-name');
+                        return (
+                          <li
+                            key={section.id}
+                            ref={(el) => {
+                              sectionItemRefs.current[section.id] = el;
+                            }}
+                            className={`section-order-item${active ? ' active' : ''}${
+                              dragSectionId === section.id ? ' dragging' : ''
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              className="section-drag-handle"
+                              aria-label={tt('inspector.drag-section')}
+                              title={tt('inspector.drag-section')}
+                              onPointerDown={(event) => handleSectionDragStart(event, section.id)}
+                            >
+                              <UiIcon name="grip" size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              className="section-order-name"
+                              title={name}
+                              aria-current={active ? 'true' : undefined}
+                              onClick={() => setSelection({ kind: 'section', id: section.id })}
+                            >
+                              {name}
+                            </button>
+                            <button
+                              type="button"
+                              className="section-copy-btn"
+                              aria-label={`${tt('inspector.copy-section')}: ${name}`}
+                              title={tt('inspector.copy-section')}
+                              onClick={() => duplicateSectionById(section.id)}
+                            >
+                              <UiIcon name="copy" size={15} />
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : null}
+                </div>
+              ) : null}
+              <div
+                className={`inspector-card${selectedSection ? ` section-detail-card${openSectionCard === 'detail' ? ' open' : ''}` : ''}`}
+              >
+                {selectedCue ? (
                   <>
                     <div className="inspector-title">
                       <div>
@@ -2313,182 +2342,184 @@ export default function StudioClient() {
 
                     {openSectionCard === 'detail' ? (
                       <div id="section-detail-body" className="section-detail-body">
-                    <label className="field section-name-field">
-                      <span>{tt('inspector.section-name')}</span>
-                      <span className="input-with-icon">
-                        <input
-                          value={selectedSection.name}
-                          maxLength={40}
-                          onChange={(event) =>
-                            updateSection(selectedSection.id, { name: event.target.value })
-                          }
-                        />
-                        <UiIcon name="pencil" size={15} />
-                      </span>
-                    </label>
+                        <label className="field section-name-field">
+                          <span>{tt('inspector.section-name')}</span>
+                          <span className="input-with-icon">
+                            <input
+                              value={selectedSection.name}
+                              maxLength={40}
+                              onChange={(event) =>
+                                updateSection(selectedSection.id, { name: event.target.value })
+                              }
+                            />
+                            <UiIcon name="pencil" size={15} />
+                          </span>
+                        </label>
 
-                    <div className="section-settings-grid">
-                      <div className="field">
-                        <label htmlFor="section-bpm">{tt('inspector.bpm')}</label>
-                        <div className="stepper">
-                          <input
-                            id="section-bpm"
-                            className="stepper-input"
-                            type="number"
-                            min={30}
-                            max={320}
-                            step={1}
-                            value={selectedSection.bpm}
-                            onChange={(event) =>
-                              updateSection(selectedSection.id, {
-                                bpm: Math.min(
-                                  320,
-                                  Math.max(30, numberOr(event.target.value, 120)),
-                                ),
-                              })
-                            }
-                          />
-                          <div className="stepper-actions">
-                            <button
-                              type="button"
-                              className="stepper-btn"
-                              onClick={() =>
-                                updateSection(selectedSection.id, {
-                                  bpm: Math.max(30, selectedSection.bpm - 1),
-                                })
-                              }
-                              aria-label={tt('inspector.bpm-decrease')}
-                            >
-                              −
-                            </button>
-                            <button
-                              type="button"
-                              className="stepper-btn"
-                              onClick={() =>
-                                updateSection(selectedSection.id, {
-                                  bpm: Math.min(320, selectedSection.bpm + 1),
-                                })
-                              }
-                              aria-label={tt('inspector.bpm-increase')}
-                            >
-                              +
-                            </button>
+                        <div className="section-settings-grid">
+                          <div className="field">
+                            <label htmlFor="section-bpm">{tt('inspector.bpm')}</label>
+                            <div className="stepper">
+                              <input
+                                id="section-bpm"
+                                className="stepper-input"
+                                type="number"
+                                min={30}
+                                max={320}
+                                step={1}
+                                value={selectedSection.bpm}
+                                onChange={(event) =>
+                                  updateSection(selectedSection.id, {
+                                    bpm: Math.min(
+                                      320,
+                                      Math.max(30, numberOr(event.target.value, 120)),
+                                    ),
+                                  })
+                                }
+                              />
+                              <div className="stepper-actions">
+                                <button
+                                  type="button"
+                                  className="stepper-btn"
+                                  onClick={() =>
+                                    updateSection(selectedSection.id, {
+                                      bpm: Math.max(30, selectedSection.bpm - 1),
+                                    })
+                                  }
+                                  aria-label={tt('inspector.bpm-decrease')}
+                                >
+                                  −
+                                </button>
+                                <button
+                                  type="button"
+                                  className="stepper-btn"
+                                  onClick={() =>
+                                    updateSection(selectedSection.id, {
+                                      bpm: Math.min(320, selectedSection.bpm + 1),
+                                    })
+                                  }
+                                  aria-label={tt('inspector.bpm-increase')}
+                                >
+                                  +
+                                </button>
+                              </div>
+                              <span className="stepper-unit">BPM</span>
+                            </div>
                           </div>
-                          <span className="stepper-unit">BPM</span>
-                        </div>
-                      </div>
 
-                      <div className="field">
-                        <span>{tt('inspector.time-signature')}</span>
-                        <div className="birama-control">
-                          <span className="birama-select">
+                          <div className="field">
+                            <span>{tt('inspector.time-signature')}</span>
+                            <div className="birama-control">
+                              <span className="birama-select">
+                                <select
+                                  value={selectedSection.beatsPerBar}
+                                  onChange={(event) =>
+                                    updateSection(selectedSection.id, {
+                                      beatsPerBar: numberOr(event.target.value, 4),
+                                    })
+                                  }
+                                  aria-label={tt('inspector.time-signature-numerator')}
+                                >
+                                  {BAR_OPTIONS.map((option) => (
+                                    <option key={option} value={option}>
+                                      {option}
+                                    </option>
+                                  ))}
+                                </select>
+                              </span>
+                              <span className="birama-slash" aria-hidden="true">
+                                /
+                              </span>
+                              <span className="birama-select">
+                                <select
+                                  value={selectedSection.beatUnit}
+                                  onChange={(event) =>
+                                    updateSection(selectedSection.id, {
+                                      beatUnit: numberOr(event.target.value, 4),
+                                    })
+                                  }
+                                  aria-label={tt('inspector.time-signature-denominator')}
+                                >
+                                  <option value={4}>4</option>
+                                  <option value={8}>8</option>
+                                </select>
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="field">
+                            <label htmlFor="section-bars">{tt('inspector.bars')}</label>
+                            <div className="stepper">
+                              <input
+                                id="section-bars"
+                                className="stepper-input"
+                                type="number"
+                                min={1}
+                                max={999}
+                                step={1}
+                                value={selectedSection.bars}
+                                onChange={(event) =>
+                                  updateSection(selectedSection.id, {
+                                    bars: Math.min(
+                                      999,
+                                      Math.max(1, Math.round(numberOr(event.target.value, 4))),
+                                    ),
+                                  })
+                                }
+                              />
+                              <div className="stepper-actions">
+                                <button
+                                  type="button"
+                                  className="stepper-btn"
+                                  onClick={() =>
+                                    updateSection(selectedSection.id, {
+                                      bars: Math.max(1, selectedSection.bars - 1),
+                                    })
+                                  }
+                                  aria-label={tt('inspector.bars-decrease')}
+                                >
+                                  −
+                                </button>
+                                <button
+                                  type="button"
+                                  className="stepper-btn"
+                                  onClick={() =>
+                                    updateSection(selectedSection.id, {
+                                      bars: Math.min(999, selectedSection.bars + 1),
+                                    })
+                                  }
+                                  aria-label={tt('inspector.bars-increase')}
+                                >
+                                  +
+                                </button>
+                              </div>
+                              <span className="stepper-unit">{tt('inspector.bar')}</span>
+                            </div>
+                          </div>
+
+                          <div className="field">
+                            <label htmlFor="section-subdivision">
+                              {tt('inspector.subdivision')}
+                            </label>
                             <select
-                              value={selectedSection.beatsPerBar}
+                              id="section-subdivision"
+                              value={selectedSection.subdivision}
                               onChange={(event) =>
                                 updateSection(selectedSection.id, {
-                                  beatsPerBar: numberOr(event.target.value, 4),
+                                  subdivision: numberOr(event.target.value, 1) === 2 ? 2 : 1,
                                 })
                               }
-                              aria-label={tt('inspector.time-signature-numerator')}
                             >
-                              {BAR_OPTIONS.map((option) => (
-                                <option key={option} value={option}>
-                                  {option}
-                                </option>
-                              ))}
+                              <option value={1}>{tt('inspector.subdivision-1')}</option>
+                              <option value={2}>{tt('inspector.subdivision-2')}</option>
                             </select>
-                          </span>
-                          <span className="birama-slash" aria-hidden="true">
-                            /
-                          </span>
-                          <span className="birama-select">
-                            <select
-                              value={selectedSection.beatUnit}
-                              onChange={(event) =>
-                                updateSection(selectedSection.id, {
-                                  beatUnit: numberOr(event.target.value, 4),
-                                })
-                              }
-                              aria-label={tt('inspector.time-signature-denominator')}
-                            >
-                              <option value={4}>4</option>
-                              <option value={8}>8</option>
-                            </select>
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="field">
-                        <label htmlFor="section-bars">{tt('inspector.bars')}</label>
-                        <div className="stepper">
-                          <input
-                            id="section-bars"
-                            className="stepper-input"
-                            type="number"
-                            min={1}
-                            max={999}
-                            step={1}
-                            value={selectedSection.bars}
-                            onChange={(event) =>
-                              updateSection(selectedSection.id, {
-                                bars: Math.min(
-                                  999,
-                                  Math.max(1, Math.round(numberOr(event.target.value, 4))),
-                                ),
-                              })
-                            }
-                          />
-                          <div className="stepper-actions">
-                            <button
-                              type="button"
-                              className="stepper-btn"
-                              onClick={() =>
-                                updateSection(selectedSection.id, {
-                                  bars: Math.max(1, selectedSection.bars - 1),
-                                })
-                              }
-                              aria-label={tt('inspector.bars-decrease')}
-                            >
-                              −
-                            </button>
-                            <button
-                              type="button"
-                              className="stepper-btn"
-                              onClick={() =>
-                                updateSection(selectedSection.id, {
-                                  bars: Math.min(999, selectedSection.bars + 1),
-                                })
-                              }
-                              aria-label={tt('inspector.bars-increase')}
-                            >
-                              +
-                            </button>
                           </div>
-                          <span className="stepper-unit">{tt('inspector.bar')}</span>
                         </div>
-                      </div>
 
-                      <div className="field">
-                        <label htmlFor="section-subdivision">{tt('inspector.subdivision')}</label>
-                        <select
-                          id="section-subdivision"
-                          value={selectedSection.subdivision}
-                          onChange={(event) =>
-                            updateSection(selectedSection.id, {
-                              subdivision: numberOr(event.target.value, 1) === 2 ? 2 : 1,
-                            })
-                          }
-                        >
-                          <option value={1}>{tt('inspector.subdivision-1')}</option>
-                          <option value={2}>{tt('inspector.subdivision-2')}</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="inspector-note plain">
-                      <UiIcon name="info" size={15} />
-                      <p>{tt('inspector.section-deleted-note')}</p>
-                    </div>
+                        <div className="inspector-note plain">
+                          <UiIcon name="info" size={15} />
+                          <p>{tt('inspector.section-deleted-note')}</p>
+                        </div>
                       </div>
                     ) : null}
                   </>
@@ -2519,7 +2550,10 @@ export default function StudioClient() {
                             <p className="ref-file-name">
                               <span>{selectedRef.name}</span>
                               <InfoTooltip
-                                text={tt('inspector.reference-name', selectedRef.sha256.slice(0, 12))}
+                                text={tt(
+                                  'inspector.reference-name',
+                                  selectedRef.sha256.slice(0, 12),
+                                )}
                                 label={tt('tooltip.info')}
                               />
                             </p>
@@ -2534,9 +2568,7 @@ export default function StudioClient() {
                               disabled={refBusy}
                             >
                               <UiIcon name="link" size={14} />
-                              {refBusy
-                                ? tt('inspector.checking')
-                                : tt('inspector.connect-file')}
+                              {refBusy ? tt('inspector.checking') : tt('inspector.connect-file')}
                             </button>
                           ) : null}
                           <button
@@ -2584,7 +2616,10 @@ export default function StudioClient() {
                         <div className="ref-control-group">
                           <span className="group-label">
                             {tt('inspector.offset-label')}
-                            <InfoTooltip text={tt('inspector.offset-note')} label={tt('tooltip.info')} />
+                            <InfoTooltip
+                              text={tt('inspector.offset-note')}
+                              label={tt('tooltip.info')}
+                            />
                           </span>
                           <div className="offset-row">
                             <button
@@ -2649,7 +2684,10 @@ export default function StudioClient() {
                             />
                             <span>{tt('inspector.snap')}</span>
                           </label>
-                          <InfoTooltip text={tt('inspector.snap-hint')} label={tt('tooltip.info')} />
+                          <InfoTooltip
+                            text={tt('inspector.snap-hint')}
+                            label={tt('tooltip.info')}
+                          />
                         </div>
                       </>
                     ) : null}
@@ -2671,21 +2709,15 @@ export default function StudioClient() {
                             step={0.05}
                             value={selectedRefGain}
                             onChange={(event) =>
-                              setReferenceGain(
-                                selectedRef.sha256,
-                                Number(event.target.value),
-                              )
+                              setReferenceGain(selectedRef.sha256, Number(event.target.value))
                             }
                             aria-label={tt('inspector.volume-aria')}
                             style={rangeFill(selectedRefGain, 0, MAX_GAIN)}
                           />
-                          <span className="volume-value">
-                            {Math.round(selectedRefGain * 100)}%
-                          </span>
+                          <span className="volume-value">{Math.round(selectedRefGain * 100)}%</span>
                         </div>
                       </div>
                     ) : null}
-
                   </>
                 ) : (
                   <>
@@ -2701,8 +2733,8 @@ export default function StudioClient() {
                     </p>
                   </>
                 )}
-            </div>
-          </section>
+              </div>
+            </section>
           </div>
         </div>
       ) : (
@@ -2760,7 +2792,13 @@ export default function StudioClient() {
               </button>
               {playing ? (
                 <button type="button" className="btn primary live-main" onClick={stopPlayback}>
-                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    aria-hidden="true"
+                    fill="currentColor"
+                  >
                     <rect x="7" y="7" width="10" height="10" rx="2" />
                   </svg>
                   {tt('transport.stop')}
@@ -2771,7 +2809,13 @@ export default function StudioClient() {
                   className="btn primary live-main"
                   onClick={() => void startPlayback(selectedSectionIndex)}
                 >
-                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    aria-hidden="true"
+                    fill="currentColor"
+                  >
                     <path d="M8 5.5v13l11-6.5z" />
                   </svg>
                   {tt('live.start')}
@@ -2798,17 +2842,11 @@ export default function StudioClient() {
               </label>
               {references.length > 0 ? (
                 <span
-                  className={`pill ${
-                    connectedReferences === references.length ? 'ok' : 'warn'
-                  }`}
+                  className={`pill ${connectedReferences === references.length ? 'ok' : 'warn'}`}
                 >
                   {connectedReferences === references.length
                     ? tt('live.reference-connected', connectedReferences)
-                    : tt(
-                        'live.reference-disconnected',
-                        connectedReferences,
-                        references.length,
-                      )}
+                    : tt('live.reference-disconnected', connectedReferences, references.length)}
                 </span>
               ) : (
                 <span className="pill">{tt('live.no-reference')}</span>
@@ -2817,13 +2855,12 @@ export default function StudioClient() {
 
             {connectedReferences < references.length ? (
               <div className="live-warning">
-                <span>
-                  {tt(
-                    'live.reference-warning',
-                    references.length - connectedReferences,
-                  )}
-                </span>
-                <button type="button" className="btn subtle small" onClick={() => setMode('editor')}>
+                <span>{tt('live.reference-warning', references.length - connectedReferences)}</span>
+                <button
+                  type="button"
+                  className="btn subtle small"
+                  onClick={() => setMode('editor')}
+                >
                   {tt('inspector.go-editor')}
                 </button>
               </div>
@@ -2832,7 +2869,11 @@ export default function StudioClient() {
             {missingCues.length > 0 ? (
               <div className="live-warning error">
                 <span>{tt('live.missing-cues', missingCues.length)}</span>
-                <button type="button" className="btn subtle small" onClick={() => setMode('editor')}>
+                <button
+                  type="button"
+                  className="btn subtle small"
+                  onClick={() => setMode('editor')}
+                >
                   {tt('inspector.go-editor')}
                 </button>
               </div>
@@ -2888,4 +2929,3 @@ export default function StudioClient() {
     </main>
   );
 }
-

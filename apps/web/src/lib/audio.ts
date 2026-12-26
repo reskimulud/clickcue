@@ -73,8 +73,7 @@ export interface PlaybackOptions {
 }
 
 type EngineEvent =
-  | { time: number; kind: 'accent' | 'beat' | 'sub' }
-  | { time: number; kind: 'cue'; cue: Cue };
+  { time: number; kind: 'accent' | 'beat' | 'sub' } | { time: number; kind: 'cue'; cue: Cue };
 
 function decodeBase64Audio(base64: string): ArrayBuffer {
   const bytes = base64ToBytes(base64);
@@ -172,7 +171,12 @@ export class PlaybackEngine {
       const origin = targetCtxTime - startAt;
 
       for (let i = 0; i < countInBeats; i++) {
-        this.scheduleClick(ctx, clickBus, countInStart + i * target.beatDuration, i === 0 ? 'accent' : 'beat');
+        this.scheduleClick(
+          ctx,
+          clickBus,
+          countInStart + i * target.beatDuration,
+          i === 0 ? 'accent' : 'beat',
+        );
       }
 
       const events: EngineEvent[] = [
@@ -215,7 +219,8 @@ export class PlaybackEngine {
         while (pointer < events.length && origin + events[pointer]!.time <= horizon) {
           const event = events[pointer++]!;
           const when = Math.max(origin + event.time, ctx.currentTime + 0.005);
-          if (event.kind === 'cue') this.scheduleCue(ctx, cueBus, when, event.cue, options.cueAudio);
+          if (event.kind === 'cue')
+            this.scheduleCue(ctx, cueBus, when, event.cue, options.cueAudio);
           else this.scheduleClick(ctx, clickBus, when, event.kind);
         }
       };
@@ -372,7 +377,10 @@ export class PlaybackEngine {
         this.referenceFiles.delete(track.sha256);
         continue;
       }
-      if (this.referenceFiles.get(track.sha256) === file && this.referenceBuffers.has(track.sha256)) {
+      if (
+        this.referenceFiles.get(track.sha256) === file &&
+        this.referenceBuffers.has(track.sha256)
+      ) {
         continue;
       }
       try {

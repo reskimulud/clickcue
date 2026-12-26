@@ -28,7 +28,10 @@ test('each tutorial preview has a matching local poster independent of video pla
     assert.ok(poster, slug);
     if (!lesson || lesson.video) assert.equal(poster, slug);
     assert.ok(existsSync(new URL('../public' + image.url, import.meta.url)), slug);
-    assert.ok(existsSync(new URL(`../public/tutorial/posters/${poster}.webp`, import.meta.url)), slug);
+    assert.ok(
+      existsSync(new URL(`../public/tutorial/posters/${poster}.webp`, import.meta.url)),
+      slug,
+    );
     assert.ok(image.alt && !image.alt.includes('undefined'));
     assert.equal(image.width, 1200);
     assert.equal(image.height, 630);

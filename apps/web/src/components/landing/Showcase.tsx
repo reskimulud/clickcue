@@ -32,7 +32,7 @@ export default function Showcase({ locale }: { locale: Locale }) {
         aria-haspopup="dialog"
         aria-label={tt('showcase.enlarge') + ' — ' + shot.alt}
       >
-        <Image src={source} unoptimized {...shot} />
+        <Image src={source} unoptimized {...shot} alt={shot.alt} />
         <span>
           <Icon name="expand" size={18} />
         </span>
@@ -52,7 +52,7 @@ export default function Showcase({ locale }: { locale: Locale }) {
           </button>
         </div>
         <div tabIndex={0} role="region" aria-label={tt(view.name)}>
-          <Image src={source} unoptimized {...shot} />
+          <Image src={source} unoptimized {...shot} alt={shot.alt} />
         </div>
       </dialog>
     </section>

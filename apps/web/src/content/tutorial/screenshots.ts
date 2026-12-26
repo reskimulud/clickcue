@@ -88,7 +88,11 @@ export const screenshots = {
     id: { width: 688, height: 388, alt: 'Drums.mp3 terhubung di Inspector referensi' },
   },
   tracks: {
-    en: { width: 1944, height: 822, alt: 'Aligned track heads and waveforms in a five-track project' },
+    en: {
+      width: 1944,
+      height: 822,
+      alt: 'Aligned track heads and waveforms in a five-track project',
+    },
     id: { width: 1944, height: 822, alt: 'Kepala track dan waveform sejajar di proyek lima track' },
   },
   reference: {
@@ -109,7 +113,11 @@ export const screenshots = {
   },
   ruler: {
     en: { width: 1944, height: 290, alt: 'Pink playhead in Verse above the click and cue lanes' },
-    id: { width: 1944, height: 290, alt: 'Playhead merah muda di Verse di atas lajur click dan cue' },
+    id: {
+      width: 1944,
+      height: 290,
+      alt: 'Playhead merah muda di Verse di atas lajur click dan cue',
+    },
   },
   play: {
     en: { width: 1948, height: 136, alt: 'Play button and elapsed time in Editor' },
