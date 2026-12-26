@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { inventory } from '@/lib/audioReadiness';
 import { shellStatus, savedStatus, type OfflineReport } from '@/lib/offlineReadiness';
 import type { StudioProject } from './useProject';
@@ -49,7 +49,13 @@ function useOffline({ project, audioMap }: StudioProject) {
     window.addEventListener('online', changed);
     window.addEventListener('offline', changed);
     document.addEventListener('visibilitychange', changed);
-    navigator.serviceWorker?.addEventListener('controllerchange', changed);
+    let workers: ServiceWorkerContainer | undefined;
+    try {
+      workers = navigator.serviceWorker;
+      workers?.addEventListener('controllerchange', changed);
+    } catch {
+      // A blocked storage policy can deny access to the container itself.
+    }
     return () => {
       clearTimeout(timer);
       current.current?.abort();
@@ -57,18 +63,14 @@ function useOffline({ project, audioMap }: StudioProject) {
       window.removeEventListener('online', changed);
       window.removeEventListener('offline', changed);
       document.removeEventListener('visibilitychange', changed);
-      navigator.serviceWorker?.removeEventListener('controllerchange', changed);
+      workers?.removeEventListener('controllerchange', changed);
     };
   }, [refresh]);
   return { offline, online, refresh };
 }
 
-export function usePreflight(state: StudioProject, playback: Playback) {
-  const storage = useOffline(state);
-  const { project, audioMap, refFiles } = state;
-  const inputs = inventory(project.song, audioMap, refFiles);
+function checkContext(playback: Playback) {
   const { busy, result } = playback.checks;
-  const report = result.report;
   const supported = typeof AudioContext !== 'undefined';
   const failure = playback.failure;
   const audioFailed =
@@ -79,12 +81,29 @@ export function usePreflight(state: StudioProject, playback: Playback) {
       ? 'checking'
       : audioFailed
         ? 'failed'
-        : result.rate
+        : result.rate || playback.status === 'playing'
           ? 'ready'
           : 'unknown';
+  return { supported, context, audioFailed };
+}
+
+export function usePreflight(state: StudioProject, playback: Playback) {
+  const storage = useOffline(state);
+  const { project, audioMap, refFiles } = state;
+  const inputs = useMemo(
+    () => inventory(project.song, audioMap, refFiles),
+    [project.song, audioMap, refFiles],
+  );
+  const { busy, result } = playback.checks;
+  const report = result.report;
+  const { supported, context, audioFailed } = checkContext(playback);
+  const failure = playback.failure;
   const brokenCues = report?.brokenCues ?? [];
   const brokenFiles = report?.brokenFiles ?? [];
-  const broken = brokenCues.length + brokenFiles.length;
+  const broken =
+    brokenCues.length + brokenFiles.length ||
+    failure?.kind === 'cue' ||
+    failure?.kind === 'reference';
   const available =
     inputs.cues.length -
     inputs.missingCues.length +
@@ -96,7 +115,7 @@ export function usePreflight(state: StudioProject, playback: Playback) {
       ? 'checking'
       : broken
         ? 'failed'
-        : report
+        : report && !result.partial
           ? 'ready'
           : 'unknown';
   const offlineReady = Object.values(storage.offline).every((value) => value === 'ready');
@@ -118,7 +137,6 @@ export function usePreflight(state: StudioProject, playback: Playback) {
     context,
     decoding,
     supported,
-    available,
   };
 }
 export type Preflight = ReturnType<typeof usePreflight>;

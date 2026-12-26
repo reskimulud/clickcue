@@ -9,6 +9,7 @@ type Result = {
   last?: number;
   report?: DecodeReport;
   error?: boolean;
+  partial?: boolean;
   sounded?: boolean;
 };
 export function useSoundCheck(
@@ -42,6 +43,8 @@ export function useSoundCheck(
 
   async function run(sound: boolean, level: number) {
     if (current.current || (sound && !(level > 0))) return;
+    const progress: DecodeReport = { checked: 0, brokenCues: [], brokenFiles: [] };
+    let unlocked = false;
     const controller = new AbortController();
     current.current = controller;
     const { signal } = controller;
@@ -52,8 +55,17 @@ export function useSoundCheck(
           await pulses(ctx, signal, level);
           return;
         }
+        unlocked = true;
         engine.current ??= new PlaybackEngine();
-        return checkDecoding(ctx, signal, engine.current.cache, project.song, audioMap, refFiles);
+        return checkDecoding(
+          ctx,
+          signal,
+          engine.current.cache,
+          project.song,
+          audioMap,
+          refFiles,
+          progress,
+        );
       });
       if (signal.aborted) return;
       setResult((prev) => ({
@@ -61,9 +73,16 @@ export function useSoundCheck(
         last: Date.now(),
         report: value ?? prev.report,
         sounded: sound,
+        partial: sound && prev.partial,
       }));
     } catch {
-      if (!signal.aborted) setResult({ error: true, last: Date.now() });
+      if (!signal.aborted)
+        setResult((prev) => ({
+          error: true,
+          last: Date.now(),
+          partial: unlocked || prev.partial,
+          report: unlocked ? progress : prev.report,
+        }));
     } finally {
       if (current.current === controller) stop();
     }

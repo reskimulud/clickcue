@@ -129,7 +129,7 @@ export function usePlayback(
     }
   }
 
-  function retry(onlyClick = false) {
+  function retry(onlyClick = failure?.kind === 'interrupted' && clickOnly) {
     if (mode === 'live') void play(liveSection, undefined, onlyClick);
     else void play(Math.max(0, positionAt(timeline, playhead).sectionIndex), playhead, onlyClick);
   }
@@ -145,7 +145,11 @@ export function usePlayback(
   }
 
   function startPlayback(index: number) {
-    return play(Math.max(0, Math.min(index, project.song.sections.length - 1)));
+    return play(
+      Math.max(0, Math.min(index, project.song.sections.length - 1)),
+      undefined,
+      failure?.kind === 'interrupted' && clickOnly,
+    );
   }
 
   function goToSection(index: number) {
@@ -161,6 +165,12 @@ export function usePlayback(
   }
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      stopPlayback();
+      return;
+    }
+    if (event.repeat && event.code === 'Space') return;
     const target = event.target as HTMLElement | null;
     if (
       target &&
@@ -180,9 +190,6 @@ export function usePlayback(
     } else if (event.key === 'ArrowLeft' || event.key.toLowerCase() === 'p') {
       event.preventDefault();
       goToSection(liveSection - 1);
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      stopPlayback();
     }
   });
   useEffect(() => {

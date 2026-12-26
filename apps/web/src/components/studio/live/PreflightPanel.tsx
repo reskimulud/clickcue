@@ -68,26 +68,73 @@ function CheckRows({ data, tt }: Pick<Props, 'data' | 'tt'>) {
           <dt>
             {tt('check.' + label)} {count}
           </dt>
-          <dd className={status}>{tt('check.' + status)}</dd>
+          <dd className={status} aria-live={label === 'assets' ? 'polite' : undefined}>
+            {tt('check.' + status)}
+          </dd>
         </div>
       ))}
     </dl>
   );
 }
 
-export default function PreflightPanel({ data, playback, tt }: Props) {
+function CheckResult({ playback, data, tt }: Props) {
+  const { busy, result } = playback.checks;
+  return (
+    <div className="check-result" role="status" aria-atomic="true">
+      {busy
+        ? tt('check.checking')
+        : result.partial
+          ? tt('check.partial', result.report?.checked ?? 0)
+          : result.error
+            ? tt('playback.context')
+            : result.sounded
+              ? tt('check.heard')
+              : result.report
+                ? tt(data.decoding === 'failed' ? 'check.bad' : 'check.done', result.report.checked)
+                : null}
+    </div>
+  );
+}
+function CheckActions({ data, playback, tt }: Props) {
   const { busy, result, run, stop } = playback.checks;
   const { playing, clickLevel } = playback;
-  const { offlineReady, supported } = data;
-  const refs = data.refs;
-  const assets = assetState(data);
-  const issues = data.attention || (!offlineReady && assets !== 'checking');
+  const { supported } = data;
   function check() {
     void data.refresh();
     if (supported) void run(false, clickLevel);
   }
   return (
-    <section className="panel preflight" aria-label={tt('check.title')}>
+    <div className="check-actions">
+      <button
+        type="button"
+        className="btn subtle"
+        disabled={playing || busy === 'sound'}
+        onClick={busy === 'decode' ? stop : check}
+      >
+        {tt(busy === 'decode' ? 'check.cancel' : result.last ? 'check.again' : 'check.run')}
+      </button>
+      <button
+        type="button"
+        className="btn subtle"
+        disabled={playing || busy === 'decode' || !supported || !playback.canPlayClick}
+        onClick={busy === 'sound' ? stop : () => void run(true, clickLevel)}
+      >
+        {tt(busy === 'sound' ? 'check.cancel' : 'check.sound')}
+      </button>
+    </div>
+  );
+}
+
+export default function PreflightPanel({ data, playback, tt }: Props) {
+  const { busy } = playback.checks;
+  const { playing } = playback;
+  const { offlineReady } = data;
+  const refs = data.refs;
+  const assets = assetState(data);
+  const issues =
+    !playback.canPlayClick || data.attention || (!offlineReady && assets !== 'checking');
+  return (
+    <section className="panel preflight" id="preflight" aria-label={tt('check.title')}>
       <details open>
         <summary>
           {tt('check.title')}
@@ -103,42 +150,9 @@ export default function PreflightPanel({ data, playback, tt }: Props) {
         </summary>
         <div className="check-body">
           <CheckRows data={data} tt={tt} />
-          <div className="check-actions">
-            {busy ? (
-              <button type="button" className="btn subtle" onClick={stop}>
-                {tt('check.cancel')}
-              </button>
-            ) : (
-              <>
-                <button type="button" className="btn subtle" disabled={playing} onClick={check}>
-                  {tt(result.last ? 'check.again' : 'check.run')}
-                </button>
-                <button
-                  type="button"
-                  className="btn subtle"
-                  disabled={playing || !supported || !playback.canPlayClick}
-                  onClick={() => void run(true, clickLevel)}
-                >
-                  {tt('check.sound')}
-                </button>
-              </>
-            )}
-          </div>
+          <CheckActions playback={playback} tt={tt} data={data} />
           <p className="hint">{tt(playback.canPlayClick ? 'check.listen' : 'playback.muted')}</p>
-          <div className="check-result" role="status" aria-atomic="true">
-            {busy
-              ? tt('check.checking')
-              : result.error
-                ? tt('playback.context')
-                : result.sounded
-                  ? tt('check.heard')
-                  : result.report
-                    ? tt(
-                        data.decoding === 'failed' ? 'check.bad' : 'check.done',
-                        result.report.checked,
-                      )
-                    : null}
-          </div>
+          <CheckResult data={data} tt={tt} playback={playback} />
           {assets !== 'checking' && !offlineReady ? (
             <p className="hint">
               {tt(

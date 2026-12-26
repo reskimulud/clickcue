@@ -8,7 +8,7 @@ import type { SetSelection, StudioMessages } from '../types';
 import type { StudioProject } from './useProject';
 
 export function useCues(
-  { project, setProject, audioMap, setAudioMap, updateSong }: StudioProject,
+  { project, setProject, audioMap, setAudioMap, updateSong, fileSession }: StudioProject,
   { tt, notify }: StudioMessages,
   setSelection: SetSelection,
 ) {
@@ -90,6 +90,7 @@ export function useCues(
     cue: Cue,
     baseProject: Project,
     baseAudio: Record<string, CueAudio>,
+    force = false,
   ): Promise<{ project: Project; audio: Record<string, CueAudio>; fromServer: boolean }> {
     const text = cue.text.trim();
     if (!text) throw new Error(tt('notify.cue-empty-error'));
@@ -103,10 +104,10 @@ export function useCues(
       speakingRate: cue.speakingRate,
     };
     const key = await cueCacheKey(request);
-    let item = baseAudio[key];
+    let item = force ? undefined : baseAudio[key];
     let fromServer = false;
     if (!item) {
-      const cached = await idbGet<CueAudio>('tts', key).catch(() => undefined);
+      const cached = force ? undefined : await idbGet<CueAudio>('tts', key).catch(() => undefined);
       if (cached?.base64) {
         item = cached;
       } else {
@@ -128,16 +129,25 @@ export function useCues(
     return { project: nextProject, audio, fromServer };
   }
 
-  async function generateCue(cue: Cue) {
+  async function generateCue(cue: Cue, force = false) {
     if (rendering) return;
+    const { signal } = fileSession().controller;
     setRendering({ done: 0, total: 1 });
     try {
-      const result = await renderOne(cue, project, audioMap);
-      setProject(result.project);
-      setAudioMap(result.audio);
+      const result = await renderOne(cue, project, audioMap, force);
+      if (signal.aborted) return;
+      // Preserve edits made while an explicit repair was in flight.
+      const rendered = result.project.song.cues.find((item) => item.id === cue.id);
+      if (!rendered?.audioKey) return;
+      const key = rendered.audioKey;
+      setAudioMap((prev) => ({ ...prev, [key]: result.audio[key]! }));
+      updateSong((song) => ({
+        ...song,
+        cues: song.cues.map((item) => (item === cue ? rendered : item)),
+      }));
       notify(result.fromServer ? tt('notify.cue-created') : tt('notify.cue-cached'));
     } catch (err) {
-      notify((err as Error).message || tt('notify.cue-error'), 'err');
+      if (!signal.aborted) notify((err as Error).message || tt('notify.cue-error'), 'err');
     } finally {
       setRendering(null);
     }

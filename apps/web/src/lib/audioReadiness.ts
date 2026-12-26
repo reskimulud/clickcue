@@ -30,6 +30,7 @@ export async function checkDecoding(
   song: Song,
   audio: Record<string, CueAudio>,
   files: Record<string, Blob>,
+  report: DecodeReport = { checked: 0, brokenCues: [], brokenFiles: [] },
 ) {
   const clips = new Map<CueAudio, string[]>();
   for (const cue of song.cues) {
@@ -39,7 +40,6 @@ export async function checkDecoding(
     ids.push(cue.id);
     clips.set(item, ids);
   }
-  const report: DecodeReport = { checked: 0, brokenCues: [], brokenFiles: [] };
   const tasks: Array<() => Promise<void>> = [];
   for (const [item, ids] of clips)
     tasks.push(async () => {

@@ -57,7 +57,13 @@ export default function Inspector({
         className={`inspector-card${selectedSection ? ` section-detail-card${actions.openSectionCard === 'detail' ? ' open' : ''}` : ''}`}
       >
         {selectedCue ? (
-          <CueInspector selectedCue={selectedCue} sections={sections} cues={cues} tt={tt} />
+          <CueInspector
+            broken={playback.checks.result.report?.brokenCues.includes(selectedCue.id) ?? false}
+            selectedCue={selectedCue}
+            sections={sections}
+            cues={cues}
+            tt={tt}
+          />
         ) : selectedSection ? (
           <SectionInspector
             selectedSection={selectedSection}

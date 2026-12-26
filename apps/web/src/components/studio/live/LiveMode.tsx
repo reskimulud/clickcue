@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import LiveWarnings, { type FixTarget } from './LiveWarnings';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { usePreflight } from '../hooks/usePreflight';
 import type { StudioProject } from '../hooks/useProject';
@@ -14,6 +16,7 @@ export default function LiveMode({
   playback,
   hasAudio,
   state,
+  fix,
   tt,
 }: {
   song: Song;
@@ -21,6 +24,7 @@ export default function LiveMode({
   playback: Playback;
   hasAudio: Cues['hasAudio'];
   state: StudioProject;
+  fix: FixTarget;
   tt: Translate;
 }) {
   const {
@@ -32,7 +36,6 @@ export default function LiveMode({
     startPlayback,
     stopPlayback,
     goToSection,
-    changeMode: setMode,
   } = playback;
   const { sections, references } = song;
   const totalDuration = timeline.duration;
@@ -43,9 +46,12 @@ export default function LiveMode({
     ? livePos.time + 0.02
     : (timeline.spans[selectedSectionIndex]?.start ?? 0);
   const nextCue = timeline.cues.find((entry) => entry.time >= fromTime);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
   const wake = useWakeLock();
   const preflight = usePreflight(state, playback);
-  const { missingCues, disconnected } = preflight;
+  const { disconnected } = preflight;
   const sectionName = (id: string) =>
     sections.find((s) => s.id === id)?.name ?? tt('inspector.section');
   const connectedReferences = references.length - disconnected.length;
@@ -84,6 +90,20 @@ export default function LiveMode({
           </div>
         </div>
 
+        <button
+          type="button"
+          className="btn subtle check-link"
+          onClick={() => {
+            const details = document.querySelector<HTMLDetailsElement>('#preflight > details');
+            if (details) {
+              details.open = true;
+              details.querySelector('summary')?.focus();
+              details.scrollIntoView({ block: 'start' });
+            }
+          }}
+        >
+          {tt('check.title')} ↓
+        </button>
         <div className="live-chips" aria-label={tt('aria.choose-section')}>
           {sections.map((section, index) => (
             <button
@@ -135,7 +155,7 @@ export default function LiveMode({
               >
                 <path d="M8 5.5v13l11-6.5z" />
               </svg>
-              {tt('live.start')}
+              {tt(playback.status === 'interrupted' ? 'check.resume' : 'live.start')}
             </button>
           )}
           <button
@@ -183,24 +203,7 @@ export default function LiveMode({
             ? null
             : tt(wake.status === 'unsupported' ? 'check.noWake' : 'check.' + wake.status)}
         </span>
-        {connectedReferences < references.length ? (
-          <div className="live-warning">
-            <span>{tt('live.reference-warning', references.length - connectedReferences)}</span>
-            <button type="button" className="btn subtle small" onClick={() => setMode('editor')}>
-              {tt('inspector.go-editor')}
-            </button>
-          </div>
-        ) : null}
-
-        {missingCues.length > 0 ? (
-          <div className="live-warning error">
-            <span>{tt('live.missing-cues', missingCues.length)}</span>
-            <button type="button" className="btn subtle small" onClick={() => setMode('editor')}>
-              {tt('inspector.go-editor')}
-            </button>
-          </div>
-        ) : null}
-
+        <LiveWarnings data={preflight} playback={playback} fix={fix} song={song} tt={tt} />
         <div className="next-cue">
           <span className="eyebrow">{tt('inspector.next-cue')}</span>
           {nextCue ? (

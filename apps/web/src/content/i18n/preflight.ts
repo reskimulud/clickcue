@@ -48,6 +48,13 @@ export const en = {
   'check.released': 'Screen lock released. Toggle again if needed.',
   'check.denied': 'Request denied. Adjust your device’s sleep settings.',
   'check.noWake': 'Not supported. Adjust your device’s sleep settings.',
+  'check.repair': 'Render again online',
+  'check.badCue': 'Cue %d could not be decoded.',
+  'check.badFile': 'Track %d could not be decoded.',
+  'check.fixClick': 'Adjust click',
+  'check.resume': 'Restart this section',
+  'check.clickRun': 'Rehearse with click only',
+  'check.partial': 'Audio check incomplete. Checked %d clips. Try again with fewer tracks.',
 };
 export const id = {
   'check.stopped': 'Berhenti',
@@ -99,4 +106,12 @@ export const id = {
   'check.released': 'Layar bisa terkunci. Aktifkan lagi jika perlu.',
   'check.denied': 'Izin ditolak. Atur waktu tidur layar di perangkat.',
   'check.noWake': 'Tidak didukung. Atur waktu tidur layar di perangkat.',
+  'check.repair': 'Render ulang online',
+  'check.badCue': 'Cue %d gagal didekode.',
+  'check.badFile': 'Track %d gagal didekode.',
+  'check.fixClick': 'Atur click',
+  'check.resume': 'Mulai ulang bagian ini',
+  'check.clickRun': 'Latihan dengan click saja',
+  'check.partial':
+    'Pemeriksaan audio belum selesai. %d klip diperiksa. Coba lagi dengan lebih sedikit track.',
 };
