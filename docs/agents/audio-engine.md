@@ -20,4 +20,8 @@ The [decoder](../../apps/web/src/lib/audioDecode.ts) reports the first scheduled
 
 Prune the playback cache when connected file objects change. Keep unchanged files warm across Stop and replay. Reset the engine on project replacement. Check delayed file reads, stale waveform jobs and ended source disconnection alongside the playback request identifier. Keep the [waveform queue](../../apps/web/src/lib/waveformQueue.ts) bounded and give startup priority. Measure meter reads separately from scheduling. The [performance audit](../audio-performance-audit.md) gives reproduction steps, budgets and device limits.
 
+## Live Mode preflight
+
+Keep inventory and offline probes silent. Only an explicit gesture may start the test context. Reuse the engine cache for valid inputs, honour cancellation and give transport starts priority. A cancelled test must close its context without changing the playhead. Confirm that checking a damaged clip makes no TTS request and that only explicit repair bypasses the voice cache. Exercise screen lock release and reacquisition independently of audio recovery. Follow the [preflight checklist](../live-preflight.md).
+
 Use the [audio skill](../../.agents/skills/clickcue-audio/SKILL.md) for regression evidence. A passing graph assertion alone cannot establish audible timing on a physical device.

@@ -21,8 +21,8 @@ export const offline: Chapter = {
           'render',
         ),
         step(
-          'Disconnect from the network and reopen Studio. Play a section with a cue and a reference. Reconnect local files if required and check the monitor output.',
-          'Putuskan jaringan lalu buka kembali Studio. Putar bagian yang memiliki cue dan referensi. Hubungkan file lokal lagi jika perlu dan periksa keluaran monitor.',
+          'In Live Mode, choose **Prepare offline** and check **Reopen offline**. If incomplete, save a backup and reload online. Then disconnect and reopen Studio. Play a section with a cue and a reference. Reconnect local files if required and check the monitor output.',
+          'Di Mode Live, pilih **Siapkan offline** dan periksa **Buka lagi offline**. Jika belum lengkap, simpan cadangan lalu muat ulang saat online. Setelah itu, putuskan jaringan dan buka kembali Studio. Putar bagian yang memiliki cue dan referensi. Hubungkan file lokal lagi jika perlu dan periksa keluaran monitor.',
           'offline',
         ),
       ],

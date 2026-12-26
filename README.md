@@ -49,7 +49,7 @@ Try the [24-second Sound Check demo](https://clickcue-umber.vercel.app/) before 
 - **Multiple backing tracks (reference lanes)** — add more than one local audio file with **+ Add reference**. Each track has its own lane, waveform, offset, volume, and session mute; files are never uploaded, are deduplicated and matched by SHA-256, and only their fingerprints are stored in `.mcue`. A horizontal divider separates the cue lane from the reference area, and only the reference lane list scrolls vertically while the ruler, click, cue, group header, add button, and timeline scroll stay aligned.
 - **Live Mode** — keyboard-driven performance: `Space` start/stop, `←`/`→` jump sections (with count-in), `Esc` stop.
 - **Shareable `.mcue` project file** — a single ZIP with the arrangement and rendered cue audio.
-- **Offline PWA** — installable shell; open `/studio` once online before going offline.
+- **Offline PWA** — choose **Prepare offline** in Live Mode, then rehearse a reload without a network connection.
 - **Bilingual** — English and Indonesian.
 
 ## Architecture
@@ -126,6 +126,8 @@ flowchart TD
 6. Every lane (Click, Cue, and each Reference) has volume 0–150% (saved) and mute/unmute (session-only). Per-lane dB meters (post-fader) and a master meter are RMS dBFS −60…0, not LUFS.
 7. **Play** plays click + cue + all connected references from the playhead without count-in. **Save .mcue** exports a ZIP containing `project.json` + `audio/*.mp3`.
 8. **Live Mode**: `Space` starts/stops, `←`/`→` jump sections (restarts that section with count-in), `Esc` stops; the same reference offsets and mix are used, and missing reference files are flagged before starting.
+
+Before a performance, open **Preflight check** in Live Mode. Choose **Check audio** to test decoding silently. Lower your monitor volume before **Sound check** and listen for left, right and both channels. **Prepare offline** checks the Studio files, autosave and stored cue audio. See the [preflight and recovery guide](docs/live-preflight.md) for local diagnostics, screen wake lock and offline rehearsal.
 
 If audio is interrupted, use **Try again** when ready. The editor keeps the last reported playhead position. Live Mode restarts the last reported section with your count-in setting. If a rendered cue or connected reference fails to decode, check the indicated cue position or reference track. **Play click only** skips voice and references for this run, including Live Mode jumps. It requires an audible click mix. Stop and play again to restore normal playback. See the [timing audit and device checks](docs/audio-timing-audit.md).
 
@@ -310,7 +312,7 @@ docker compose up -d --build
 - Separate multi-bus output per musician is not supported by browsers; stereo output to a mixer is used.
 - Level meters are RMS dBFS without LUFS calibration or peak hold; lane mute is session-only (resets on reload/project open).
 - Global server TTS audio cache is deferred; reuse goes through the client IndexedDB cache + `.mcue` embed.
-- The service worker is registered only in production builds and the app-shell cache is runtime-only (open `/studio` once while online before going offline).
+- The service worker runs in production builds on HTTPS or localhost. Browser storage can be cleared and local tracks can require reconnection after a reload.
 - Web MIDI is not implemented yet; live control is keyboard-only.
 
 ## Roadmap / ideas

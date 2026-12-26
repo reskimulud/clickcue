@@ -38,7 +38,7 @@ export const en = {
     'No. Open Studio and start playing. Your browser saves your current project locally. Save a .mcue backup before clearing browser data.',
   'faq.offline.title': 'Can I use it offline?',
   'faq.offline.body':
-    'Open Studio once while online and generate your cues in advance. Keep your reference files on the device. Test playback offline before your show.',
+    'Generate your cues online and choose Prepare offline in Live Mode. Keep your reference files on the device. Test playback offline before your show.',
   'faq.privacy.title': 'Are my backing tracks uploaded?',
   'faq.privacy.body':
     'No. Studio reads recordings on your device. The project stores the file name, size and fingerprint so you can reconnect it later.',
@@ -121,7 +121,7 @@ export const id = {
     'Tidak. Langsung buka Studio dan mulai latihan. Browser menyimpan proyekmu secara lokal. Simpan cadangan .mcue sebelum menghapus data browser.',
   'faq.offline.title': 'Apakah ClickCue bisa dipakai offline?',
   'faq.offline.body':
-    'Buka Studio sekali saat online dan buat suara cue terlebih dahulu. Simpan file referensi di perangkat. Uji pemutaran secara offline sebelum tampil.',
+    'Buat suara cue saat online dan pilih Siapkan offline di Mode Live. Simpan file referensi di perangkat. Uji pemutaran secara offline sebelum tampil.',
   'faq.privacy.title': 'Apakah backing track saya diunggah?',
   'faq.privacy.body':
     'Tidak. Studio membaca rekaman di perangkatmu. Proyek menyimpan nama, ukuran, dan sidik jari file agar bisa dihubungkan kembali.',
