@@ -1784,6 +1784,7 @@ export default function StudioClient() {
 
                     <div
                       className="arrange-lane click-lane"
+                      role="img"
                       style={{ height: CLICK_LANE_HEIGHT }}
                       aria-label={tt('aria.click-pattern')}
                     >
