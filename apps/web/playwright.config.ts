@@ -2,7 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 const baseURL = 'http://127.0.0.1:3177';
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
-const chromium = { launchOptions: { executablePath } };
+// Use the full Chromium renderer for consistent font metrics in headless runs.
+const chromium = { channel: 'chromium', launchOptions: { executablePath } };
 const fullSuite = process.env.FULL_BROWSER_SUITE === '1';
 const smokeOnly = fullSuite ? undefined : /@smoke/;
 

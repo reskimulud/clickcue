@@ -8,7 +8,7 @@ Use Node.js 26 and run commands from the repository root. For the closest match 
 npm ci
 npm run check
 npm run build
-npx playwright install --with-deps --only-shell chromium firefox webkit
+npx playwright install --with-deps --no-shell chromium firefox webkit
 npm run test:e2e
 ```
 

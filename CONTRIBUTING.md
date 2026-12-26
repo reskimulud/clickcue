@@ -48,7 +48,7 @@ Run these checks from the repository root before opening a pull request.
 ```bash
 npm run check
 npm run build
-npx playwright install --with-deps --only-shell chromium firefox webkit
+npx playwright install --with-deps --no-shell chromium firefox webkit
 npm run test:e2e
 ```
 
