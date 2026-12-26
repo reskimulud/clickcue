@@ -78,3 +78,36 @@ test('stop ignores late file reads and prevents queued reads', async (t) => {
   assert.equal(clock.decodeCount, 0);
   assert.equal(clock.starts.length, 0);
 });
+
+test('dropping a file releases its cached PCM without invalidating remaining tracks', async (t) => {
+  const { engine, clock, options } = setup(t);
+  reference(options, 0, 'a');
+  reference(options, 0, 'b');
+  await engine.start(options, clock.asContext());
+  engine.stop();
+  engine.retainReferences({ b: options.referenceFiles.b! });
+  const replay = new AudioClock();
+  await engine.start(options, replay.asContext());
+  assert.equal(replay.decodeCount, 1);
+  assert.notEqual(replay.starts[0]!.buffer, clock.starts[0]!.buffer);
+  assert.equal(replay.starts[1]!.buffer, clock.starts[1]!.buffer);
+});
+
+test('a failed batch skips queued files and ignores late sibling decodes', async (t) => {
+  const { engine, clock, options } = setup(t);
+  options.song.cues = [];
+  for (let i = 0; i < 8; i++) reference(options, 0, String(i));
+  let started = 0;
+  const decode = clock.decodeAudioData.bind(clock);
+  clock.decodeAudioData = async (bytes) => {
+    if (++started === 1) throw new Error('corrupt');
+    await new Promise((resolve) => setImmediate(resolve));
+    return decode(bytes);
+  };
+  await assert.rejects(engine.start(options, clock.asContext()), { message: 'reference' });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(started <= 4);
+  const next = new AudioClock();
+  await engine.start(options, next.asContext());
+  assert.equal(next.decodeCount, 8);
+});

@@ -1,3 +1,4 @@
+import { runLimited } from './decodeQueue';
 import { base64ToBytes } from './mcue';
 import type { PlaybackOptions } from './audio';
 import type { CueEvent } from './timeline';
@@ -19,7 +20,18 @@ export class PlaybackError extends Error {
 // can have the same project key. Each run owns its own cancellation signal.
 export class AudioCache {
   private readonly cues = new WeakMap<CueAudio, AudioBuffer>();
-  private readonly references = new WeakMap<Blob, AudioBuffer>();
+  private references = new WeakMap<Blob, AudioBuffer>();
+
+  // React can retain previous file objects after a project change. Drop the
+  // associated PCM immediately while keeping unchanged inputs warm.
+  retainReferences(files: Record<string, Blob>) {
+    const keep = new WeakMap<Blob, AudioBuffer>();
+    for (const file of Object.values(files)) {
+      const buffer = this.references.get(file);
+      if (buffer) keep.set(file, buffer);
+    }
+    this.references = keep;
+  }
 
   cue(item: CueAudio) {
     return this.cues.get(item);
@@ -52,9 +64,16 @@ export class AudioCache {
         throw new PlaybackError({ kind: 'cue', sectionId, bar, beat });
       }
     }
-    for (const [index, track] of options.song.references.entries()) {
+    // Bound transient input copies more tightly for large files. Encoded size
+    // is only a hint and cannot predict the size of decoded PCM.
+    const concurrency = Object.values(options.referenceFiles).some(
+      (file) => file.size > 8 * 2 ** 20,
+    )
+      ? 2
+      : 4;
+    await runLimited(options.song.references, concurrency, signal, async (track, index) => {
       const file = options.referenceFiles[track.sha256];
-      if (!file || this.references.has(file)) continue;
+      if (!file || this.references.has(file)) return;
       try {
         const bytes = await file.arrayBuffer();
         if (signal.aborted) return;
@@ -65,6 +84,6 @@ export class AudioCache {
         if (signal.aborted) return;
         throw new PlaybackError({ kind: 'reference', index });
       }
-    }
+    });
   }
 }
