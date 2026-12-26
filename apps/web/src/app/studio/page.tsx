@@ -1,5 +1,6 @@
 import { pageMetadata } from '@/lib/social';
-import StudioClient from '@/components/StudioClient';
+import StudioClient from '@/components/studio/StudioClient';
+import './studio.css';
 
 export const metadata = pageMetadata({
   path: '/studio',

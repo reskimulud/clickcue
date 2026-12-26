@@ -1,0 +1,319 @@
+.arrange-grid {
+  flex: 1 0 auto;
+  container-type: size;
+  contain-intrinsic-height: calc(var(--fixed-track-height) + var(--ref-lane-height));
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr) 58px;
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--bg-deep);
+  overflow: hidden;
+}
+
+.track-heads {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: linear-gradient(180deg, rgba(25, 33, 52, 0.96), rgba(15, 23, 42, 0.96));
+  border-right: 1px solid var(--border-strong);
+}
+
+.track-head {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 8px 5px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.track-head:last-child {
+  border-bottom: none;
+}
+
+.track-divider,
+.arrange-divider {
+  flex: none;
+  background:
+    linear-gradient(
+        to bottom,
+        transparent 9px,
+        var(--border-strong) 9px,
+        var(--border-strong) 10px,
+        transparent 10px
+      )
+      center / 100% 100% no-repeat,
+    rgba(2, 6, 23, 0.35);
+}
+
+.track-head-cue {
+  border-bottom: none;
+}
+
+.ref-group-head {
+  gap: 6px;
+  padding-bottom: 0;
+  border-bottom: 1px solid var(--border);
+  background: rgba(13, 148, 136, 0.08);
+  color: #99f6e4;
+}
+
+.ref-count {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(13, 148, 136, 0.22);
+  color: #5eead4;
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ref-add-row {
+  padding: 8px;
+  border-bottom: none;
+  background: transparent;
+  box-shadow: inset 0 1px 0 var(--border);
+}
+
+.ref-add-btn {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: 0;
+  border-radius: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Both lists use the grid height so the timeline scrollbar never offsets the rows. */
+.ref-heads-scroll,
+.ref-lanes-scroll {
+  max-height: min(var(--ref-list-height), 100cqh - var(--fixed-track-height));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.ref-heads-scroll {
+  flex: none;
+  scrollbar-width: none;
+}
+
+.ref-lanes-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+.ref-lanes-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ref-lanes-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+}
+
+.ref-lanes-scroll .ref-lane {
+  border-bottom: 1px solid var(--border);
+}
+
+.ref-lanes-scroll .ref-lane:last-child {
+  border-bottom: none;
+}
+
+.ref-ghost-head {
+  border-bottom: none;
+}
+
+.ruler-head {
+  padding-bottom: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary-text);
+}
+
+.track-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.track-micro {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.track-head-mix.is-muted .track-label {
+  opacity: 0.45;
+}
+
+.mute-btn {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--fg);
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+/* Taller touch target without overlapping the volume slider next to it. */
+.mute-btn::after {
+  content: '';
+  position: absolute;
+  inset: -10px 0;
+}
+
+.mute-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.track-head-mix.is-muted .mute-btn {
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.5);
+  background: rgba(248, 113, 113, 0.14);
+}
+
+.track-gain {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 32px;
+  height: 20px;
+  margin: 0;
+}
+
+.meter {
+  position: relative;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.18);
+}
+
+.meter-fill {
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
+}
+
+.meter-vertical .meter-fill {
+  transform: scaleY(0);
+  transform-origin: center bottom;
+}
+
+.meter-click .meter-fill {
+  background: linear-gradient(90deg, #ec4899, #f9a8d4);
+}
+
+.meter-cue .meter-fill {
+  background: linear-gradient(90deg, #2563eb, #60a5fa);
+}
+
+.meter-reference .meter-fill {
+  background: linear-gradient(90deg, #0d9488, #34d399);
+}
+
+.meter-master .meter-fill {
+  background: linear-gradient(0deg, #34d399, #fbbf24 72%, #f87171);
+}
+
+.track-head .meter {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 2px;
+  height: 3px;
+  border-radius: 999px;
+}
+
+.master-meter {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-left: 1px solid var(--border-strong);
+  background: rgba(10, 16, 32, 0.85);
+}
+
+.master-head {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-bottom: 1px solid var(--border-strong);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.master-body {
+  flex: 1;
+  min-height: 120px;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 6px;
+}
+
+.master-body .meter {
+  width: 10px;
+  border-radius: 4px;
+}
+
+.master-scale {
+  position: relative;
+  width: 24px;
+  font-size: 9px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.master-scale span {
+  position: absolute;
+  left: 0;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+.master-scale span:nth-child(1) {
+  top: 0;
+  transform: none;
+}
+
+.master-scale span:nth-child(2) {
+  top: 20%;
+}
+
+.master-scale span:nth-child(3) {
+  top: 40%;
+}
+
+.master-scale span:nth-child(4) {
+  top: 80%;
+}
+
+.master-scale span:nth-child(5) {
+  top: 100%;
+  transform: translateY(-100%);
+}

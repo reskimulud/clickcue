@@ -1,0 +1,319 @@
+.arrange-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  min-width: 0;
+}
+
+.arrange-scroll::-webkit-scrollbar {
+  height: 10px;
+}
+
+.arrange-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+}
+
+.arrange-content {
+  position: relative;
+  min-height: 100%;
+}
+
+.arrange-ruler {
+  position: relative;
+  background: rgba(25, 33, 52, 0.75);
+  border-bottom: 1px solid var(--border-strong);
+  cursor: pointer;
+  user-select: none;
+  overflow: hidden;
+}
+
+.ruler-section {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid rgba(147, 197, 253, 0.4);
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.16), rgba(37, 99, 235, 0.04));
+  overflow: hidden;
+}
+
+.ruler-section.active {
+  background: linear-gradient(180deg, rgba(236, 72, 153, 0.24), rgba(236, 72, 153, 0.06));
+}
+
+.ruler-section-name {
+  position: absolute;
+  top: 3px;
+  left: 8px;
+  right: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #e2e8f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.ruler-section.active .ruler-section-name {
+  color: #fbcfe8;
+}
+
+.ruler-bar-label {
+  position: absolute;
+  top: 21px;
+  padding-left: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  border-left: 1px solid rgba(148, 163, 184, 0.35);
+  pointer-events: none;
+}
+
+.arrange-lane {
+  position: relative;
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.ref-lane {
+  border-bottom: none;
+  background: rgba(10, 16, 32, 0.72);
+}
+
+.click-lane {
+  background: rgba(10, 16, 32, 0.75);
+}
+
+.click-section {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background-repeat: repeat-x;
+  background-position: left top;
+  border-left: 1px solid rgba(236, 72, 153, 0.35);
+  pointer-events: none;
+}
+
+.cue-lane {
+  border-bottom: none;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.lane-empty {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: calc(100% - 24px);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.lane-empty-btn {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 52px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.lane-empty-btn:hover {
+  color: var(--fg);
+  background: rgba(37, 99, 235, 0.08);
+}
+
+.lane-empty-btn.active {
+  color: #dbeafe;
+  background: rgba(37, 99, 235, 0.16);
+}
+
+.lane-empty-btn:focus-visible {
+  outline-offset: -3px;
+}
+
+.cue-block {
+  position: absolute;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(236, 72, 153, 0.55);
+  background: linear-gradient(180deg, rgba(236, 72, 153, 0.36), rgba(190, 24, 93, 0.28));
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 2px 8px rgba(2, 6, 23, 0.35);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.cue-block:hover {
+  border-color: rgba(244, 114, 182, 0.9);
+}
+
+.cue-block:active {
+  cursor: grabbing;
+}
+
+.cue-block.pending {
+  border-color: rgba(251, 191, 36, 0.55);
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.24), rgba(180, 83, 9, 0.18));
+  color: #fde68a;
+}
+
+.cue-block.active {
+  border-color: #f472b6;
+  box-shadow:
+    0 0 0 2px rgba(236, 72, 153, 0.35),
+    0 4px 14px rgba(2, 6, 23, 0.45);
+  z-index: 2;
+}
+
+.cue-block:focus-visible {
+  outline-offset: -3px;
+  z-index: 3;
+}
+
+.cue-block-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cue-block-meta {
+  flex: none;
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+
+.ref-block {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  border-radius: 10px;
+  border: 1px solid rgba(37, 99, 235, 0.65);
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.28), rgba(30, 64, 175, 0.16));
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.ref-block:hover {
+  border-color: #60a5fa;
+}
+
+.ref-block:active {
+  cursor: grabbing;
+}
+
+.ref-block.active {
+  border-color: #93c5fd;
+  box-shadow:
+    0 0 0 2px rgba(37, 99, 235, 0.45),
+    0 4px 14px rgba(2, 6, 23, 0.45);
+  z-index: 2;
+}
+
+.ref-block:focus-visible {
+  outline-offset: -3px;
+  z-index: 3;
+}
+
+.waveform-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ref-block-label {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #dbeafe;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.9);
+}
+
+.ref-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 8px;
+  font-size: 11.5px;
+  color: #bfdbfe;
+  text-align: center;
+}
+
+.playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #f9a8d4;
+  box-shadow:
+    0 0 0 1px rgba(236, 72, 153, 0.35),
+    0 0 12px rgba(236, 72, 153, 0.55);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.playhead::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -5px;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 9px solid #f9a8d4;
+}

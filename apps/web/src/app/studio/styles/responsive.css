@@ -1,0 +1,152 @@
+/* ---------- responsive ---------- */
+
+@media (max-width: 1024px) {
+  .section-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .cue-adv-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .live {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .editor {
+    height: auto;
+    min-height: 0;
+    padding: 12px 14px 28px;
+  }
+
+  .editor-workspace {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'arrange'
+      'inspector';
+  }
+
+  .arrange-grid {
+    contain-intrinsic-height: calc(var(--fixed-track-height) + var(--ref-list-height));
+  }
+
+  .inspector {
+    overflow: visible;
+  }
+
+  .arrange-sections-card.open {
+    flex: none;
+    height: 300px;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .studio-header {
+    padding: 12px 16px;
+  }
+
+  .editor {
+    padding: 12px 14px 28px;
+  }
+
+  .live {
+    padding: 16px 14px 48px;
+  }
+
+  .panel,
+  .section-card,
+  .live-panel {
+    padding: 16px;
+  }
+
+  .arrange-panel {
+    padding: 12px;
+  }
+
+  .transport-tools {
+    margin-left: 0;
+  }
+
+  .zoom-control input[type='range'] {
+    width: 88px;
+  }
+
+  .arrange-grid {
+    grid-template-columns: 148px minmax(0, 1fr) 48px;
+  }
+
+  .track-head {
+    gap: 4px;
+    padding: 0 6px 5px;
+  }
+
+  .track-head .meter {
+    left: 6px;
+    right: 6px;
+  }
+
+  .track-micro {
+    font-size: 8.5px;
+    letter-spacing: 0.03em;
+  }
+
+  .ref-group-head {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .ref-add-btn {
+    font-size: 10.5px;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+  .master-body {
+    gap: 3px;
+    padding: 8px 4px;
+  }
+
+  .master-scale {
+    width: 20px;
+    font-size: 8px;
+  }
+
+  .inspector {
+    padding: 2px 4px 4px 2px;
+  }
+
+  .inspector-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .section-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cue-adv-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cue-buttons {
+    margin-left: 0;
+  }
+
+  .cue-text-field {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+@media (pointer: coarse) {
+  .mute-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .track-gain {
+    height: 28px;
+  }
+}

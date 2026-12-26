@@ -110,3 +110,27 @@ test('show a useful error when voice generation is unavailable', async ({ page }
   await enterLive(page);
   await expect(page.locator('.live-warning')).toContainText('have no audio');
 });
+
+test('@mobile preserve the selected section, zoom and mixer across Live Mode', async ({ page }) => {
+  await studio(page);
+  await button(page, '+ Section').click();
+  await page.getByLabel('Section name').fill('Solo');
+  await button(page, 'Increase BPM').click();
+  await button(page, 'Decrease number of bars').click();
+  const zoom = page.getByLabel('Timeline zoom');
+  await zoom.press('End');
+  const mute = page.locator('.track-head-click .mute-btn');
+  await mute.click();
+  await enterLive(page);
+  await page.getByRole('tab', { name: 'Editor' }).click();
+  await expect(page.getByLabel('Section name')).toHaveValue('Solo');
+  await expect(page.locator('#section-bpm')).toHaveValue('121');
+  await expect(page.locator('#section-bars')).toHaveValue('3');
+  await expect(zoom).toHaveValue('160');
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  page.once('dialog', (d) => d.accept());
+  await button(page, 'New').click();
+  await expect(mute).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByLabel('Section name')).toHaveCount(0);
+  await expect(page.locator('.ruler-section-name')).toHaveCount(1);
+});
