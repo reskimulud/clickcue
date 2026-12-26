@@ -35,8 +35,6 @@
     "test:coverage": "npm run test:coverage --workspaces"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.1",
-    "@playwright/test": "1.66.1",
     "concurrently": "10.1.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.3",
