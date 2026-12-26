@@ -255,6 +255,14 @@ API logs include a `[Bootstrap]` warning when `GOOGLE_TTS_API_KEY` is missing, p
 
 ## Deployment
 
+### Link previews
+
+The web build uses `https://clickcue-umber.vercel.app` for canonical links, Open Graph and X cards. For a different deployment, set `SITE_URL` to the public web origin before building. Docker Compose derives it from `DOMAIN`.
+
+The 1200 × 630 images live in [apps/web/public/og](apps/web/public/og). Tutorial pages use JPEG exports of the video posters. Lessons without a video share a related poster, as defined in [social.ts](apps/web/src/content/tutorial/social.ts).
+
+GitHub uses a separate [1280 × 640 social preview](docs/assets/github-social-preview.jpg). Upload it under **Settings → General → Social preview** in the repository.
+
 ### Vercel
 
 Two projects from the same repo:
