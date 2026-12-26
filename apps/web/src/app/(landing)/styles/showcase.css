@@ -1,0 +1,147 @@
+/* Highlights and Studio previews */
+.lp-benefits {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-block: 0;
+  list-style: none;
+  gap: 0;
+  padding: 28px 0;
+  border-block: 1px solid var(--line);
+}
+.lp-benefits li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #d4d7e7;
+  font-weight: 530;
+  font-size: 15px;
+}
+.lp-benefits li + li {
+  border-left: 1px solid var(--line);
+}
+.lp-benefits svg {
+  color: #c297ff;
+}
+.lp-section {
+  padding-block: clamp(66px, 7vw, 102px);
+  scroll-margin-top: 76px;
+}
+.lp-section + .lp-section {
+  border-top: 1px solid var(--line);
+}
+.lp-section .lp-kicker {
+  margin-bottom: 17px;
+}
+.lp-showcase,
+.lp-features,
+.lp-end {
+  text-align: center;
+}
+.lp-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 5px;
+  background: #131726;
+  border: 1px solid #ffffff1a;
+  border-radius: 14px;
+  margin: 28px auto 16px;
+}
+.lp-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 14px;
+  color: #bbc3d5;
+  letter-spacing: -0.015em;
+  font-weight: 570;
+  padding: 10px 22px;
+  border-radius: 10px;
+}
+.lp-tabs button:hover {
+  color: white;
+}
+.lp-tabs button[aria-pressed='true'] {
+  background: #392138;
+  box-shadow: inset 0 0 0 1px #fd5ca86e;
+  color: #ff81b9;
+}
+.lp-showcase > p {
+  margin-bottom: 34px;
+}
+.landing .lp-screen {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 2.04;
+  border: 1px solid #ffffff28;
+  border-radius: 22px;
+  padding: 12px;
+  background: linear-gradient(135deg, #292038, #15182a 52%, #1b2a46);
+  box-shadow:
+    0 18px 62px #01020b75,
+    0 0 66px #6b419f29;
+  cursor: zoom-in;
+}
+.lp-screen img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #0c1221;
+  border-radius: 12px;
+}
+.lp-screen span {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  right: 22px;
+  bottom: 22px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #101421e8;
+  border: 1px solid #ffffff36;
+}
+.lp-screen:hover span {
+  color: var(--pink);
+}
+.lp-preview {
+  padding: 0;
+  border-radius: 16px;
+  background: #0d1324;
+  border: 1px solid #ffffff25;
+  color: white;
+  width: 96vw;
+  max-width: 96vw;
+}
+.lp-preview::backdrop {
+  background: #03050ce8;
+}
+.lp-preview div:first-child {
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.lp-preview button {
+  padding: 8px;
+}
+.lp-preview [tabindex]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.lp-preview div:last-child {
+  overflow: auto;
+  max-height: 75dvh;
+}
+.lp-preview img {
+  display: block;
+  width: 100%;
+  min-width: 940px;
+  height: auto;
+}
+.lp-features .lp-kicker {
+  justify-content: center;
+}

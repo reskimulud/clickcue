@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PlaybackEngine } from '@/lib/audio';
 import { parseMcue } from '@/lib/mcue';
-import { demo, demoMix, type Muted } from './demo';
+import { demo, demoMix, type Muted } from '../demo';
 
 async function loadDemo(signal: AbortSignal) {
   const [project, drums] = await Promise.all([
