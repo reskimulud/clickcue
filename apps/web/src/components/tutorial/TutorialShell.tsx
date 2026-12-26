@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useSelectedLayoutSegment } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import LanguageToggle from '@/components/LanguageToggle';
-import Mark from '@/components/Mark';
+import Brand from '@/components/Brand';
 import { getLocale, setLocale, t, type Locale } from '@/lib/i18n';
 import { chapters, lessons, searchLessons, type Lesson } from '@/content/tutorial/lessons';
 import { progressKey, readProgress } from '@/content/tutorial/progress';
@@ -237,10 +237,7 @@ export default function TutorialShell({ children }: { children: ReactNode }) {
           {id ? 'Langsung ke materi' : 'Skip to lesson'}
         </a>
         <header className="guide-header">
-          <Link href="/" className="brand" aria-label={t('aria.home', locale)}>
-            <Mark />
-            <span>ClickCue</span>
-          </Link>
+          <Brand locale={locale} />
           <Link className="guide-home" href="/tutorial">
             {t('nav.tutorial', locale)}
           </Link>

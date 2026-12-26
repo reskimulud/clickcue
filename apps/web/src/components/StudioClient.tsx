@@ -13,7 +13,7 @@ import {
 import { getLocale, setLocale, t, type Locale } from '@/lib/i18n';
 import LevelMeter from '@/components/LevelMeter';
 import Waveform from '@/components/Waveform';
-import Mark from '@/components/Mark';
+import Brand from '@/components/Brand';
 import LanguageToggle from '@/components/LanguageToggle';
 import InfoTooltip from '@/components/InfoTooltip';
 import {
@@ -1380,10 +1380,7 @@ export default function StudioClient() {
     <main className="studio">
       <header className="studio-header">
         <div className="studio-brand">
-          <Link href="/" className="brand" aria-label={tt('aria.home')}>
-            <Mark />
-            <span>ClickCue</span>
-          </Link>
+          <Brand locale={locale} />
           <div className="studio-tabs" role="tablist" aria-label={tt('aria.studio-mode')}>
             <button
               type="button"

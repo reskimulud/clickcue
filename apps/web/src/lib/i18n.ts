@@ -14,9 +14,6 @@ const LANGUAGE_NAMES: Record<Locale, string> = {
 
 const translations: Record<Locale, Record<string, string>> = {
   en: {
-    // ---------- layout / brand ----------
-    'brand.name': 'ClickCue',
-
     // ---------- landing page ----------
     'nav.features': 'Features',
     'nav.how-it-works': 'How it works',
@@ -291,9 +288,6 @@ const translations: Record<Locale, Record<string, string>> = {
     'inspector.stage-notes-3': 'Check cues and reference audio before going live.',
   },
   id: {
-    // ---------- layout / brand ----------
-    'brand.name': 'ClickCue',
-
     // ---------- landing page ----------
     'nav.features': 'Fitur',
     'nav.how-it-works': 'Cara kerja',

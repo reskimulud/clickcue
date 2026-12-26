@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { getLocale, setLocale, t, type Locale } from '@/lib/i18n';
 import LanguageToggle from '@/components/LanguageToggle';
 import InfoTooltip from '@/components/InfoTooltip';
-import Mark from '@/components/Mark';
+import Brand from '@/components/Brand';
 
 function FeatureIcon({ name }: { name: 'click' | 'voice' | 'file' | 'local' | 'live' | 'offline' }) {
   const paths: Record<typeof name, ReactNode> = {
@@ -108,10 +108,7 @@ export default function LandingPage() {
     <div className="landing">
       <header className="nav">
         <div className="nav-inner">
-          <Link href="/" className="brand" aria-label={tt('aria.home')}>
-            <Mark />
-            <span>{tt('brand.name')}</span>
-          </Link>
+          <Brand locale={locale} />
           <nav className="nav-links" aria-label={tt('aria.main-nav')}>
             <a href="#fitur">{tt('nav.features')}</a>
             <a href="#cara-kerja">{tt('nav.how-it-works')}</a>
@@ -265,10 +262,7 @@ export default function LandingPage() {
 
       <footer className="footer">
         <div className="footer-inner">
-          <Link href="/" className="brand">
-            <Mark />
-            <span>{tt('brand.name')}</span>
-          </Link>
+          <Brand locale={locale} />
           <p>{tt('footer.tagline')}</p>
         </div>
       </footer>
