@@ -1,0 +1,63 @@
+import { pair, step, type Chapter } from '../model';
+
+export const timeline: Chapter = {
+  title: pair('Timeline', 'Timeline'),
+  lessons: [
+    {
+      slug: 'timeline-navigation',
+      title: pair('Zoom and scroll', 'Zoom dan navigasi'),
+      intro: pair(
+        'Switch between a whole-song view and a close look at a single transition.',
+        'Beralih dari tampilan seluruh lagu ke detail satu transisi.',
+      ),
+      steps: [
+        step(
+          'Move **Zoom** left to see more bars, or right to spread beats apart. The timing of your song stays the same.',
+          'Geser **Zoom** ke kiri untuk melihat lebih banyak bar atau ke kanan untuk merenggangkan ketukan. Waktu lagu tetap sama.',
+          'zoom',
+        ),
+        step(
+          'When the song extends past the right edge, swipe horizontally on a trackpad or try Shift + wheel over Click, Cue or a waveform. You can also use the timeline scrollbar.',
+          'Saat lagu melampaui tepi kanan, usap horizontal di trackpad atau coba Shift + roda mouse di atas Click, Cue, atau waveform. Kamu juga bisa memakai scrollbar timeline.',
+          'timeline',
+        ),
+        step(
+          'To see lower references, scroll vertically over their labels or waveforms. The ruler and click lane stay above the list.',
+          'Untuk melihat referensi di bawah, gulir vertikal di label atau waveform. Ruler dan lajur click tetap di atas daftar.',
+        ),
+      ],
+      tip: pair(
+        'Use scrolling to look around. Dragging a waveform changes its offset.',
+        'Gunakan gulir untuk melihat area lain. Menyeret waveform akan mengubah offset.',
+      ),
+    },
+    {
+      slug: 'playback',
+      title: pair('Play from any bar', 'Memutar dari bar pilihan'),
+      intro: pair(
+        'Rehearse the join between two sections without starting over.',
+        'Latih perpindahan dua bagian tanpa mengulang lagu dari awal.',
+      ),
+      steps: [
+        step(
+          'Click the ruler one bar before the change. The playhead snaps to a beat and the section opens in the Inspector.',
+          'Klik ruler satu bar sebelum perpindahan. Playhead mengikuti ketukan dan bagian terbuka di Inspector.',
+          'ruler',
+        ),
+        step(
+          'Press **Play** in Editor. Playback starts at the playhead without a count-in. Watch elapsed time beside the total duration.',
+          'Tekan **Putar** di Editor. Pemutaran mulai dari playhead tanpa hitung masuk. Lihat waktu berjalan di samping durasi total.',
+          'play',
+        ),
+        step(
+          'Press **Stop** or click another spot on the ruler to stop and reposition. After reaching the song end, pressing Play starts from the beginning.',
+          'Tekan **Stop** atau klik posisi lain pada ruler untuk berhenti dan berpindah. Setelah lagu selesai, tombol Putar memulai lagu dari awal.',
+        ),
+      ],
+      tip: pair(
+        'Start before the first word of a cue so you can hear the full instruction.',
+        'Mulai sebelum kata pertama cue agar seluruh aba-aba terdengar.',
+      ),
+    },
+  ],
+};

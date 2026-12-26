@@ -3,7 +3,7 @@ import { memo, useImperativeHandle, type Ref } from 'react';
 import { t, type Locale } from '@/lib/i18n';
 import Icon from './Icon';
 import { demo, tracks } from './demo';
-import { useSoundCheck } from './useSoundCheck';
+import { useSoundCheck } from './hooks/useSoundCheck';
 
 const SoundWaves = memo(function SoundWaves() {
   return (

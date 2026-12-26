@@ -1,0 +1,101 @@
+import { pair, step, type Chapter } from '../model';
+
+export const voiceCues: Chapter = {
+  title: pair('Voice cues', 'Cue suara'),
+  lessons: [
+    {
+      slug: 'voice-cues',
+      title: pair('Add a voice cue', 'Menambahkan cue suara'),
+      video: {
+        youtubeId: 'f7vmdm9bOXs',
+        title: pair(
+          'Add voice cues and time them to the beat',
+          'Menambahkan cue suara sesuai ketukan',
+        ),
+        duration: '3:58',
+      },
+      intro: pair(
+        'Give the band one bar of warning before Verse starts.',
+        'Beri aba-aba satu bar sebelum Verse dimulai.',
+      ),
+      steps: [
+        step(
+          'In a four-bar Intro, click the start of bar 4 on the ruler. The pink line is the playhead.',
+          'Pada Intro empat bar, klik awal bar 4 di ruler. Garis merah muda menandai playhead.',
+        ),
+        step(
+          'Click **+ Cue at playhead**. A block appears in the Cue lane and its settings open in the Inspector.',
+          'Klik **+ Cue di playhead**. Blok baru muncul di lajur Cue dan pengaturannya terbuka di Inspector.',
+          'add-cue',
+        ),
+        step(
+          'Type **Verse** into the cue text field. Check that the position reads Intro, bar 4, beat 1. The text can be up to 300 characters.',
+          'Ketik **Verse** di kolom teks cue. Pastikan posisinya Intro, bar 4, ketuk 1. Panjang teks maksimal 300 karakter.',
+          'cue',
+        ),
+      ],
+      tip: pair(
+        'A cue marked “Not rendered” is silent. Generate its voice before relying on it in rehearsal.',
+        'Cue berstatus “Belum di-render” belum berbunyi. Buat audionya sebelum mengandalkannya saat latihan.',
+      ),
+    },
+    {
+      slug: 'cue-timing',
+      title: pair('Position cues on the beat', 'Mengatur posisi cue'),
+      intro: pair(
+        'Move a prompt earlier if the band hears the instruction too late.',
+        'Majukan cue jika aba-aba terdengar terlambat.',
+      ),
+      steps: [
+        step(
+          'Click a cue block. In the Inspector, choose **Section** first. Changing sections resets the bar and beat to 1.',
+          'Klik blok cue. Di Inspector, pilih **Bagian** dulu. Mengganti bagian mengembalikan bar dan ketuk ke 1.',
+          'timing',
+        ),
+        step(
+          'Enter the bar and beat, both counted from 1. To move a cue two beats earlier than bar 4, beat 1 in 4/4, choose bar 3, beat 3.',
+          'Masukkan bar dan ketuk, keduanya dihitung mulai dari 1. Untuk memajukan cue dua ketukan dari bar 4 ketuk 1 pada 4/4, pilih bar 3 ketuk 3.',
+        ),
+        step(
+          'Or drag the cue left or right. It snaps to beats and can cross section boundaries. Click the ruler a bar earlier and play through the change.',
+          'Atau seret cue ke kiri atau kanan. Blok mengikuti ketukan dan bisa melewati batas bagian. Klik ruler satu bar sebelumnya dan putar melewati transisi.',
+          'ruler',
+        ),
+      ],
+      tip: pair(
+        'Moving a rendered cue keeps its audio. Leave enough room for the whole phrase before the next instruction.',
+        'Memindahkan cue yang sudah di-render mempertahankan audionya. Beri jeda agar frasa selesai sebelum aba-aba berikutnya.',
+      ),
+    },
+    {
+      slug: 'generate-voice',
+      title: pair('Generate and preview voices', 'Membuat dan mendengarkan suara'),
+      intro: pair(
+        'Set the pronunciation for one cue, then prepare the rest for offline playback.',
+        'Atur pelafalan satu cue, lalu siapkan sisanya untuk pemutaran offline.',
+      ),
+      steps: [
+        step(
+          'Select a cue with text. Expand **Sound, speed, and level**. Choose Indonesian, US English or UK English to match the text. Leave Voice blank for the default voice and start at 1× speed.',
+          'Pilih cue yang sudah berisi teks. Buka **Suara, kecepatan, dan level**. Pilih bahasa Indonesia, Inggris AS, atau Inggris UK sesuai teks. Kosongkan Voice untuk suara bawaan dan mulai dengan kecepatan 1×.',
+          'voice',
+        ),
+        step(
+          'While online, press **Generate**. Once the status says **Audio ready**, press **Play cue** to check pronunciation. Tune the volume and pan, then listen in context.',
+          'Saat online, tekan **Generate**. Setelah status menjadi **Audio siap**, tekan **Putar cue** untuk memeriksa pelafalan. Atur volume dan pan lalu dengarkan bersama lagu.',
+          'generate',
+        ),
+        step(
+          'Use **Render all cues** for the remaining cues with text and no audio. Check for errors and save the .mcue file again.',
+          'Gunakan **Render semua cue** untuk cue berisi teks yang belum punya audio. Periksa jika ada kesalahan, lalu simpan ulang file .mcue.',
+          'render',
+        ),
+      ],
+      important: true,
+      tip: pair(
+        'New voices use Google TTS and send cue text and voice settings to the service. Editing text, language, voice or speed requires rendering again. A matching cached voice can be reused.',
+        'Suara baru memakai Google TTS. Teks cue dan pengaturan suara dikirim ke layanan tersebut. Setelah mengubah teks, bahasa, voice, atau kecepatan, render ulang. Audio yang cocok di cache bisa dipakai kembali.',
+      ),
+    },
+  ],
+};

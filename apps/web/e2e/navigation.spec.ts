@@ -76,3 +76,28 @@ test('@mobile demo loads only on play, reuses audio and hands off to video', asy
   await expect.poll(mix).toEqual([]);
   expect(audio.sort()).toEqual(['/demo/sound-check.mcue', '/demo/stage-drums.wav']);
 });
+
+test('@mobile keep language and progress during navigation when storage is blocked', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('Storage blocked', 'SecurityError');
+      },
+    });
+  });
+  await page.goto('/');
+  await page.locator('.lp-language select').selectOption('id');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+  await page.locator('.lp-footer a[href="/tutorial"]').click();
+  await expect(page.locator('h1')).toHaveText('Panduan ClickCue');
+  await page.locator('.guide-start .primary').click();
+  const mark = page.getByRole('button', { name: 'Tandai sudah dibaca' });
+  await mark.click();
+  await expect(page.locator('.guide-read')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.guide-pager a').first().click();
+  await expect(page.locator('.guide-start .primary')).toContainText('Lanjut belajar');
+  await page.locator('.guide-header a[href="/studio"]').click();
+  await expect(page.locator('.lang-toggle select')).toHaveValue('id');
+});

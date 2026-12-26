@@ -1,7 +1,7 @@
 import { globSync, readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
-// Report long files before the component split. Content catalogs are data.
+// Keep limits in sync with docs/testing.md.
 function limit(file) {
   const name = basename(file);
   if (/\.(test|spec)\.ts$/.test(name)) return 450;
@@ -13,15 +13,16 @@ function limit(file) {
 }
 
 const files = globSync('apps/*/{src,tests,e2e}/**/*.{css,ts,tsx}', {
-  exclude: ['**/content/**', '**/i18n.ts', '**/*.d.ts'],
+  exclude: ['**/*.d.ts'],
 });
-let warnings = 0;
+let violations = 0;
 for (const file of files.sort()) {
   const lines = readFileSync(file, 'utf8').trimEnd().split('\n').length;
   const max = limit(file);
   if (lines <= max) continue;
-  warnings++;
-  const prefix = process.env.GITHUB_ACTIONS ? `::warning file=${file}::` : 'Review: ';
-  console.warn(`${prefix}${file} has ${lines} lines (guideline: ${max}).`);
+  violations++;
+  const prefix = process.env.GITHUB_ACTIONS ? `::error file=${file}::` : 'Error: ';
+  console.error(`${prefix}${file} has ${lines} lines (limit: ${max}).`);
 }
-console.log(`Checked ${files.length} files, ${warnings} size warnings.`);
+console.log(`Checked ${files.length} files, ${violations} size violations.`);
+if (violations) process.exitCode = 1;

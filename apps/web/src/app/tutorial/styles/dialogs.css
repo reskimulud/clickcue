@@ -1,0 +1,65 @@
+.guide dialog {
+  padding: 0;
+  background: var(--bg-deep);
+  color: var(--fg);
+  border: 1px solid var(--border-strong);
+}
+.guide dialog::backdrop {
+  background: #020617de;
+  backdrop-filter: blur(5px);
+}
+.guide-lightbox {
+  border-radius: 16px;
+  max-width: 96vw;
+  max-height: 94dvh;
+}
+.guide-lightbox div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px;
+}
+.guide-lightbox button {
+  border: none;
+  color: var(--fg);
+  background: var(--card);
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.guide-lightbox section {
+  max-height: calc(94dvh - 56px);
+  overflow: auto;
+}
+.guide-lightbox img {
+  width: auto;
+  max-width: 100%;
+  max-height: calc(94dvh - 56px);
+  margin: auto;
+  object-fit: contain;
+}
+.guide-lightbox img.full {
+  max-width: none;
+  max-height: none;
+}
+.guide-drawer {
+  margin: 0;
+  width: min(90vw, 360px);
+  max-height: 100dvh;
+  height: 100dvh;
+}
+.guide-drawer[open] {
+  display: flex;
+  flex-direction: column;
+}
+.guide-drawer-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px 0 24px;
+  font-weight: 700;
+}
+.guide-drawer-title button {
+  font-size: 21px;
+  padding: 4px 10px;
+}

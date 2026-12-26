@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { LOCALES, getLocale, getLanguageName, t } from '../src/lib/i18n';
+import { LOCALES, translations, getLocale, getLanguageName, t } from '../src/lib/i18n';
 
 test('t replaces placeholders and percent escapes per locale', () => {
   assert.equal(t('inspector.volume', 'en', 15), 'Volume cue (15%)');
@@ -18,4 +18,14 @@ test('getLocale falls back to English outside a browser', () => {
   assert.deepEqual(LOCALES, ['en', 'id']);
   assert.equal(getLocale(), 'en');
   assert.equal(getLanguageName('id'), 'Bahasa Indonesia');
+});
+
+test('English and Indonesian messages have matching keys and format tokens', () => {
+  const { en, id } = translations;
+  assert.deepEqual(Object.keys(id).sort(), Object.keys(en).sort());
+  for (const [key, text] of Object.entries(en)) {
+    const translated = id[key as keyof typeof en];
+    assert.ok(text.trim() && translated.trim(), key);
+    assert.deepEqual(translated.match(/%[sd%]/g), text.match(/%[sd%]/g), key);
+  }
 });

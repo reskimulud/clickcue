@@ -1,0 +1,95 @@
+import { pair, step, type Chapter } from '../model';
+import { introductionVideo } from '../introductionVideo';
+
+export const gettingStarted: Chapter = {
+  title: pair('Getting started', 'Memulai'),
+  lessons: [
+    {
+      slug: 'introduction',
+      title: pair('Your first rehearsal', 'Latihan pertama'),
+      video: introductionVideo,
+      intro: pair(
+        'Try a 16-second rehearsal with a steady click. All you need is a browser and headphones.',
+        'Coba latihan 16 detik dengan click yang stabil. Siapkan browser dan headphone.',
+      ),
+      steps: [
+        step(
+          'Open **Studio** and stay in **Editor**. On a first visit you get an eight-bar Verse at 120 BPM in 4/4. If a song opens instead, save it before choosing **New**.',
+          'Buka **Studio** dan tetap di **Editor**. Saat pertama dibuka, ada Verse delapan bar dengan tempo 120 BPM dan birama 4/4. Kalau lagu lama muncul, simpan dulu sebelum memilih **Baru**.',
+          'new',
+        ),
+        step(
+          'Turn your headphone level down. Click the beginning of the bar ruler, press **Play** and count four beats per bar. Listen for the accent on beat one.',
+          'Kecilkan volume headphone. Klik awal penggaris bar (ruler), tekan **Putar**, lalu hitung empat ketukan per bar. Dengarkan aksen pada ketukan pertama.',
+          'play',
+        ),
+        step(
+          'Press **Stop** or let the eight bars finish. Add a spoken cue or a reference recording when you want to practise a transition.',
+          'Tekan **Stop** atau tunggu sampai delapan bar selesai. Tambahkan cue suara atau rekaman referensi untuk melatih perpindahan bagian.',
+        ),
+      ],
+      tip: pair(
+        'You can use the click without signing in or generating voices. Use wired headphones to avoid Bluetooth delay.',
+        'Click bisa langsung dipakai tanpa akun atau membuat suara cue. Gunakan headphone berkabel agar suara tidak terlambat akibat Bluetooth.',
+      ),
+    },
+    {
+      slug: 'studio-overview',
+      title: pair('Find your way around Studio', 'Mengenal Studio'),
+      intro: pair(
+        'Follow the demo from Intro to Outro. Your own project may have fewer tracks.',
+        'Ikuti proyek demo dari Intro sampai Outro. Jumlah track di proyekmu bisa berbeda.',
+      ),
+      steps: [
+        step(
+          'Use the top bar for the song title and project files. Below it, the transport combines playback, the current time, section and cue buttons, and zoom.',
+          'Gunakan bar atas untuk judul lagu dan file proyek. Di bawahnya ada kontrol pemutaran, waktu, tombol bagian dan cue, serta zoom.',
+          'studio',
+        ),
+        step(
+          'Select a section on the ruler, a cue block or a waveform. The **Inspector** shows settings for that selection on the left, or below the timeline on a narrow screen.',
+          'Pilih bagian pada ruler, blok cue, atau waveform. **Inspector** menampilkan pengaturan pilihan itu di kiri, atau di bawah timeline pada layar sempit.',
+          'overview',
+        ),
+        step(
+          'Read the lanes from top to bottom. **Click** marks beats, **Cue** holds spoken prompts and **Ref** shows local recordings. The meter on the right shows the combined level.',
+          'Baca lajur dari atas. **Click** menandai ketukan, **Cue** memuat arahan suara, dan **Ref** menampilkan rekaman lokal. Meter di kanan menunjukkan level gabungan.',
+        ),
+      ],
+      tip: pair(
+        'The gold outlines in these screenshots point to controls. In Studio, use the question mark to open this guide in a separate tab.',
+        'Garis emas pada gambar menandai kontrol yang dibahas. Di Studio, gunakan tanda tanya untuk membuka panduan ini di tab baru.',
+      ),
+    },
+    {
+      slug: 'create-project',
+      title: pair('Create a project', 'Membuat proyek'),
+      intro: pair(
+        'Start a clean arrangement and keep a copy of the song you were working on.',
+        'Mulai aransemen baru sambil menyimpan salinan lagu sebelumnya.',
+      ),
+      steps: [
+        step(
+          'If the current song matters, choose **Save .mcue** first. Check the download before replacing the song.',
+          'Jika lagu saat ini masih diperlukan, pilih **Simpan .mcue** dulu. Periksa hasil unduhan sebelum mengganti lagu.',
+          'save',
+        ),
+        step(
+          'Press **New** and confirm. The playhead returns to the start and the editor opens a fresh Verse.',
+          'Tekan **Baru** dan konfirmasi. Playhead kembali ke awal dan editor menampilkan Verse baru.',
+          'new',
+        ),
+        step(
+          'Enter a distinctive **Song title**, for example ClickCue Demo Song. Select Verse on the ruler and rename the section Intro. Save another copy under the new title.',
+          'Isi **Judul lagu** yang mudah dikenali, misalnya ClickCue Demo Song. Pilih Verse pada ruler lalu ganti nama bagian menjadi Intro. Simpan salinan dengan judul baru.',
+          'title',
+        ),
+      ],
+      important: true,
+      tip: pair(
+        'Autosave remembers the current project in this browser. Export each song you want to keep.',
+        'Penyimpanan otomatis mengingat proyek aktif di browser ini. Ekspor setiap lagu yang ingin kamu simpan.',
+      ),
+    },
+  ],
+};

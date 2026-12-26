@@ -7,49 +7,12 @@ import {
   type TimelinePosition,
 } from './timeline';
 import type { Cue, CueAudio, Song } from './types';
+import * as mixer from './mix';
+import type { TrackLevel, TrackMix, TrackName } from './mix';
+export type { TrackLevel, TrackMix, TrackName, TrackMuted } from './mix';
 
 const LOOKAHEAD_SECONDS = 0.15;
 const TICK_MS = 25;
-
-export type TrackName = 'click' | 'cue';
-export type TrackLevel = TrackName | 'master' | `reference:${string}`;
-export type TrackMuted = {
-  click: boolean;
-  cue: boolean;
-  references: Record<string, boolean>;
-};
-
-export interface TrackMix {
-  clickGain: number;
-  cueGain: number;
-  referenceGains: Record<string, number>;
-  muted: TrackMuted;
-}
-
-const TRACK_NAMES: TrackName[] = ['click', 'cue'];
-const MIN_DB = -60;
-const defaultMuted = (): TrackMuted => ({ click: false, cue: false, references: {} });
-
-function clampGain(value: number, fallback: number): number {
-  return Number.isFinite(value) ? Math.min(1.5, Math.max(0, value)) : fallback;
-}
-
-function normalizeMix(mix: TrackMix): TrackMix {
-  return {
-    clickGain: clampGain(mix.clickGain, 1),
-    cueGain: clampGain(mix.cueGain, 1),
-    referenceGains: Object.fromEntries(
-      Object.entries(mix.referenceGains ?? {}).map(([key, value]) => [key, clampGain(value, 0.7)]),
-    ),
-    muted: {
-      click: Boolean(mix.muted?.click),
-      cue: Boolean(mix.muted?.cue),
-      references: Object.fromEntries(
-        Object.entries(mix.muted?.references ?? {}).map(([key, value]) => [key, Boolean(value)]),
-      ),
-    },
-  };
-}
 
 export interface PlaybackPosition extends TimelinePosition {
   time: number;
@@ -92,12 +55,7 @@ export class PlaybackEngine {
   private referenceNodes = new Map<string, { gain: GainNode; analyser: AnalyserNode }>();
   private finished = true;
   private runId = 0;
-  private mix: TrackMix = {
-    clickGain: 1,
-    cueGain: 1,
-    referenceGains: {},
-    muted: defaultMuted(),
-  };
+  private mix: TrackMix = mixer.songMix();
   private buses: Partial<Record<TrackName, GainNode>> = {};
   private analysers = new Map<string, AnalyserNode>();
   private levelData: Float32Array<ArrayBuffer> | null = null;
@@ -105,16 +63,7 @@ export class PlaybackEngine {
   async start(options: PlaybackOptions, context?: AudioContext): Promise<void> {
     this.stop();
     const runId = ++this.runId;
-    this.mix = normalizeMix(
-      options.mix ?? {
-        clickGain: options.song.clickGain ?? 1,
-        cueGain: options.song.cueGain ?? 1,
-        referenceGains: Object.fromEntries(
-          options.song.references.map((track) => [track.sha256, track.gain]),
-        ),
-        muted: defaultMuted(),
-      },
-    );
+    this.mix = mixer.normalizeMix(options.mix ?? mixer.songMix(options.song));
     const timeline = buildTimeline(options.song);
     if (timeline.spans.length === 0) throw new Error('Add at least one song section.');
     const targetTime =
@@ -151,7 +100,7 @@ export class PlaybackEngine {
       this.analysers = new Map([['master', masterAnalyser]]);
       this.levelData = new Float32Array(masterAnalyser.fftSize);
       this.buses = {};
-      for (const name of TRACK_NAMES) {
+      for (const name of mixer.TRACK_NAMES) {
         const bus = ctx.createGain();
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 512;
@@ -197,7 +146,7 @@ export class PlaybackEngine {
         const gain = ctx.createGain();
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 512;
-        const target = this.referenceTarget(track.sha256);
+        const target = mixer.referenceTarget(this.mix, track.sha256);
         gain.gain.value = target;
         gain.connect(analyser).connect(master);
         const source = ctx.createBufferSource();
@@ -301,46 +250,34 @@ export class PlaybackEngine {
 
   /** Applies bus volumes/mutes to the active context without restarting playback. */
   setMix(mix: TrackMix): void {
-    this.mix = normalizeMix(mix);
+    this.mix = mixer.normalizeMix(mix);
     this.applyMix();
   }
 
   /** Post-fader level in dBFS (clamped -60..0) for one bus, reference source, or master. */
   getLevel(source: TrackLevel): number {
     const analyser = this.analysers.get(source);
-    if (!analyser) return MIN_DB;
+    if (!analyser) return mixer.MIN_DB;
     if (!this.levelData || this.levelData.length !== analyser.fftSize) {
       this.levelData = new Float32Array(analyser.fftSize);
     }
     const data = this.levelData;
     analyser.getFloatTimeDomainData(data);
-    let sum = 0;
-    for (let i = 0; i < data.length; i++) sum += data[i]! * data[i]!;
-    const rms = Math.sqrt(sum / data.length);
-    if (rms <= 0) return MIN_DB;
-    return Math.max(MIN_DB, Math.min(0, 20 * Math.log10(rms)));
-  }
-
-  private referenceTarget(sha256: string): number {
-    const gain = this.mix.referenceGains[sha256] ?? 0.7;
-    return gain * (this.mix.muted.references[sha256] ? 0 : 1);
+    return mixer.levelDb(data);
   }
 
   private applyMix(immediate = false): void {
     const ctx = this.ctx;
     if (!ctx) return;
-    const targets: Record<TrackName, number> = {
-      click: this.mix.clickGain * (this.mix.muted.click ? 0 : 1),
-      cue: this.mix.cueGain * (this.mix.muted.cue ? 0 : 1),
-    };
-    for (const name of TRACK_NAMES) {
+    const targets = mixer.trackTargets(this.mix);
+    for (const name of mixer.TRACK_NAMES) {
       const bus = this.buses[name];
       if (!bus) continue;
       if (immediate) bus.gain.value = targets[name];
       else bus.gain.setTargetAtTime(targets[name], ctx.currentTime, 0.015);
     }
     for (const [sha256, { gain }] of this.referenceNodes) {
-      const target = this.referenceTarget(sha256);
+      const target = mixer.referenceTarget(this.mix, sha256);
       if (immediate) gain.gain.value = target;
       else gain.gain.setTargetAtTime(target, ctx.currentTime, 0.015);
     }

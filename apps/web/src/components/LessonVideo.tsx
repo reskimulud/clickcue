@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import type { Lesson } from '@/content/tutorial/lessons';
-import type { Locale } from '@/lib/i18n';
+import { t, type Locale } from '@/lib/i18n';
 import './lesson-video.css';
 
 export default function LessonVideo({
@@ -17,7 +17,6 @@ export default function LessonVideo({
   locale: Locale;
   onPlay?: () => void;
 }) {
-  const id = locale === 'id';
   const title = video.title[locale];
   // Capture the language on play so changing the guide language won't restart the video.
   const [src, setSrc] = useState('');
@@ -51,7 +50,7 @@ export default function LessonVideo({
       ) : (
         <button
           type="button"
-          aria-label={`${id ? 'Putar video' : 'Play video'} — ${title} (${video.duration})`}
+          aria-label={`${t('video.play', locale)} — ${title} (${video.duration})`}
           onClick={play}
         >
           <Image
@@ -69,10 +68,10 @@ export default function LessonVideo({
       <figcaption>
         <div>
           <strong>{title}</strong>
-          {video.duration} · {id ? 'Narasi bahasa Inggris' : 'English narration'}
+          {video.duration} · {t('video.narration', locale)}
         </div>
         <a href={`https://youtu.be/${video.youtubeId}`} target="_blank" rel="noopener noreferrer">
-          {id ? 'Tonton di YouTube' : 'Watch on YouTube'}
+          {t('video.watch', locale)}
           <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M3 13 13 3M4 3h9v9" stroke="currentColor" strokeWidth="1.6" />
           </svg>
