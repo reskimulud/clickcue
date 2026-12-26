@@ -9,7 +9,8 @@ test('playback applies mute and volume immediately on every start', async (t) =>
   const { song } = createDefaultProject();
 
   // Start between beats so only the master, click and cue buses are created.
-  class AudioContextStub {
+  class AudioContextStub extends EventTarget {
+    state = 'running';
     currentTime = 0;
     async resume() {}
     async close() {}

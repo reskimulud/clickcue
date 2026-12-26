@@ -1,4 +1,5 @@
-import { base64ToBytes } from './mcue';
+import { AudioCache, PlaybackError } from './audioDecode';
+import { resumeAudio } from './audioRun';
 import {
   buildTimeline,
   positionAt,
@@ -31,6 +32,9 @@ export interface PlaybackOptions {
   /** Bus volumes and session mute state; falls back to song gains, unmuted. */
   mix?: TrackMix;
   countIn: boolean;
+  clickOnly?: boolean;
+  onInterrupted?: () => void;
+  onStarted?: () => void;
   onPosition: (position: PlaybackPosition) => void;
   onEnded: () => void;
 }
@@ -38,31 +42,54 @@ export interface PlaybackOptions {
 type EngineEvent =
   { time: number; kind: 'accent' | 'beat' | 'sub' } | { time: number; kind: 'cue'; cue: Cue };
 
-function decodeBase64Audio(base64: string): ArrayBuffer {
-  const bytes = base64ToBytes(base64);
-  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+export class PlaybackEngine {
+  private readonly cache = new AudioCache();
+  private current: PlaybackRun | null = null;
+
+  async start(options: PlaybackOptions, context?: AudioContext) {
+    this.stop();
+    const run = new PlaybackRun(this.cache);
+    this.current = run;
+    try {
+      await run.start(options, context);
+    } finally {
+      if (this.current === run && run.stopped) this.current = null;
+    }
+  }
+
+  stop() {
+    this.current?.stop();
+    this.current = null;
+  }
+
+  setMix(mix: TrackMix) {
+    this.current?.setMix(mix);
+  }
+
+  getLevel(source: TrackLevel) {
+    return this.current?.getLevel(source) ?? mixer.MIN_DB;
+  }
 }
 
-export class PlaybackEngine {
+class PlaybackRun {
+  constructor(private readonly cache: AudioCache) {}
+  private readonly controller = new AbortController();
+  private removeListener?: () => void;
+  get stopped() {
+    return this.controller.signal.aborted;
+  }
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private sources: AudioScheduledSourceNode[] = [];
   private tickId: number | null = null;
   private rafId: number | null = null;
-  private cueBuffers = new Map<string, AudioBuffer>();
-  private referenceBuffers = new Map<string, AudioBuffer>();
-  private referenceFiles = new Map<string, Blob>();
   private referenceNodes = new Map<string, { gain: GainNode; analyser: AnalyserNode }>();
-  private finished = true;
-  private runId = 0;
   private mix: TrackMix = mixer.songMix();
   private buses: Partial<Record<TrackName, GainNode>> = {};
   private analysers = new Map<string, AnalyserNode>();
   private levelData: Float32Array<ArrayBuffer> | null = null;
 
   async start(options: PlaybackOptions, context?: AudioContext): Promise<void> {
-    this.stop();
-    const runId = ++this.runId;
     this.mix = mixer.normalizeMix(options.mix ?? mixer.songMix(options.song));
     const timeline = buildTimeline(options.song);
     if (timeline.spans.length === 0) throw new Error('Add at least one song section.');
@@ -79,17 +106,24 @@ export class PlaybackEngine {
 
     // Create/resume inside the user gesture before awaiting decodes (required on iPadOS Safari).
     const ctx = context ?? new AudioContext({ latencyHint: 'interactive' });
-    const resumed = ctx.resume();
     this.ctx = ctx;
-    this.finished = false;
+    let unlocked = false;
+    const stateChanged = () => {
+      if (this.stopped || ctx.state === 'running') return;
+      if (!unlocked && ctx.state === 'suspended') return;
+      this.stop();
+      options.onInterrupted?.();
+    };
+    ctx.addEventListener('statechange', stateChanged);
+    this.removeListener = () => ctx.removeEventListener('statechange', stateChanged);
     try {
-      await this.decodeCues(ctx, options.cueAudio);
-      await this.decodeReferences(ctx, options.song.references, options.referenceFiles);
-      await resumed;
-      if (runId !== this.runId) {
-        void ctx.close().catch(() => undefined);
-        return;
-      }
+      await resumeAudio(ctx, this.controller.signal);
+      if (this.stopped) return;
+      unlocked = true;
+      const { signal } = this.controller;
+      await this.cache.prepare(ctx, signal, options, timeline.cues, startAt);
+      if (this.stopped) return;
+      if (ctx.state !== 'running') throw new PlaybackError({ kind: 'interrupted' });
 
       const master = ctx.createGain();
       const masterAnalyser = ctx.createAnalyser();
@@ -132,14 +166,14 @@ export class PlaybackEngine {
         ...timeline.clicks
           .filter((click) => click.time >= startAt - 1e-6)
           .map((click) => ({ time: click.time, kind: click.kind })),
-        ...timeline.cues
+        ...(options.clickOnly ? [] : timeline.cues)
           .filter((entry) => entry.time >= startAt - 1e-6)
           .map((entry) => ({ time: entry.time, kind: 'cue' as const, cue: entry.cue })),
       ].sort((a, b) => a.time - b.time);
 
       this.referenceNodes = new Map();
-      for (const track of options.song.references) {
-        const buffer = this.referenceBuffers.get(track.sha256);
+      for (const track of options.clickOnly ? [] : options.song.references) {
+        const buffer = this.cache.reference(options.referenceFiles[track.sha256]!);
         if (!buffer) continue;
         const plan = referenceSchedule(track.offset ?? 0, buffer.duration, startAt);
         if (!plan) continue;
@@ -163,7 +197,7 @@ export class PlaybackEngine {
 
       let pointer = 0;
       const scheduleUntil = () => {
-        if (this.finished || this.ctx !== ctx) return;
+        if (this.stopped) return;
         const horizon = ctx.currentTime + LOOKAHEAD_SECONDS;
         while (pointer < events.length && origin + events[pointer]!.time <= horizon) {
           const event = events[pointer++]!;
@@ -178,7 +212,7 @@ export class PlaybackEngine {
 
       let lastReport = 0;
       const report = () => {
-        if (this.finished || this.ctx !== ctx) return;
+        if (this.stopped) return;
         const elapsed = ctx.currentTime - origin;
         const position = Math.max(startAt, elapsed);
         const clamped = Math.min(position, timeline.duration);
@@ -198,6 +232,7 @@ export class PlaybackEngine {
             countInLeft,
           });
         }
+        if (this.stopped) return;
         if (elapsed >= timeline.duration) {
           this.stop();
           options.onEnded();
@@ -206,16 +241,19 @@ export class PlaybackEngine {
         this.rafId = window.requestAnimationFrame(report);
       };
       this.rafId = window.requestAnimationFrame(report);
+      options.onStarted?.();
     } catch (err) {
-      if (runId !== this.runId) return;
+      if (this.stopped) return;
       this.stop();
       throw err;
     }
   }
 
   stop(): void {
-    this.runId++;
-    this.finished = true;
+    if (this.stopped) return;
+    this.controller.abort();
+    this.removeListener?.();
+    this.removeListener = undefined;
     if (this.tickId !== null) window.clearInterval(this.tickId);
     if (this.rafId !== null) window.cancelAnimationFrame(this.rafId);
     this.tickId = null;
@@ -283,57 +321,6 @@ export class PlaybackEngine {
     }
   }
 
-  private async decodeCues(ctx: AudioContext, cueAudio: Record<string, CueAudio>): Promise<void> {
-    for (const [key, audio] of Object.entries(cueAudio)) {
-      if (this.cueBuffers.has(key)) continue;
-      try {
-        const buffer = await ctx.decodeAudioData(decodeBase64Audio(audio.base64));
-        this.cueBuffers.set(key, buffer);
-      } catch {
-        console.warn(`Audio cue ${key} failed to decode and will be skipped.`);
-      }
-    }
-  }
-
-  private async decodeReferences(
-    ctx: AudioContext,
-    tracks: PlaybackOptions['song']['references'],
-    files: Record<string, Blob>,
-  ): Promise<void> {
-    const wanted = new Set(tracks.map((track) => track.sha256));
-    for (const key of [...this.referenceBuffers.keys()]) {
-      if (!wanted.has(key)) {
-        this.referenceBuffers.delete(key);
-        this.referenceFiles.delete(key);
-      }
-    }
-    for (const track of tracks) {
-      const file = files[track.sha256];
-      if (!file) {
-        this.referenceBuffers.delete(track.sha256);
-        this.referenceFiles.delete(track.sha256);
-        continue;
-      }
-      if (
-        this.referenceFiles.get(track.sha256) === file &&
-        this.referenceBuffers.has(track.sha256)
-      ) {
-        continue;
-      }
-      try {
-        const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
-        this.referenceBuffers.set(track.sha256, buffer);
-        this.referenceFiles.set(track.sha256, file);
-      } catch {
-        this.referenceBuffers.delete(track.sha256);
-        this.referenceFiles.delete(track.sha256);
-        throw new Error(
-          `Could not load the reference audio "${track.name}". Try another MP3/WAV file.`,
-        );
-      }
-    }
-  }
-
   private scheduleClick(
     ctx: AudioContext,
     dest: AudioNode,
@@ -363,7 +350,7 @@ export class PlaybackEngine {
     cueAudio: Record<string, CueAudio>,
   ): void {
     if (!cue.audioKey || !cueAudio[cue.audioKey]) return;
-    const buffer = this.cueBuffers.get(cue.audioKey);
+    const buffer = this.cache.cue(cueAudio[cue.audioKey]);
     if (!buffer) return;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
