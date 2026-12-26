@@ -10,3 +10,6 @@ dist
 !.env.example
 *.log
 README.md
+**/coverage
+**/playwright-report
+**/test-results

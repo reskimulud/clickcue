@@ -86,10 +86,7 @@ export function buildTimeline(song: Song): Timeline {
     const span = spans[indexById.get(cue.sectionId) ?? -1];
     if (!span) continue;
     const bar = Math.min(Math.max(Math.floor(cue.bar), 1), Math.max(1, span.section.bars));
-    const beat = Math.min(
-      Math.max(Math.floor(cue.beat), 1),
-      Math.max(1, span.section.beatsPerBar),
-    );
+    const beat = Math.min(Math.max(Math.floor(cue.beat), 1), Math.max(1, span.section.beatsPerBar));
     const time =
       span.start + ((bar - 1) * span.section.beatsPerBar + (beat - 1)) * span.beatDuration;
     cues.push({ time, cue });
@@ -178,7 +175,11 @@ export function cuePositionAt(timeline: Timeline, time: number): CuePosition | n
 }
 
 /** Width in px of a timeline cue block: decoded audio duration when known, else text estimate. */
-export function cueBlockWidth(text: string, durationSec: number | undefined, pxPerSecond: number): number {
+export function cueBlockWidth(
+  text: string,
+  durationSec: number | undefined,
+  pxPerSecond: number,
+): number {
   if (durationSec !== undefined && Number.isFinite(durationSec) && durationSec > 0) {
     return Math.max(44, durationSec * pxPerSecond);
   }

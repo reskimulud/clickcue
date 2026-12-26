@@ -12,10 +12,7 @@ function assertPeaks(actual: number[], expected: number[]) {
 test('computePeaks computes peaks per bucket and merges channels', () => {
   assertPeaks(computePeaks([new Float32Array([0.1, -0.5, 0.2, 0.9])], 2), [0.5, 0.9]);
 
-  const stereo = computePeaks(
-    [new Float32Array([0.2, 0.1]), new Float32Array([-0.8, 0.3])],
-    2,
-  );
+  const stereo = computePeaks([new Float32Array([0.2, 0.1]), new Float32Array([-0.8, 0.3])], 2);
   assertPeaks(stereo, [0.8, 0.3]);
 });
 

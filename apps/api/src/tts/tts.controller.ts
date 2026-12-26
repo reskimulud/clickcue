@@ -22,9 +22,10 @@ export class TtsController {
   @Post('tts')
   @HttpCode(200)
   async synthesize(@Body() body: unknown, @Req() req: FastifyRequest) {
-    const rawChars = typeof (body as { text?: unknown })?.text === 'string'
-      ? (body as { text: string }).text.length
-      : 0;
+    const rawChars =
+      typeof (body as { text?: unknown })?.text === 'string'
+        ? (body as { text: string }).text.length
+        : 0;
     this.logger.log(`POST /tts ip=${req.ip} chars=${rawChars}`);
 
     const parsed = validateTtsInput(body);

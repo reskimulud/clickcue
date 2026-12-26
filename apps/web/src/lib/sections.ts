@@ -29,13 +29,7 @@ export function duplicateSection(
 
 /** Return a reordered copy of the sections array. */
 export function moveSection(sections: Section[], from: number, to: number): Section[] {
-  if (
-    from === to ||
-    from < 0 ||
-    to < 0 ||
-    from >= sections.length ||
-    to >= sections.length
-  ) {
+  if (from === to || from < 0 || to < 0 || from >= sections.length || to >= sections.length) {
     return sections;
   }
   const next = sections.slice();

@@ -97,9 +97,7 @@ export class TtsService {
     try {
       const { count } = await this.store.incrBy(`cc:budget:${day}`, chars, 172_800);
       if (exceedsBudget(count, this.dailyCharLimit)) {
-        this.logger.warn(
-          `429 daily budget exceeded used=${count} limit=${this.dailyCharLimit}`,
-        );
+        this.logger.warn(`429 daily budget exceeded used=${count} limit=${this.dailyCharLimit}`);
         throw new HttpException(
           'Daily voice quota reached. Try again tomorrow.',
           HttpStatus.TOO_MANY_REQUESTS,

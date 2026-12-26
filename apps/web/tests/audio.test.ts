@@ -38,7 +38,12 @@ test('playback applies mute and volume immediately on every start', async (t) =>
     Reflect.deleteProperty(globalThis, 'window');
   });
 
-  for (const [click, cue] of [[true, false], [false, true], [true, true], [false, false]]) {
+  for (const [click, cue] of [
+    [true, false],
+    [false, true],
+    [true, true],
+    [false, false],
+  ]) {
     gains.length = 0;
     await engine.start({
       song,
@@ -56,6 +61,9 @@ test('playback applies mute and volume immediately on every start', async (t) =>
       onPosition() {},
       onEnded() {},
     });
-    assert.deepEqual(gains.map((gain) => gain.value), [1, click ? 0 : 0.4, cue ? 0 : 0.6]);
+    assert.deepEqual(
+      gains.map((gain) => gain.value),
+      [1, click ? 0 : 0.4, cue ? 0 : 0.6],
+    );
   }
 });

@@ -38,7 +38,7 @@ export function tutorialMetadata(lesson?: Lesson) {
   const slug = lesson?.slug ?? 'introduction';
   const poster = Object.hasOwn(posters, slug)
     ? (slug as keyof typeof posters)
-    : relatedPosters[slug] ?? 'introduction';
+    : (relatedPosters[slug] ?? 'introduction');
   return pageMetadata({
     path: lesson ? `/tutorial/${slug}` : '/tutorial',
     title: lesson ? `${lesson.title.en} · Tutorial · ClickCue` : 'Tutorial · ClickCue',

@@ -10,8 +10,31 @@ const baseSong = (): Song => ({
     { id: 's2', name: 'Chorus', bpm: 130, beatsPerBar: 3, beatUnit: 8, bars: 4, subdivision: 2 },
   ],
   cues: [
-    { id: 'c1', sectionId: 's1', bar: 2, beat: 1, text: 'Reff', languageCode: 'id-ID', voice: '', speakingRate: 1, gain: 1, pan: 0, audioKey: 'k1' },
-    { id: 'c2', sectionId: 's2', bar: 1, beat: 1, text: 'Bridge', languageCode: 'id-ID', voice: '', speakingRate: 1, gain: 1, pan: 0 },
+    {
+      id: 'c1',
+      sectionId: 's1',
+      bar: 2,
+      beat: 1,
+      text: 'Reff',
+      languageCode: 'id-ID',
+      voice: '',
+      speakingRate: 1,
+      gain: 1,
+      pan: 0,
+      audioKey: 'k1',
+    },
+    {
+      id: 'c2',
+      sectionId: 's2',
+      bar: 1,
+      beat: 1,
+      text: 'Bridge',
+      languageCode: 'id-ID',
+      voice: '',
+      speakingRate: 1,
+      gain: 1,
+      pan: 0,
+    },
   ],
   references: [],
   clickGain: 1,
@@ -46,8 +69,14 @@ test('moveSection reorders without mutating the original array', () => {
   const song = baseSong();
   const original = song.sections;
   const moved = moveSection(original, 0, 1);
-  assert.deepEqual(moved.map((section) => section.id), ['s2', 's1']);
-  assert.deepEqual(original.map((section) => section.id), ['s1', 's2']);
+  assert.deepEqual(
+    moved.map((section) => section.id),
+    ['s2', 's1'],
+  );
+  assert.deepEqual(
+    original.map((section) => section.id),
+    ['s1', 's2'],
+  );
   assert.equal(moveSection(original, 1, 1), original);
   assert.equal(moveSection(original, -1, 0), original);
   assert.equal(moveSection(original, 0, 5), original);

@@ -21,5 +21,13 @@ export default function Waveform({ peaks }: { peaks: number[] }) {
     }
   }, [peaks]);
 
-  return <canvas ref={canvasRef} width={peaks.length} height={48} className="waveform-canvas" aria-hidden="true" />;
+  return (
+    <canvas
+      ref={canvasRef}
+      width={peaks.length}
+      height={48}
+      className="waveform-canvas"
+      aria-hidden="true"
+    />
+  );
 }

@@ -216,6 +216,11 @@ Without Upstash, rate limits and the daily budget live in memory per process —
 | `npm run build` | Build API (`tsc`) and web (`next build`) |
 | `npm test` | Unit tests for web (timeline, `.mcue`, TTS cache keys) and API (validation, budget) |
 | `npm run audit:ci` | `npm audit --omit=dev --audit-level=high` (CI gate) |
+| `npm run check` | Lint, formatting, types, file sizes, unit tests and production dependency audit |
+| `npm run test:coverage` | Unit coverage for the web libraries and API |
+| `npm run test:e2e` | Playwright flows, screenshots and accessibility scans against a production build |
+
+See the [testing guide](docs/testing.md) for browser installation, focused checks and screenshot review.
 
 ## TTS setup (Google Cloud)
 

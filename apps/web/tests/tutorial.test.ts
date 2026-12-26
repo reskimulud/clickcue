@@ -81,7 +81,8 @@ test('lesson videos have a YouTube ID, searchable titles, duration and a local p
 
 test('all tutorial screenshots have localized captions and WebP assets', () => {
   const used = new Set<Shot>(['studio']);
-  for (const lesson of lessons) for (const step of lesson.steps) if (step.image) used.add(step.image);
+  for (const lesson of lessons)
+    for (const step of lesson.steps) if (step.image) used.add(step.image);
   assert.deepEqual([...used].sort(), Object.keys(screenshots).sort());
   for (const key of used)
     for (const locale of LOCALES) {

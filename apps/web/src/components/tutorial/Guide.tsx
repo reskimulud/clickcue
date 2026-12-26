@@ -46,7 +46,9 @@ function Screenshot({ name }: { name: Shot }) {
         }}
       >
         <div>
-          <button onClick={() => setZoom(!zoom)}>{zoom ? (id ? 'Sesuaikan' : 'Fit') : '100%'}</button>
+          <button onClick={() => setZoom(!zoom)}>
+            {zoom ? (id ? 'Sesuaikan' : 'Fit') : '100%'}
+          </button>
           <button onClick={() => dialog.current?.close()} aria-label={id ? 'Tutup' : 'Close'}>
             ×
           </button>
@@ -153,7 +155,11 @@ export function Article({ slug }: { slug: string }) {
         <strong>{lesson.important ? (id ? 'Penting' : 'Important') : id ? 'Tips' : 'Tip'}</strong>
         <p>{formatText(lesson.tip[locale])}</p>
       </aside>
-      <button aria-pressed={done} className="guide-read btn subtle" onClick={() => toggleRead(slug)}>
+      <button
+        aria-pressed={done}
+        className="guide-read btn subtle"
+        onClick={() => toggleRead(slug)}
+      >
         <span aria-hidden="true">{done ? '✓' : '○'}</span>
         {done ? (id ? 'Sudah dibaca' : 'Completed') : id ? 'Tandai sudah dibaca' : 'Mark as read'}
       </button>

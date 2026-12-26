@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { strToU8, zipSync } from 'fflate';
-import {
-  base64ToBytes,
-  buildMcue,
-  bytesToBase64,
-  parseMcue,
-  sha256Hex,
-} from '../src/lib/mcue';
+import { base64ToBytes, buildMcue, bytesToBase64, parseMcue, sha256Hex } from '../src/lib/mcue';
 import type { CueAudio, Project } from '../src/lib/types';
 
 function projectWithAudio(): { project: Project; audio: Record<string, CueAudio> } {
@@ -32,8 +26,32 @@ function projectWithAudio(): { project: Project; audio: Record<string, CueAudio>
         { id: 's1', name: 'Verse', bpm: 100, beatsPerBar: 4, beatUnit: 4, bars: 4, subdivision: 1 },
       ],
       cues: [
-        { id: 'c1', sectionId: 's1', bar: 2, beat: 1, text: 'Reff', languageCode: 'id-ID', voice: '', speakingRate: 1, gain: 1, pan: 0, audioKey: 'used' },
-        { id: 'c2', sectionId: 's1', bar: 3, beat: 1, text: 'Belum render', languageCode: 'id-ID', voice: '', speakingRate: 1, gain: 1, pan: 0, audioKey: 'missing' },
+        {
+          id: 'c1',
+          sectionId: 's1',
+          bar: 2,
+          beat: 1,
+          text: 'Reff',
+          languageCode: 'id-ID',
+          voice: '',
+          speakingRate: 1,
+          gain: 1,
+          pan: 0,
+          audioKey: 'used',
+        },
+        {
+          id: 'c2',
+          sectionId: 's1',
+          bar: 3,
+          beat: 1,
+          text: 'Belum render',
+          languageCode: 'id-ID',
+          voice: '',
+          speakingRate: 1,
+          gain: 1,
+          pan: 0,
+          audioKey: 'missing',
+        },
       ],
     },
   };
@@ -58,7 +76,10 @@ test('buildMcue -> parseMcue preserves project and used audio', () => {
   assert.equal(bundle.project.song.clickGain, 1.1);
   assert.equal(bundle.project.song.cueGain, 0.8);
   assert.deepEqual(Object.keys(bundle.audio), ['used']);
-  assert.deepEqual(Array.from(base64ToBytes(bundle.audio.used!.base64)), Array.from(new TextEncoder().encode('audio-1')));
+  assert.deepEqual(
+    Array.from(base64ToBytes(bundle.audio.used!.base64)),
+    Array.from(new TextEncoder().encode('audio-1')),
+  );
   assert.equal(bundle.project.song.cues[0]!.audioKey, 'used');
   // cue with missing audio is cleaned so the UI asks for a re-render
   assert.equal(bundle.project.song.cues[1]!.audioKey, undefined);
@@ -85,7 +106,14 @@ test('parseMcue cleans rogue fields and ignores unsafe audio entries', () => {
           title: 42,
           sections: [{ id: 's1', bpm: 'cepat', bars: -5 }, { name: 'tanpa id' }],
           cues: [
-            { id: 'c1', sectionId: 's1', text: 'ok', audioKey: 'aman', bar: 9999, languageCode: 'ID!!' },
+            {
+              id: 'c1',
+              sectionId: 's1',
+              text: 'ok',
+              audioKey: 'aman',
+              bar: 9999,
+              languageCode: 'ID!!',
+            },
             { id: 'c2', sectionId: 'hantu', text: 'buang' },
             { id: 'c3', sectionId: 's1', text: 'kunci jahat', audioKey: '../jahat' },
           ],
@@ -100,11 +128,17 @@ test('parseMcue cleans rogue fields and ignores unsafe audio entries', () => {
   const bundle = parseMcue(zipSync(files));
   const song = bundle.project.song;
   assert.equal(song.title, 'Song');
-  assert.deepEqual(song.sections.map((s) => [s.id, s.bpm, s.bars]), [['s1', 120, 1]]);
-  assert.deepEqual(song.cues.map((c) => [c.id, c.languageCode, c.bar, c.audioKey]), [
-    ['c1', 'id-ID', 999, 'aman'],
-    ['c3', 'id-ID', 1, undefined],
-  ]);
+  assert.deepEqual(
+    song.sections.map((s) => [s.id, s.bpm, s.bars]),
+    [['s1', 120, 1]],
+  );
+  assert.deepEqual(
+    song.cues.map((c) => [c.id, c.languageCode, c.bar, c.audioKey]),
+    [
+      ['c1', 'id-ID', 999, 'aman'],
+      ['c3', 'id-ID', 1, undefined],
+    ],
+  );
   assert.deepEqual(song.references, []);
   assert.equal(song.clickGain, 1);
   assert.equal(song.cueGain, 1);

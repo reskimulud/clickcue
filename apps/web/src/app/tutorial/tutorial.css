@@ -172,7 +172,8 @@
   display: none;
 }
 .guide-main {
-  background: radial-gradient(ellipse at 89% 0%, rgba(37, 99, 235, 0.09), transparent 50%), var(--bg);
+  background:
+    radial-gradient(ellipse at 89% 0%, rgba(37, 99, 235, 0.09), transparent 50%), var(--bg);
 }
 .guide-page {
   width: min(100% - 88px, 830px);

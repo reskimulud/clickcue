@@ -23,10 +23,54 @@ function sampleSong(): Song {
       { id: 'b', name: 'B', bpm: 60, beatsPerBar: 3, beatUnit: 4, bars: 1, subdivision: 1 },
     ],
     cues: [
-      { id: 'c2', sectionId: 'b', bar: 1, beat: 2, text: 'B', languageCode: 'id-ID', voice: '', speakingRate: 1, gain: 1, pan: 0 },
-      { id: 'c1', sectionId: 'a', bar: 2, beat: 3, text: 'A', languageCode: 'id-ID', voice: '', speakingRate: 1, gain: 1, pan: 0 },
-      { id: 'c3', sectionId: 'b', bar: 99, beat: 99, text: 'clamp', languageCode: 'id-ID', voice: '', speakingRate: 1, gain: 1, pan: 0 },
-      { id: 'c4', sectionId: 'hilang', bar: 1, beat: 1, text: 'skip', languageCode: 'id-ID', voice: '', speakingRate: 1, gain: 1, pan: 0 },
+      {
+        id: 'c2',
+        sectionId: 'b',
+        bar: 1,
+        beat: 2,
+        text: 'B',
+        languageCode: 'id-ID',
+        voice: '',
+        speakingRate: 1,
+        gain: 1,
+        pan: 0,
+      },
+      {
+        id: 'c1',
+        sectionId: 'a',
+        bar: 2,
+        beat: 3,
+        text: 'A',
+        languageCode: 'id-ID',
+        voice: '',
+        speakingRate: 1,
+        gain: 1,
+        pan: 0,
+      },
+      {
+        id: 'c3',
+        sectionId: 'b',
+        bar: 99,
+        beat: 99,
+        text: 'clamp',
+        languageCode: 'id-ID',
+        voice: '',
+        speakingRate: 1,
+        gain: 1,
+        pan: 0,
+      },
+      {
+        id: 'c4',
+        sectionId: 'hilang',
+        bar: 1,
+        beat: 1,
+        text: 'skip',
+        languageCode: 'id-ID',
+        voice: '',
+        speakingRate: 1,
+        gain: 1,
+        pan: 0,
+      },
     ],
   };
 }
@@ -120,7 +164,10 @@ test('cueBlockWidth follows audio duration and falls back to text', () => {
   assert.equal(cueBlockWidth('Reff', 10, 20), 200);
   // Without valid duration: text-based width 84..220px.
   assert.equal(cueBlockWidth('A', undefined, 40), 84);
-  assert.equal(cueBlockWidth('Reff panjang sekali', 0, 40), Math.min(220, Math.max(84, 'Reff panjang sekali'.length * 6.5 + 38)));
+  assert.equal(
+    cueBlockWidth('Reff panjang sekali', 0, 40),
+    Math.min(220, Math.max(84, 'Reff panjang sekali'.length * 6.5 + 38)),
+  );
   assert.equal(cueBlockWidth('x'.repeat(100), Number.NaN, 40), 220);
 });
 

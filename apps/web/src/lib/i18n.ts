@@ -36,8 +36,7 @@ const translations: Record<Locale, Record<string, string>> = {
     'feature.cue.body':
       'Type “Chorus” and place it a bar early so everyone hears the change coming.',
     'feature.live.title': 'Control Live Mode',
-    'feature.live.body':
-      'Jump to a section with the arrow keys. Start or stop with the space bar.',
+    'feature.live.body': 'Jump to a section with the arrow keys. Start or stop with the space bar.',
     'feature.mixer.title': 'Practise your part',
     'feature.mixer.body':
       'Load separate recordings, line them up with the click and mute the part you want to play yourself. Your files stay on your device.',
@@ -128,8 +127,7 @@ const translations: Record<Locale, Record<string, string>> = {
     'aria.stage-notes': 'Stage notes',
     'aria.reference-block-title': 'Click for reference settings; drag to change offset',
     'aria.reference-block': 'Reference audio %s; click for settings, drag for offset',
-    'aria.reference-unconnected':
-      'Reference not connected. Open the inspector to connect.',
+    'aria.reference-unconnected': 'Reference not connected. Open the inspector to connect.',
     'aria.reference-none': 'No reference audio yet. Choose a local file via inspector.',
 
     // ---------- studio header ----------
@@ -144,13 +142,10 @@ const translations: Record<Locale, Record<string, string>> = {
     'studio.loading': 'Loading studio…',
 
     // ---------- notifications ----------
-    'notify.new-project.confirm':
-      'Start a new project? The current project will be replaced.',
+    'notify.new-project.confirm': 'Start a new project? The current project will be replaced.',
     'notify.new-project.created': 'New project created.',
-    'notify.remove-section.confirm':
-      'Delete section "%s" along with %d cue(s) inside it?',
-    'notify.remove-reference.confirm':
-      'Remove reference audio from this project?',
+    'notify.remove-section.confirm': 'Delete section "%s" along with %d cue(s) inside it?',
+    'notify.remove-reference.confirm': 'Remove reference audio from this project?',
     'notify.project-opened': 'Project opened.',
     'notify.project-saved': 'Project saved.',
     'notify.reference-connected': 'Reference audio connected.',
@@ -341,8 +336,7 @@ const translations: Record<Locale, Record<string, string>> = {
     'feature.cue.title': 'Cue suara dari teks',
     'feature.cue.body': 'Ketik “Chorus” dan letakkan satu bar lebih awal agar semua siap masuk.',
     'feature.live.title': 'Kontrol saat tampil',
-    'feature.live.body':
-      'Pilih bagian dengan tombol panah. Tekan spasi untuk mulai atau berhenti.',
+    'feature.live.body': 'Pilih bagian dengan tombol panah. Tekan spasi untuk mulai atau berhenti.',
     'feature.mixer.title': 'Latih bagianmu',
     'feature.mixer.body':
       'Muat beberapa rekaman, selaraskan dengan click, lalu bisukan bagian yang ingin kamu mainkan sendiri. File tetap di perangkatmu.',
@@ -350,8 +344,7 @@ const translations: Record<Locale, Record<string, string>> = {
     'feature.file.body':
       'Bagikan aransemen dan cue yang sudah dirender dalam file .mcue. Kirim backing track secara terpisah.',
     'feature.offline.title': 'Siap tanpa internet',
-    'feature.offline.body':
-      'Buka Studio dan buat cue saat online. Putar kembali tanpa internet.',
+    'feature.offline.body': 'Buka Studio dan buat cue saat online. Putar kembali tanpa internet.',
     'step.song.title': 'Susun lagumu',
     'step.song.body': 'Buat bagian lagu, lalu atur tempo dan jumlah bar.',
     'step.cue.title': 'Tambahkan cue suara',
@@ -432,14 +425,10 @@ const translations: Record<Locale, Record<string, string>> = {
     'aria.live-mode': 'Mode live',
     'aria.choose-section': 'Pilih bagian',
     'aria.stage-notes': 'Catatan panggung',
-    'aria.reference-block-title':
-      'Klik untuk pengaturan referensi; geser untuk mengubah offset',
-    'aria.reference-block':
-      'Audio referensi %s; klik untuk pengaturan, geser untuk offset',
-    'aria.reference-unconnected':
-      'Referensi belum terhubung. Buka inspector untuk menghubungkan.',
-    'aria.reference-none':
-      'Belum ada audio referensi. Pilih file lokal lewat inspector.',
+    'aria.reference-block-title': 'Klik untuk pengaturan referensi; geser untuk mengubah offset',
+    'aria.reference-block': 'Audio referensi %s; klik untuk pengaturan, geser untuk offset',
+    'aria.reference-unconnected': 'Referensi belum terhubung. Buka inspector untuk menghubungkan.',
+    'aria.reference-none': 'Belum ada audio referensi. Pilih file lokal lewat inspector.',
 
     // ---------- studio header ----------
     'studio.editor': 'Editor',
@@ -453,13 +442,10 @@ const translations: Record<Locale, Record<string, string>> = {
     'studio.loading': 'Memuat studio…',
 
     // ---------- notifications ----------
-    'notify.new-project.confirm':
-      'Mulai project baru? Project saat ini akan diganti.',
+    'notify.new-project.confirm': 'Mulai project baru? Project saat ini akan diganti.',
     'notify.new-project.created': 'Project baru dibuat.',
-    'notify.remove-section.confirm':
-      'Hapus bagian "%s" beserta %d cue di dalamnya?',
-    'notify.remove-reference.confirm':
-      'Hapus audio referensi dari project ini?',
+    'notify.remove-section.confirm': 'Hapus bagian "%s" beserta %d cue di dalamnya?',
+    'notify.remove-reference.confirm': 'Hapus audio referensi dari project ini?',
     'notify.project-opened': 'Project dibuka.',
     'notify.project-saved': 'Project tersimpan.',
     'notify.reference-connected': 'Audio referensi terhubung.',
@@ -507,8 +493,7 @@ const translations: Record<Locale, Record<string, string>> = {
     'arrange.track.reference': 'Ref',
     'arrange.track.reference-index': 'Ref %d',
     'arrange.add-reference': '+ Tambah referensi',
-    'arrange.reference-empty':
-      'Belum ada audio referensi. Tambahkan file lokal untuk mulai.',
+    'arrange.reference-empty': 'Belum ada audio referensi. Tambahkan file lokal untuk mulai.',
     'arrange.track.click-title': 'Click (metronom)',
     'arrange.track.cue-title': 'Cue TTS',
     'arrange.track.reference-title': 'Audio referensi',
@@ -535,8 +520,7 @@ const translations: Record<Locale, Record<string, string>> = {
     'live.reference-connected': 'Audio referensi terhubung (%d)',
     'live.reference-disconnected': 'Audio referensi terhubung %d/%d',
     'live.no-reference': 'Tanpa audio referensi',
-    'live.reference-warning':
-      '%d file audio referensi belum terhubung. Hubungkan di tab Editor.',
+    'live.reference-warning': '%d file audio referensi belum terhubung. Hubungkan di tab Editor.',
     'live.missing-cues': '%d cue belum punya audio.',
     'live.start': 'Mulai',
     'live.previous': 'Sebelumnya',

@@ -147,7 +147,9 @@ function Contents({ slug, close }: { slug: string | null; close?: () => void }) 
                     <button
                       aria-expanded={open}
                       onClick={() =>
-                        setCollapsed(open ? [...collapsed, key] : collapsed.filter((k) => k !== key))
+                        setCollapsed(
+                          open ? [...collapsed, key] : collapsed.filter((k) => k !== key),
+                        )
                       }
                     >
                       {chapter.title[locale]}

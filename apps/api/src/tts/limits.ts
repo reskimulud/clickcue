@@ -8,9 +8,7 @@ export interface TtsInput {
   speakingRate: number;
 }
 
-export type ValidationResult =
-  | { ok: true; value: TtsInput }
-  | { ok: false; error: string };
+export type ValidationResult = { ok: true; value: TtsInput } | { ok: false; error: string };
 
 export function normalizeText(text: string): string {
   return text.trim().replace(/\s+/g, ' ');

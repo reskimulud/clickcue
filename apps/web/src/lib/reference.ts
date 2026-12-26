@@ -51,7 +51,10 @@ export async function decodeReferencePeaks(
 /** Decodes rendered cue audio once to get its duration for timeline block width. */
 export async function decodeBase64Duration(base64: string): Promise<number> {
   const bytes = base64ToBytes(base64);
-  const data = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  const data = bytes.buffer.slice(
+    bytes.byteOffset,
+    bytes.byteOffset + bytes.byteLength,
+  ) as ArrayBuffer;
   const buffer = await offlineContext().decodeAudioData(data);
   return buffer.duration;
 }
