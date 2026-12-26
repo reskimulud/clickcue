@@ -1,3 +1,4 @@
+import { useWakeLock } from '../hooks/useWakeLock';
 import { usePreflight } from '../hooks/usePreflight';
 import type { StudioProject } from '../hooks/useProject';
 import PreflightPanel from './PreflightPanel';
@@ -42,6 +43,7 @@ export default function LiveMode({
     ? livePos.time + 0.02
     : (timeline.spans[selectedSectionIndex]?.start ?? 0);
   const nextCue = timeline.cues.find((entry) => entry.time >= fromTime);
+  const wake = useWakeLock();
   const preflight = usePreflight(state, playback);
   const { missingCues, disconnected } = preflight;
   const sectionName = (id: string) =>
@@ -155,6 +157,16 @@ export default function LiveMode({
             />
             <span>{tt('live.count-in-option')}</span>
           </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={wake.enabled}
+              onChange={wake.toggle}
+              disabled={wake.status === 'unsupported'}
+              aria-describedby="wake-status"
+            />
+            {tt('check.wake')}
+          </label>
           {references.length > 0 ? (
             <span className={`pill ${connectedReferences === references.length ? 'ok' : 'warn'}`}>
               {connectedReferences === references.length
@@ -166,6 +178,11 @@ export default function LiveMode({
           )}
         </div>
 
+        <span role="status" className="hint check-result" id="wake-status">
+          {wake.status === 'off'
+            ? null
+            : tt(wake.status === 'unsupported' ? 'check.noWake' : 'check.' + wake.status)}
+        </span>
         {connectedReferences < references.length ? (
           <div className="live-warning">
             <span>{tt('live.reference-warning', references.length - connectedReferences)}</span>

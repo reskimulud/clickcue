@@ -42,6 +42,12 @@ export const en = {
   'check.shell': 'Studio assets',
   'check.saved': 'Current autosave',
   'check.clips': 'Stored cue audio',
+  'check.wake': 'Keep screen awake',
+  'check.requesting': 'Requesting screen lock…',
+  'check.awake': 'Screen will stay awake',
+  'check.released': 'Screen lock released. Toggle again if needed.',
+  'check.denied': 'Request denied. Adjust your device’s sleep settings.',
+  'check.noWake': 'Not supported. Adjust your device’s sleep settings.',
 };
 export const id = {
   'check.stopped': 'Berhenti',
@@ -87,4 +93,10 @@ export const id = {
   'check.shell': 'Aset Studio',
   'check.saved': 'Simpanan terbaru',
   'check.clips': 'Audio cue tersimpan',
+  'check.wake': 'Jaga layar tetap menyala',
+  'check.requesting': 'Meminta izin agar layar tetap menyala…',
+  'check.awake': 'Layar dijaga tetap menyala',
+  'check.released': 'Layar bisa terkunci. Aktifkan lagi jika perlu.',
+  'check.denied': 'Izin ditolak. Atur waktu tidur layar di perangkat.',
+  'check.noWake': 'Tidak didukung. Atur waktu tidur layar di perangkat.',
 };
