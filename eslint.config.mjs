@@ -32,11 +32,5 @@ export default defineConfig(
     },
     rules: { '@typescript-eslint/no-floating-promises': 'error' },
   },
-  // Report existing hydration and compiler diagnostics until the UI is split.
-  // All other components use the strict Next.js defaults.
-  {
-    files: ['apps/web/src/app/page.tsx', 'apps/web/src/components/tutorial/TutorialShell.tsx'],
-    rules: { 'react-hooks/set-state-in-effect': 'warn' },
-  },
   prettier,
 );

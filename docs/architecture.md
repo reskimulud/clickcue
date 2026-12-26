@@ -1,0 +1,52 @@
+# ClickCue architecture
+
+The browser owns the project, audio files and playback. The NestJS API validates voice requests and applies usage limits before contacting Google TTS. See the [system diagram](../README.md#architecture) and [testing guide](testing.md).
+
+## Web source tree
+
+```text
+apps/web/src/
+├── app/
+│   ├── (landing)/       Home page at /, local font and landing styles
+│   ├── studio/          /studio route and Studio styles
+│   └── tutorial/        Shared layout, index, [slug] pages and tutorial styles
+├── components/
+│   ├── hooks/           Hooks used by multiple features
+│   ├── landing/         Header, sections, demo, showcase and hooks/
+│   ├── studio/          Editor, inspector, live view and hooks/
+│   └── tutorial/        Navigation, articles, screenshots and hooks/
+├── content/
+│   ├── i18n/            English and Indonesian UI messages by feature
+│   └── tutorial/        Chapter data, screenshots, videos and lesson metadata
+└── lib/                 Playback, mixing, project files, storage and shared helpers
+```
+
+### Where to put a change
+
+- Keep routes in `app/`. Pages and layouts provide metadata, static parameters and the client entry point. The `(landing)` route group keeps home page files together without changing the public URL.
+- Keep UI and interaction hooks under the owning feature in `components/`. Shared controls such as `Brand`, `LanguageToggle` and `LessonVideo` live directly under `components/`. Shared hooks live in `components/hooks/`.
+- Each route imports one CSS entry file. Keep its ordered imports under `styles/` with responsive overrides last. Global styles and shared controls stay at the application level.
+- Use PascalCase for components, `useCamelCase` for hooks and camelCase for helpers. Keep browser APIs inside event handlers, lifecycle hooks or guarded helpers so static rendering can run without a browser.
+
+### State and media
+
+| Feature | Owner | Behavior to preserve |
+| --- | --- | --- |
+| Landing | `LandingClient` and `useSoundCheck` | Load the demo on demand. Stop it when the walkthrough starts, reset the player on demo playback and dispose audio on navigation. |
+| Studio | `StudioClient` and `studio/hooks/` | Keep project, selection, zoom and mix above the Editor and Live Mode switch. Group controls under `editor/`, `inspector/` and `live/`. |
+| Tutorial | `TutorialShell` and `tutorial/hooks/` | Share progress across the sidebar, mobile drawer and article. Clear search when navigating to another lesson. Load YouTube only after a play action. |
+| Language | `useLocale` and `lib/preferences.ts` | Render English on the server. In the browser use the saved locale, then browser language. Keep the document language in sync. |
+
+Language and reading progress use separate local storage keys. The preferences helper listens for updates from other tabs and signals changes in the current tab. When storage is blocked, changes survive client navigation until a full reload.
+
+### Content changes
+
+Add UI messages to the matching file in [content/i18n](../apps/web/src/content/i18n). English defines the keys. Supply the Indonesian translations with the same placeholder sequence. The shared translation helper is in [lib/i18n.ts](../apps/web/src/lib/i18n.ts).
+
+Edit lessons in [tutorial/chapters](../apps/web/src/content/tutorial/chapters). Register new chapters in reading order in `lessons.ts`. Slugs identify static URLs, saved progress and poster assets. Keep them stable. Supply both languages for lesson copy and screenshot descriptions. Check the [poster mapping](../apps/web/src/content/tutorial/social.ts) when adding a video.
+
+## Audio and storage boundaries
+
+- `lib/timeline.ts` calculates positions and event timing. `lib/audio.ts` schedules Web Audio sources and manages their lifecycle. `lib/mix.ts` calculates gains, mute targets and meter levels for Studio and the demo.
+- IndexedDB stores project recovery data, rendered cue audio and local file handles. The `.mcue` file includes rendered cues and reference metadata. Reference recordings stay on the device.
+- The web client sends cue text and voice settings to `POST /tts`. The API checks input, per-IP limits and the daily character budget. Tests inject requests into Fastify and mock outgoing Google and Redis calls.

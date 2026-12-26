@@ -33,7 +33,7 @@ npm run dev
 - **No new runtime dependencies without discussion** — packages are pinned exactly and the dependency tree is kept small on purpose.
 - **TypeScript strict mode** is on. Keep API code ESM (`"type": "module"`) with explicit `.js` extensions on relative imports.
 - **Keep the scope of a PR tight** — one feature or fix per PR. Avoid drive-by refactors.
-- **UI text is bilingual** — add new strings to `apps/web/src/lib/i18n.ts` for both English (`en`) and Indonesian (`id`).
+- **UI text is bilingual** — add new strings to the matching [feature catalog](apps/web/src/content/i18n) for both English (`en`) and Indonesian (`id`).
 - **Tech notes**:
   - Next.js version has breaking changes from older releases — read the relevant docs in `node_modules/next/dist/docs/` before changing Next.js APIs.
   - Project data lives in the browser (IndexedDB + `.mcue`). Do not add server-side storage of user projects/audio without an explicit design discussion.
@@ -41,26 +41,9 @@ npm run dev
 - Use Prettier for JS, TS and CSS. Run `npm run format` to apply the shared style and review your diff.
 - Keep components focused on a single responsibility. Split by behavior or UI section when a file becomes hard to follow. See the [file size guidelines](docs/testing.md#file-size-guidelines).
 
-### Studio folder structure
+### Web folder structure
 
-Keep route composition and styles in `app/studio`. Follow the feature folders already used by Landing and Tutorial for the React code.
-
-```text
-apps/web/src/
-├── app/studio/
-│   ├── page.tsx           Route metadata and client entry
-│   ├── studio.css         Ordered imports for this route
-│   └── styles/            Shell, editor, inspector, Live Mode and responsive rules
-├── components/studio/
-│   ├── StudioClient.tsx   Restores the project and connects the feature hooks
-│   ├── editor/            Project bar, transport, mixer, timeline and track layout
-│   ├── inspector/         Section, cue and reference controls
-│   ├── live/              Performance view
-│   └── hooks/             Project state, audio lifecycle and interactions
-└── lib/                   Audio engine, timeline calculations, file format and storage
-```
-
-Use PascalCase for components, `useCamelCase` for hooks and camelCase for helpers. Keep Studio-wide controls and types at the feature root. Move a component up to `components/` when another feature uses it. Keep session state above the mode switch so that returning to Editor preserves selection, zoom and mix. See [the regression suites](docs/testing.md#browser-suites) when changing these boundaries.
+Keep routes and ordered styles in `app/`, feature components and hooks in `components/<feature>/`, bilingual content in `content/` and shared logic in `lib/`. See the [source tree and feature boundaries](docs/architecture.md#web-source-tree) for examples and state ownership.
 
 ## Tests and checks
 
@@ -68,6 +51,7 @@ Run these checks from the repository root before opening a pull request.
 
 ```bash
 npm run check
+npm run test:coverage
 npm run build
 npx playwright install --with-deps --no-shell chromium firefox webkit
 npm run test:e2e

@@ -145,12 +145,14 @@ All packages are pinned exactly and `package-lock.json` is committed. Verified v
 
 ```text
 apps/
-  web/   Next.js app: landing page, /studio, PWA, Web Audio engine, .mcue, IndexedDB
+  web/   Next.js app: landing page, /studio, /tutorial, PWA, Web Audio engine, .mcue, IndexedDB
   api/   NestJS + Fastify API: Google TTS proxy, validation, rate limit, daily budget
 docs/
   assets/   Logo, banner, screenshots
 .github/    CI workflow, issue and PR templates
 ```
+
+See the [source tree and feature boundaries](docs/architecture.md) and the [testing guide](docs/testing.md).
 
 ## Getting started
 
@@ -217,7 +219,7 @@ Without Upstash, rate limits and the daily budget live in memory per process —
 | `npm test` | Unit tests for web (timeline, `.mcue`, TTS cache keys) and API (validation, budget) |
 | `npm run audit:ci` | `npm audit --omit=dev --audit-level=high` (CI gate) |
 | `npm run check` | Lint, formatting, types, file sizes, unit tests and production dependency audit |
-| `npm run test:coverage` | Unit coverage for the web libraries and API |
+| `npm run test:coverage` | Line coverage for web libraries and API (80% minimum each) |
 | `npm run test:e2e` | Playwright flows, screenshots and accessibility scans against a production build |
 
 See the [testing guide](docs/testing.md) for browser installation, focused checks and screenshot review.
@@ -254,10 +256,10 @@ API logs include a `[Bootstrap]` warning when `GOOGLE_TTS_API_KEY` is missing, p
 
 ## Internationalization
 
-- Translations live in `apps/web/src/lib/i18n.ts` (`translations` keyed by locale, English keys as the source of truth).
-- `LOCALES` lists the supported locales; add a locale by adding it to `LOCALES`, `LANGUAGE_NAMES`, and the `translations` map. Remove a locale by deleting its entry.
-- `getLocale()` reads `localStorage` (`locale`) first, then falls back to `navigator.language`: `id*` → Indonesian, everything else → English. `setLocale()` persists the choice.
-- The toggle in the top bar is rendered by `apps/web/src/components/LanguageToggle.tsx`.
+- UI messages live in the [feature catalogs](apps/web/src/content/i18n). English defines the keys. Indonesian messages use the same keys and placeholders.
+- Bilingual lesson content lives in [tutorial chapters](apps/web/src/content/tutorial/chapters).
+- [`useLocale`](apps/web/src/components/hooks/useLocale.ts) shares the language choice across the landing page, Studio and tutorial. The browser checks the saved `locale` preference first, then uses Indonesian for `id*` browser languages and English otherwise.
+- If local storage is blocked, language and reading progress remain available during client navigation until reload.
 
 ## Deployment
 

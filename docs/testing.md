@@ -7,6 +7,7 @@ Use Node.js 26 and run commands from the repository root. For the closest match 
 ```sh
 npm ci
 npm run check
+npm run test:coverage
 npm run build
 npx playwright install --with-deps --no-shell chromium firefox webkit
 npm run test:e2e
@@ -25,17 +26,17 @@ On Linux, install `fonts-dejavu-core` for the arrow symbols missing from the bun
 | `npm run lint` | ESLint, Next.js Core Web Vitals, React Hooks, TypeScript and unhandled promises in application code |
 | `npm run format:check` | Prettier for JS, TS, TSX and CSS |
 | `npm run typecheck` | Next.js route types and both workspaces, including tests |
-| `npm run check:structure` | File size guidance for code and styles |
+| `npm run check:structure` | File size limits for code, catalogs and styles |
 | `npm test` | Node unit tests for web and API |
 | `npm run audit:ci` | High and critical production dependency advisories |
 
-Use `npm run lint:fix` or `npm run format` to apply automated fixes, then review the diff. ESLint fails on errors or more than three warnings. Current exceptions for existing React hooks are scoped in [eslint.config.mjs](../eslint.config.mjs). Lower the warning limit as those issues are resolved. The root TypeScript dependency supports the lint parser. Each workspace uses its own compiler for type checking and builds.
+Use `npm run lint:fix` or `npm run format` to apply automated fixes, then review the diff. ESLint fails on any error or warning. The root TypeScript dependency supports the lint parser. Each workspace uses its own compiler for type checking and builds.
 
-`npm run test:coverage` runs the unit tests with Node coverage over `apps/api/src` and `apps/web/src/lib`, including files that the tests never load. Read the two reports separately. They exclude browser coverage and currently have no minimum percentage.
+Run `npm run test:coverage` separately to check the same minimum as CI. Node measures line coverage independently for `apps/api/src` and `apps/web/src/lib`, including unloaded files. Each workspace must reach **80%**. The web figure covers library code only. Playwright checks React components and browser behavior separately. API tests use Fastify injection and mocked outbound calls, so they need no live server or credentials.
 
 ## File size guidelines
 
-The [structure check](../scripts/check-structure.mjs) reports files over these line counts in `src`, `tests` and `e2e`. It skips declarations, content and translation catalogs. Warnings are advisory. Look for a cohesive responsibility such as playback state, timeline controls or a section of the UI before splitting a file.
+The [structure check](../scripts/check-structure.mjs) fails on files over these line counts in `src`, `tests` and `e2e`. It includes content and translation catalogs and skips TypeScript declarations. Look for a cohesive responsibility such as playback state, timeline controls or a section of the UI before splitting a file.
 
 | File | Lines |
 | --- | ---: |
