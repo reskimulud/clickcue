@@ -1,0 +1,75 @@
+# Testing ClickCue
+
+Use Node.js 26 and run commands from the repository root. For the closest match to CI, use Node.js 26.15.1 on Ubuntu 24.04. These tests work without Google API keys, Redis, an API server or personal audio files.
+
+## First run
+
+```sh
+npm ci
+npm run check
+npm run build
+npx playwright install --with-deps --only-shell chromium firefox webkit
+npm run test:e2e
+```
+
+The browser install downloads the versions pinned by Playwright and may require system package permissions. Repeat it when Playwright changes. Playwright starts and stops Next.js on `127.0.0.1:3177`. Keep that port free and rebuild after changing application code so the tests exercise the current production bundle.
+
+## Fast checks
+
+`npm run check` runs the following checks in order. Run an individual command to investigate a failure.
+
+| Command | What it checks |
+| --- | --- |
+| `npm run lint` | ESLint, Next.js Core Web Vitals, React Hooks, TypeScript and unhandled promises in application code |
+| `npm run format:check` | Prettier for JS, TS, TSX and CSS |
+| `npm run typecheck` | Next.js route types and both workspaces, including tests |
+| `npm run check:structure` | File size guidance for code and styles |
+| `npm test` | Node unit tests for web and API |
+| `npm run audit:ci` | High and critical production dependency advisories |
+
+Use `npm run lint:fix` or `npm run format` to apply automated fixes, then review the diff. ESLint fails on errors or more than nine warnings. Current exceptions for existing React hooks are scoped in [eslint.config.mjs](../eslint.config.mjs). Lower the warning limit as those issues are resolved. The root TypeScript dependency supports the lint parser. Each workspace uses its own compiler for type checking and builds.
+
+`npm run test:coverage` runs the unit tests with Node coverage over `apps/api/src` and `apps/web/src/lib`, including files that the tests never load. Read the two reports separately. They exclude browser coverage and currently have no minimum percentage.
+
+## File size guidelines
+
+The [structure check](../scripts/check-structure.mjs) reports files over these line counts in `src`, `tests` and `e2e`. It skips declarations, content and translation catalogs. Warnings are advisory. Look for a cohesive responsibility such as playback state, timeline controls or a section of the UI before splitting a file.
+
+| File | Lines |
+| --- | ---: |
+| Pages, layouts and other TypeScript modules | 250 |
+| TSX components | 300 |
+| CSS | 350 |
+| API services and the audio engine | 400 |
+| Test and spec files | 450 |
+
+## Browser suites
+
+| Command | Scope |
+| --- | --- |
+| `npm run test:e2e` | Chromium, mobile Chromium and Firefox/WebKit smoke tests |
+| `npm run test:e2e -- --project=chromium editor.spec.ts` | Editor flows on one browser |
+| `npm run test:visual` | Chromium layout checks and screenshot comparisons |
+| `npm run test:a11y` | axe scans on desktop and mobile Chromium |
+| `FULL_BROWSER_SUITE=1 npm run test:e2e` | Extended Firefox and WebKit flows plus mobile WebKit emulation |
+
+Pull requests and pushes to `main` run the default suite. Weekly and manual GitHub Actions runs use the extended suite. Offline recovery and visual comparisons run only on Chromium. If you already have Chromium installed, you can set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` for local diagnostics. Use the pinned browser when reviewing visual changes.
+
+The [fixtures](../apps/web/e2e/fixtures.ts) use the bundled Sound Check project and short WAV pulses. Tests stub TTS, YouTube and external font requests. Unexpected TTS calls and uncaught page errors fail the test. The offline scenario enables the service worker and checks an IndexedDB autosave before reloading without network access.
+
+Playback tests inspect the running Web Audio graph. For audio changes, also listen on a real device to check timing, latency and output routing. For accessibility changes, check keyboard focus, zoom and screen reader behavior alongside axe results. Mobile emulation cannot verify physical touch or audio hardware.
+
+## Reviewing failures and screenshots
+
+Open the local report with `npx playwright show-report apps/web/playwright-report`. CI keeps the HTML report and unit coverage for seven days. Failed browser checks include traces, screenshots and CI video when available. A test that only passes on retry fails CI.
+
+The visual suite checks page overflow at widths of 320, 390, 768, 1024, 1280 and 1440 pixels. It compares eight viewport screenshots at 390, 768 and 1440 pixels against [the committed images](../apps/web/e2e/screenshots). Compare the expected, actual and diff images before changing a baseline. Check the browser version, fonts and operating system when text shifts unexpectedly.
+
+For an intentional layout change, regenerate the affected images in a matching environment and review each changed PNG before committing it.
+
+```sh
+npm run test:e2e -- --project=chromium --grep "layout at 390" --update-snapshots=changed
+npm run test:visual
+```
+
+Use `--update-snapshots=missing` for new screenshots. CI never updates the committed images.

@@ -13,12 +13,12 @@ By participating in this project you agree to follow our [Code of Conduct](CODE_
 
 ## Development setup
 
-Requirements: Node.js 26 LTS (or Node 25+), npm.
+Use Node.js 26 and npm. CI pins Node.js 26.15.1.
 
 ```bash
 git clone https://github.com/reskimulud/clickcue.git
 cd clickcue
-npm install
+npm ci
 cp .env.example .env
 cp apps/api/.env.example apps/api/.env
 npm run dev
@@ -38,19 +38,21 @@ npm run dev
   - Next.js version has breaking changes from older releases — read the relevant docs in `node_modules/next/dist/docs/` before changing Next.js APIs.
   - Project data lives in the browser (IndexedDB + `.mcue`). Do not add server-side storage of user projects/audio without an explicit design discussion.
   - Reference audio must stay local (never uploaded).
-- **Formatting/style**: follow the surrounding code; avoid unrelated reformatting.
+- Use Prettier for JS, TS and CSS. Run `npm run format` to apply the shared style and review your diff.
+- Keep components focused on a single responsibility. Split by behavior or UI section when a file becomes hard to follow. See the [file size guidelines](docs/testing.md#file-size-guidelines).
 
 ## Tests and checks
 
-Before opening a PR, run:
+Run these checks from the repository root before opening a pull request.
 
 ```bash
-npm test          # web + api unit tests
-npm run build     # tsc + next build
-npm run audit:ci  # dependency audit gate used by CI
+npm run check
+npm run build
+npx playwright install --with-deps --only-shell chromium firefox webkit
+npm run test:e2e
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same commands on Node 26 for every push and pull request.
+Install browsers once and after Playwright upgrades. CI runs the checks on pull requests and pushes to `main`, with broader browser coverage on weekly and manual runs. The [testing guide](docs/testing.md) explains the suites, local setup and how to review failures.
 
 If your change affects UI or API behavior, add or update tests (web tests use `node --import tsx --test`, API tests use the same runner). For API changes, verify `npm run dev` still starts both apps and, when relevant, that logs show the expected error paths.
 
@@ -69,7 +71,7 @@ Branch from `main`, keep history clean, and rebase or merge `main` before reques
 ## Pull request checklist
 
 - [ ] The change is focused and linked to an issue (if applicable).
-- [ ] `npm test`, `npm run build`, and `npm run audit:ci` pass locally.
+- [ ] `npm run check`, `npm run build` and the relevant browser tests pass locally.
 - [ ] New behavior has tests or a clear manual verification note.
 - [ ] New UI strings exist in both `en` and `id`.
 - [ ] No secrets, `.env` files, or user audio are included.
