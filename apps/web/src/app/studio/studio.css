@@ -1,0 +1,9 @@
+@import './styles/shell.css';
+@import './styles/editor.css';
+@import './styles/mixer.css';
+@import './styles/timeline.css';
+@import './styles/inspector.css';
+@import './styles/section.css';
+@import './styles/reference.css';
+@import './styles/live.css';
+@import './styles/responsive.css';
