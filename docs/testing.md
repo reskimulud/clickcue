@@ -60,6 +60,8 @@ Pull requests and pushes to `main` run the default suite. Weekly and manual GitH
 
 The [fixtures](../apps/web/e2e/fixtures.ts) use the bundled Sound Check project and short WAV pulses. Tests stub TTS, YouTube and external font requests. Unexpected TTS calls and uncaught page errors fail the test. The offline scenario enables the service worker and checks an IndexedDB autosave before reloading without network access.
 
+Run `npm run benchmark:audio` after a production build for the optional [multitrack playback benchmark](audio-performance-audit.md). It uses Chromium, generated local WAVs and a disposable browser profile. Start with `npm run benchmark:audio -- -g "stereo-1$"` on a constrained device. The fixture budget covers one decoded PCM set. Allow extra memory for file reads and browser overhead. The benchmark runs separately from CI.
+
 Playback tests inspect the running Web Audio graph. For audio changes, also listen on a real device to check timing, latency and output routing. For accessibility changes, check keyboard focus, zoom and screen reader behavior alongside axe results. Mobile emulation cannot verify physical touch or audio hardware.
 
 ## Reviewing failures and screenshots

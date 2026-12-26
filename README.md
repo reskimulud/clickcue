@@ -223,6 +223,7 @@ Without Upstash, rate limits and the daily budget live in memory per process —
 | `npm run check` | Lint, formatting, types, file sizes, unit tests and production dependency audit |
 | `npm run test:coverage` | Line coverage for web libraries and API (80% minimum each) |
 | `npm run test:e2e` | Playwright flows, screenshots and accessibility scans against a production build |
+| `npm run benchmark:audio` | [Multitrack playback benchmark](docs/audio-performance-audit.md) with synthetic local WAVs after a production build |
 
 See the [testing guide](docs/testing.md) for browser installation, focused checks and screenshot review.
 
