@@ -1,3 +1,4 @@
+import * as preflight from '../content/i18n/preflight';
 import * as shared from '../content/i18n/shared';
 import * as landing from '../content/i18n/landing';
 import * as studio from '../content/i18n/studio';
@@ -17,8 +18,22 @@ const LANGUAGE_NAMES: Record<Locale, string> = {
 };
 
 export const translations = {
-  en: { ...shared.en, ...landing.en, ...studio.en, ...inspector.en, ...tutorial.en },
-  id: { ...shared.id, ...landing.id, ...studio.id, ...inspector.id, ...tutorial.id },
+  en: {
+    ...preflight.en,
+    ...shared.en,
+    ...landing.en,
+    ...studio.en,
+    ...inspector.en,
+    ...tutorial.en,
+  },
+  id: {
+    ...preflight.id,
+    ...shared.id,
+    ...landing.id,
+    ...studio.id,
+    ...inspector.id,
+    ...tutorial.id,
+  },
 };
 export type MessageKey = keyof typeof translations.en;
 

@@ -32,7 +32,7 @@ export default function StudioClient() {
 }
 
 function Studio({ state }: { state: StudioProject }) {
-  const { project, refFiles, updateSong } = state;
+  const { project, updateSong } = state;
   const { song } = project;
   const { locale, changeLocale } = useLocale();
   const tt = (key: string, ...args: unknown[]) => t(key, locale, ...args);
@@ -117,7 +117,7 @@ function Studio({ state }: { state: StudioProject }) {
           timeline={timeline}
           playback={playback}
           hasAudio={cues.hasAudio}
-          refFiles={refFiles}
+          state={state}
           tt={tt}
         />
       )}

@@ -1,3 +1,6 @@
+import { usePreflight } from '../hooks/usePreflight';
+import type { StudioProject } from '../hooks/useProject';
+import PreflightPanel from './PreflightPanel';
 import type { Song } from '@/lib/types';
 import { formatTime, type Timeline } from '@/lib/timeline';
 import type { Translate } from '../types';
@@ -9,14 +12,14 @@ export default function LiveMode({
   timeline,
   playback,
   hasAudio,
-  refFiles,
+  state,
   tt,
 }: {
   song: Song;
   timeline: Timeline;
   playback: Playback;
   hasAudio: Cues['hasAudio'];
-  refFiles: Record<string, File>;
+  state: StudioProject;
   tt: Translate;
 }) {
   const {
@@ -39,10 +42,11 @@ export default function LiveMode({
     ? livePos.time + 0.02
     : (timeline.spans[selectedSectionIndex]?.start ?? 0);
   const nextCue = timeline.cues.find((entry) => entry.time >= fromTime);
-  const missingCues = song.cues.filter((cue) => cue.text.trim() && !hasAudio(cue));
+  const preflight = usePreflight(state, playback);
+  const { missingCues, disconnected } = preflight;
   const sectionName = (id: string) =>
     sections.find((s) => s.id === id)?.name ?? tt('inspector.section');
-  const connectedReferences = references.filter((track) => refFiles[track.sha256]).length;
+  const connectedReferences = references.length - disconnected.length;
 
   return (
     <div className="live">
@@ -51,7 +55,7 @@ export default function LiveMode({
           <div>
             <span className="eyebrow" aria-live="polite">
               {playback.status === 'idle'
-                ? tt('live.status-ready')
+                ? tt('check.stopped')
                 : playback.status === 'playing'
                   ? playback.clickOnly
                     ? tt('playback.click-active')
@@ -215,14 +219,17 @@ export default function LiveMode({
         </div>
       </section>
 
-      <aside className="panel live-notes" aria-label={tt('aria.stage-notes')}>
-        <h2>{tt('inspector.stage-notes-title')}</h2>
-        <ul>
-          <li>{tt('inspector.stage-notes-1')}</li>
-          <li>{tt('inspector.stage-notes-2')}</li>
-          <li>{tt('inspector.stage-notes-3')}</li>
-        </ul>
-      </aside>
+      <div className="live-sidebar">
+        <PreflightPanel data={preflight} playback={playback} tt={tt} />
+        <aside className="panel live-notes" aria-label={tt('aria.stage-notes')}>
+          <h2>{tt('inspector.stage-notes-title')}</h2>
+          <ul>
+            <li>{tt('inspector.stage-notes-1')}</li>
+            <li>{tt('inspector.stage-notes-2')}</li>
+            <li>{tt('inspector.stage-notes-3')}</li>
+          </ul>
+        </aside>
+      </div>
     </div>
   );
 }

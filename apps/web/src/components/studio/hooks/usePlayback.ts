@@ -1,3 +1,4 @@
+import { useSoundCheck } from './useSoundCheck';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { PlaybackError, type PlaybackFailure } from '@/lib/audioDecode';
 import { positionAt, type Timeline } from '@/lib/timeline';
@@ -6,12 +7,13 @@ import type { Mode, StudioMessages } from '../types';
 import type { StudioProject } from './useProject';
 
 export function usePlayback(
-  { project, audioMap, refFiles }: StudioProject,
+  state: StudioProject,
   timeline: Timeline,
   mix: TrackMix,
   { tt, notify }: StudioMessages,
   stopPreview: () => void,
 ) {
+  const { project, audioMap, refFiles } = state;
   const [mode, setMode] = useState<Mode>('editor');
   const [phase, setPhase] = useState<'idle' | 'starting' | 'playing'>('idle');
   const [failure, setFailure] = useState<PlaybackFailure | null>(null);
@@ -24,6 +26,7 @@ export function usePlayback(
   const [playhead, setPlayhead] = useState(0);
   const engineRef = useRef<PlaybackEngine | null>(null);
 
+  const checks = useSoundCheck(state, engineRef);
   useEffect(() => {
     engineRef.current?.retainReferences(refFiles);
   }, [refFiles]);
@@ -62,6 +65,7 @@ export function usePlayback(
   }
 
   function stopPlayback() {
+    checks.stop();
     request.current++;
     engineRef.current?.stop();
     setPhase('idle');
@@ -75,6 +79,7 @@ export function usePlayback(
       return;
     }
     const live = startTime === undefined;
+    checks.stop();
     stopPreview();
     if (live) setLiveSection(startSectionIndex);
     else setPlayhead(startTime);
@@ -165,7 +170,7 @@ export function usePlayback(
     }
     if (event.code === 'Space') {
       // Let a focused button/link use native Space activation.
-      if (target && ['BUTTON', 'A'].includes(target.tagName)) return;
+      if (target && ['BUTTON', 'A', 'SUMMARY'].includes(target.tagName)) return;
       event.preventDefault();
       if (playing) stopPlayback();
       else void startPlayback(liveSection);
@@ -196,6 +201,8 @@ export function usePlayback(
   }
 
   return {
+    checks,
+    clickLevel: mix.muted.click ? 0 : mix.clickGain,
     mode,
     changeMode,
     playing,
