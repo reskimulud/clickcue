@@ -103,7 +103,7 @@ export class PlaybackEngine {
   private analysers = new Map<string, AnalyserNode>();
   private levelData: Float32Array<ArrayBuffer> | null = null;
 
-  async start(options: PlaybackOptions): Promise<void> {
+  async start(options: PlaybackOptions, context?: AudioContext): Promise<void> {
     this.stop();
     const runId = ++this.runId;
     this.mix = normalizeMix(
@@ -130,7 +130,7 @@ export class PlaybackEngine {
     const startAt = targetTime ?? target.start;
 
     // Create/resume inside the user gesture before awaiting decodes (required on iPadOS Safari).
-    const ctx = new AudioContext({ latencyHint: 'interactive' });
+    const ctx = context ?? new AudioContext({ latencyHint: 'interactive' });
     const resumed = ctx.resume();
     this.ctx = ctx;
     this.finished = false;

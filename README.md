@@ -31,7 +31,7 @@ ClickCue is a browser-based studio for musicians who perform with in-ear monitor
 - **Your backing track stays local** — reference audio is never uploaded; only its fingerprint is stored.
 - **English and Indonesian UI** — follows the device language or the toggle in the top bar.
 
-Live demo: [clickcue-umber.vercel.app](https://clickcue-umber.vercel.app/)
+Try the [24-second Sound Check demo](https://clickcue-umber.vercel.app/) before opening Studio. Press **Play demo** and toggle the speakers to hear the click, spoken cues and drums separately. The demo loads its own sample files on demand and leaves your Studio project untouched.
 
 [Follow the ClickCue tutorial](https://clickcue-umber.vercel.app/tutorial) in English or Bahasa Indonesia. Each lesson includes Studio screenshots, and selected lessons feature video walkthroughs narrated in English.
 
