@@ -33,6 +33,8 @@ ClickCue is a browser-based studio for musicians who perform with in-ear monitor
 
 Live demo: [clickcue-umber.vercel.app](https://clickcue-umber.vercel.app/)
 
+[Follow the ClickCue tutorial](https://clickcue-umber.vercel.app/tutorial) in English or Bahasa Indonesia. Each lesson includes Studio screenshots, and selected lessons feature video walkthroughs narrated in English.
+
 ## Screenshots
 
 | Landing page | Studio |
@@ -295,6 +297,7 @@ docker compose up -d --build
 - Accounts and cross-device projects (prerequisite for any server-side features).
 - Remote MCP server so AI agents can help draft click tracks and cues for a song after login.
 - WAV export and MIDI live control.
+- Explore Cloudflare R2 for self-hosting tutorial videos, captions, and thumbnails as an alternative to YouTube.
 
 ## Contributing
 

@@ -14,12 +14,10 @@ const LANGUAGE_NAMES: Record<Locale, string> = {
 
 const translations: Record<Locale, Record<string, string>> = {
   en: {
-    // ---------- layout / brand ----------
-    'brand.name': 'ClickCue',
-
     // ---------- landing page ----------
     'nav.features': 'Features',
     'nav.how-it-works': 'How it works',
+    'nav.tutorial': 'Tutorial',
     'nav.open-studio': 'Open Studio',
     'badge': 'No login · Offline · .mcue',
     'hero.title': 'Click and cue in your ears,<br/>tempo stays locked.',
@@ -27,6 +25,7 @@ const translations: Record<Locale, Record<string, string>> = {
       'Click tracks and voice cues for in-ear monitoring. Set the tempo, write cues, and perform.',
     'hero.cta.open-studio': 'Open Studio',
     'hero.cta.how-it-works': 'See how it works',
+    'steps.tutorial': 'View tutorial',
     'hero.note': 'Use an audio interface, not Bluetooth.',
     'mock.title': 'new-song.mcue',
     'mock.pill': 'Ready offline',
@@ -289,12 +288,10 @@ const translations: Record<Locale, Record<string, string>> = {
     'inspector.stage-notes-3': 'Check cues and reference audio before going live.',
   },
   id: {
-    // ---------- layout / brand ----------
-    'brand.name': 'ClickCue',
-
     // ---------- landing page ----------
     'nav.features': 'Fitur',
     'nav.how-it-works': 'Cara kerja',
+    'nav.tutorial': 'Panduan',
     'nav.open-studio': 'Buka Studio',
     'badge': 'Tanpa login · Offline · .mcue',
     'hero.title': 'Click dan cue di telinga,<br/>tempo tetap terkunci.',
@@ -302,6 +299,7 @@ const translations: Record<Locale, Record<string, string>> = {
       'Click track dan cue suara untuk in-ear monitoring. Atur tempo, tulis cue, lalu tampil.',
     'hero.cta.open-studio': 'Buka Studio',
     'hero.cta.how-it-works': 'Lihat caranya',
+    'steps.tutorial': 'Lihat panduan',
     'hero.note': 'Gunakan audio interface, bukan Bluetooth.',
     'mock.title': 'lagu-baru.mcue',
     'mock.pill': 'Siap offline',
