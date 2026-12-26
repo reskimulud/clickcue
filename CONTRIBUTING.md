@@ -41,6 +41,27 @@ npm run dev
 - Use Prettier for JS, TS and CSS. Run `npm run format` to apply the shared style and review your diff.
 - Keep components focused on a single responsibility. Split by behavior or UI section when a file becomes hard to follow. See the [file size guidelines](docs/testing.md#file-size-guidelines).
 
+### Studio folder structure
+
+Keep route composition and styles in `app/studio`. Follow the feature folders already used by Landing and Tutorial for the React code.
+
+```text
+apps/web/src/
+├── app/studio/
+│   ├── page.tsx           Route metadata and client entry
+│   ├── studio.css         Ordered imports for this route
+│   └── styles/            Shell, editor, inspector, Live Mode and responsive rules
+├── components/studio/
+│   ├── StudioClient.tsx   Restores the project and connects the feature hooks
+│   ├── editor/            Project bar, transport, mixer, timeline and track layout
+│   ├── inspector/         Section, cue and reference controls
+│   ├── live/              Performance view
+│   └── hooks/             Project state, audio lifecycle and interactions
+└── lib/                   Audio engine, timeline calculations, file format and storage
+```
+
+Use PascalCase for components, `useCamelCase` for hooks and camelCase for helpers. Keep Studio-wide controls and types at the feature root. Move a component up to `components/` when another feature uses it. Keep session state above the mode switch so that returning to Editor preserves selection, zoom and mix. See [the regression suites](docs/testing.md#browser-suites) when changing these boundaries.
+
 ## Tests and checks
 
 Run these checks from the repository root before opening a pull request.
