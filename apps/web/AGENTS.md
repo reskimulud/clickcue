@@ -15,3 +15,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## ClickCue web workspace
+
+Start with [the root instructions](../../AGENTS.md) and complete issue intake once for the current task. Follow [the web conventions](../../docs/agents/conventions.md) and select the relevant [skills](../../docs/agents/README.md#skill-index).
+
+- Resolve the installed Next.js docs from this workspace. npm may hoist them to the repository root. Preserve both managed blocks above.
+- Keep browser-only logic in client components, effects or guarded helpers. Keep route metadata and static parameters server-safe. Use the shared locale hook and both feature catalogs.
+- Check [audio](../../docs/agents/audio-engine.md) and [project compatibility](../../docs/agents/project-format.md) for Studio changes. Rebuild before browser checks and keep reference files local.

@@ -1,23 +1,40 @@
+## Issue and scope
+
+<!-- Use Closes #123 for a complete fix targeting main or Refs #123 for partial work.
+     Reference a parent separately. If proceeding without an issue, briefly explain why.
+     For fork PRs, reference the upstream issue. Keep private reports private. -->
+
 ## Summary
 
-<!-- What does this PR change and why? Link related issues: Closes #123 -->
+<!-- What problem does this solve? List the acceptance criteria covered and any remaining work. -->
 
 ## Changes
 
-- 
-- 
+<!-- Summarize the complete branch diff, important choices and trade-offs. Include migration or rollback notes when relevant. -->
 
 ## Verification
 
-<!-- How did you verify the change? Include screenshots/GIFs for UI changes. -->
+<!-- Replace each row with an actual result, or give a reason for skipping it.
+     Include relevant regression cases, browser/device scope and sanitized screenshots for UI changes. -->
 
-- [ ] `npm run check` passes
-- [ ] `npm run build` passes
-- [ ] Relevant browser checks pass and any screenshot changes have been reviewed
-- [ ] New UI strings added for both English (`en`) and Indonesian (`id`)
-- [ ] No secrets, `.env` files, or user audio included
-- [ ] Docs updated if behavior, config, or setup changed
+| Check | Result and evidence |
+| --- | --- |
+| `npm run check` | |
+| `npm run test:coverage` | |
+| `npm run build` | |
+| Playwright and manual checks | |
+
+## Review checklist
+
+<!-- Mark applicable checks only. Explain any exceptions in the notes. -->
+
+- [ ] The issue reference and description match this branch and its current scope.
+- [ ] New behavior has regression coverage or explicit manual verification.
+- [ ] UI changes cover English and Indonesian, keyboard, touch and relevant viewports.
+- [ ] Audio and storage changes preserve local references, offline use and `.mcue` compatibility.
+- [ ] No credentials, private project data or personal recordings appear in the diff or attachments.
+- [ ] Affected docs, environment examples and agent guidance are up to date.
 
 ## Notes for reviewers
 
-<!-- Anything specific to review, open questions, or follow-ups -->
+<!-- Flag risks, remaining blockers, decisions and anything that could not be tested. -->

@@ -1,0 +1,56 @@
+name: Documentation or maintenance
+description: Propose a documentation, testing, refactoring, tooling or CI change.
+title: "[Maintenance] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search [existing issues](https://github.com/reskimulud/clickcue/issues) first. If the work is already tracked, offer to help there.
+        Remove credentials, private project details and personal audio. Report vulnerabilities [privately](https://github.com/reskimulud/clickcue/blob/main/SECURITY.md).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Documentation or contributor guidance
+        - Refactoring or performance
+        - Tests or accessibility checks
+        - CI, dependencies or developer tools
+        - Other maintenance
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Current situation and impact
+      description: Which workflow or file needs attention? Who is affected?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Proposed scope
+      description: Describe the intended change and what should remain unchanged.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: How can we verify completion?
+      description: Give a concrete outcome, reproduction, command or review check.
+    validations:
+      required: true
+  - type: textarea
+    id: related
+    attributes:
+      label: Related work
+      description: Link any parent issue, earlier attempt, dependency or active PR.
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: Would you like to work on this?
+      description: This helps with coordination. A maintainer can confirm assignment.
+      options:
+        - I would like to submit a PR
+        - I can help test or review
+        - I am reporting only

@@ -302,7 +302,7 @@ docker compose up -d --build
 
 ## Known limitations
 
-- No WAV/audio export; `.mcue` is the only export format.
+- ClickCue saves projects as `.mcue`. WAV and stem export are permanently out of scope. You can still load local WAV files as references.
 - No login/accounts, server projects, or payments yet.
 - Separate multi-bus output per musician is not supported by browsers; stereo output to a mixer is used.
 - Level meters are RMS dBFS without LUFS calibration or peak hold; lane mute is session-only (resets on reload/project open).
@@ -314,7 +314,7 @@ docker compose up -d --build
 
 - Accounts and cross-device projects (prerequisite for any server-side features).
 - Remote MCP server so AI agents can help draft click tracks and cues for a song after login.
-- WAV export and MIDI live control.
+- Live stereo routing and MIDI control.
 - Explore Cloudflare R2 for self-hosting tutorial videos, captions, and thumbnails as an alternative to YouTube.
 
 ## Contributing

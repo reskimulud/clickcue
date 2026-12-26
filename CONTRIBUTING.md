@@ -11,6 +11,14 @@ By participating in this project you agree to follow our [Code of Conduct](CODE_
 - Improve docs, translations (English/Indonesian), tests, or accessibility.
 - Submit pull requests for open issues. For larger changes, open an issue first so we can agree on the approach.
 
+## Start with an issue
+
+Search [open issues](https://github.com/reskimulud/clickcue/issues) and active PRs before starting. Read the issue, recent comments, assignees and dependencies. Anyone can offer to work on an existing report, including its author. If someone is already working on it, coordinate in the thread before duplicating the effort.
+
+If there is no issue, we recommend opening one first. Discuss larger changes before implementation. Always use the [issue chooser](https://github.com/reskimulud/clickcue/issues/new/choose) for new public reports. Choose **Bug report** for broken behavior, **Feature request** for a new capability or **Documentation or maintenance** for docs, tests, refactoring, CI and tooling. If using an API, follow the [same form fields](.github/ISSUE_TEMPLATE) and required answers. Use [SECURITY.md](SECURITY.md) privately for vulnerabilities.
+
+When using an AI agent, supply the issue link or number up front. Otherwise the agent must ask whether an issue exists and wait for your response before planning or working. If you have none, it should recommend filing one and wait for your decision. See [the interactive workflow](docs/agents/workflow.md) and [agent handbook](docs/agents/README.md).
+
 ## Development setup
 
 Use Node.js 26 and npm. CI pins Node.js 26.15.1.
@@ -63,24 +71,57 @@ If your change affects UI or API behavior, add or update tests (web tests use `n
 
 ## Commit messages and branches
 
-Use short, conventional-style commit subjects scoped by area, e.g.:
+### Branches
 
-```text
-fix(api): emit ESM for NestJS 12 on Vercel
-feat(studio): add section reorder controls
-docs(readme): add architecture diagram
+For a new branch, start from the current upstream `main`. Use **`<type>/<issue-number>-<short-description>`**. Use the actionable upstream issue number without `#`. Write the description in lowercase English with hyphens. For explicitly agreed work without an issue, omit the number and hyphen, for example `docs/clarify-setup`. Never invent an issue number.
+
+| Type | When to use it | Example branch |
+| --- | --- | --- |
+| `feat` | New capability | `feat/123-cue-selection` |
+| `fix` | Correct existing behavior | `fix/124-restore-cue-mute` |
+| `docs` | Documentation or guidance | `docs/13-ai-agent-guardrails` |
+| `refactor` | Internal restructuring with unchanged behavior | `refactor/125-split-track-controls` |
+| `perf` | Measured performance improvement | `perf/126-reuse-decoded-buffers` |
+| `test` | Coverage or fixtures | `test/127-cover-section-jumps` |
+| `ci`, `build`, `chore` | Automation, build configuration or maintenance | `ci/128-check-forms` |
+
+Use the dominant change for the branch type. Keep follow-ups on the agreed branch even if it predates this convention. External contributors typically fetch from `upstream` and push to their fork at `origin`. Verify remotes first. For example, in a fork with these remotes and an agreed task for issue 13, start with the following.
+
+```sh
+git status -sb
+git fetch upstream main
+git switch --no-track -c docs/13-ai-agent-guardrails upstream/main
 ```
 
-Branch from `main`, keep history clean, and rebase or merge `main` before requesting review. Do not force-push shared branches.
+For a maintainer clone with the upstream repository at `origin`, use `origin` instead of `upstream`. Do not work directly on `main`. Keep the branch current before review and never force-push a shared branch.
+
+### Commit messages
+
+Use **`<type>(<scope>): <imperative summary>`** for authored commits and PR titles. Choose the type for each commit from the table above. Use a short lowercase scope such as `studio`, `audio`, `web`, `api`, `i18n`, `agents` or `github`. Write the subject in English, start with an imperative verb, omit the final period and aim for 72 characters or fewer. Keep one logical change per commit.
+
+Use a blank line before an optional body explaining why, trade-offs or migration steps. Use a separate `Refs #123` footer to link work without closing the issue. Reserve closing keywords for the PR body. For approved incompatible changes, use `!` before the colon and a `BREAKING CHANGE:` footer describing impact and migration. Never put private report details or secrets in Git history.
+
+```text
+fix(audio): apply cue mute when restarting playback
+
+Initialize the cue bus from the session mix so the first beat respects mute.
+
+Refs #123
+```
+
+Prefer `docs(agents): explain issue intake for contributors` over `update stuff`. The branch and commit conventions guide authors and reviewers. GitHub-generated merge subjects keep their default format.
 
 ## Pull request checklist
 
-- [ ] The change is focused and linked to an issue (if applicable).
-- [ ] `npm run check`, `npm run build` and the relevant browser tests pass locally.
-- [ ] New behavior has tests or a clear manual verification note.
-- [ ] New UI strings exist in both `en` and `id`.
-- [ ] No secrets, `.env` files, or user audio are included.
-- [ ] Screenshots/GIFs are attached for UI changes.
+Use the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Target the upstream default branch, normally `main`. Keep the description current when adding commits.
+
+- [ ] Link the issue with `Closes #123` for a full resolution or `Refs #123` for partial work. Explain an agreed exception if there is no issue.
+- [ ] Summarize scope, risks, verification evidence and remaining acceptance criteria.
+- [ ] Report checks including coverage, build and relevant browser tests. Explain any skipped checks.
+- [ ] Add regression tests or manual verification, and sanitized screenshots for UI changes. Check both languages.
+- [ ] Review staged files for secrets and personal data. Update affected docs, templates and agent guidance together.
+
+Wait for maintainer approval before merging. Verify the merge before any authorized branch cleanup. See [review and closure](docs/agents/workflow.md#review-and-closure).
 
 ## Licensing of contributions
 
