@@ -27,7 +27,12 @@ export const test = base.extend({
       if (url.hostname === 'fonts.googleapis.com') {
         return route.fulfill({
           contentType: 'text/css',
-          body: `@font-face{font-family:Inter;font-weight:100 900;src:url(data:font/woff2;base64,${font}) format('woff2')}`,
+          // Inter's Latin subset omits the arrows in tutorial links and Live Mode shortcuts.
+          body: `
+            @font-face { font-family: Inter; font-weight: 100 900; src: url(data:font/woff2;base64,${font}) format('woff2') }
+            @font-face { font-family: Inter; font-weight: 100 900; src: local('DejaVu Sans'); unicode-range: U+2190, U+2192, U+25B6, U+25CB, U+2713 }
+            @font-face { font-family: Inter; font-weight: 100 900; src: local('DejaVu Serif'); unicode-range: U+2922 }
+          `,
         });
       }
       if (url.hostname === 'www.youtube-nocookie.com')

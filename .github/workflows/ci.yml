@@ -58,9 +58,9 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps --no-shell chromium firefox webkit
-      - name: Provide an audio output for Firefox on Linux
+      - name: Provide a Linux audio output and fallback fonts
         run: |
-          sudo apt-get install -y pulseaudio
+          sudo apt-get install -y pulseaudio fonts-dejavu-core
           pulseaudio --start --exit-idle-time=-1
       - name: Browser, visual and accessibility checks
         run: npm run test:e2e

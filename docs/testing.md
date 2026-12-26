@@ -14,6 +14,8 @@ npm run test:e2e
 
 The browser install downloads the versions pinned by Playwright and may require system package permissions. Repeat it when Playwright changes. Playwright starts and stops Next.js on `127.0.0.1:3177`. Keep that port free and rebuild after changing application code so the tests exercise the current production bundle.
 
+On Linux, install `fonts-dejavu-core` for the arrow symbols missing from the bundled Inter subset. Firefox also needs a working audio output for the count-in test. On a headless Ubuntu runner, CI installs `pulseaudio` and starts it with `pulseaudio --start --exit-idle-time=-1`. The visual suite uses full Chromium in headless mode.
+
 ## Fast checks
 
 `npm run check` runs the following checks in order. Run an individual command to investigate a failure.
