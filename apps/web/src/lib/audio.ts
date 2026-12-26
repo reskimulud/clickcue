@@ -43,7 +43,7 @@ type EngineEvent =
   { time: number; kind: 'accent' | 'beat' | 'sub' } | { time: number; kind: 'cue'; cue: Cue };
 
 export class PlaybackEngine {
-  private readonly cache = new AudioCache();
+  readonly cache = new AudioCache();
   private current: PlaybackRun | null = null;
 
   async start(options: PlaybackOptions, context?: AudioContext) {

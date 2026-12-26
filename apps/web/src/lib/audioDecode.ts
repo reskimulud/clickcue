@@ -41,6 +41,21 @@ export class AudioCache {
     return this.references.get(file);
   }
 
+  async decodeCue(ctx: AudioContext, signal: AbortSignal, audio: CueAudio) {
+    if (signal.aborted || this.cues.has(audio)) return;
+    const bytes = base64ToBytes(audio.base64);
+    const buffer = await ctx.decodeAudioData(bytes.buffer as ArrayBuffer);
+    if (!signal.aborted) this.cues.set(audio, buffer);
+  }
+
+  async decodeFile(ctx: AudioContext, signal: AbortSignal, file: Blob) {
+    if (signal.aborted || this.references.has(file)) return;
+    const bytes = await file.arrayBuffer();
+    if (signal.aborted) return;
+    const buffer = await ctx.decodeAudioData(bytes);
+    if (!signal.aborted) this.references.set(file, buffer);
+  }
+
   async prepare(
     ctx: AudioContext,
     signal: AbortSignal,
@@ -54,10 +69,8 @@ export class AudioCache {
       const audio = options.cueAudio[cue.audioKey];
       if (!audio || this.cues.has(audio)) continue;
       try {
-        const bytes = base64ToBytes(audio.base64);
-        const buffer = await ctx.decodeAudioData(bytes.buffer as ArrayBuffer);
+        await this.decodeCue(ctx, signal, audio);
         if (signal.aborted) return;
-        this.cues.set(audio, buffer);
       } catch {
         if (signal.aborted) return;
         const { sectionId, bar, beat } = cue;
@@ -69,11 +82,7 @@ export class AudioCache {
       const file = options.referenceFiles[track.sha256];
       if (!file || this.references.has(file)) return;
       try {
-        const bytes = await file.arrayBuffer();
-        if (signal.aborted) return;
-        const buffer = await ctx.decodeAudioData(bytes);
-        if (signal.aborted) return;
-        this.references.set(file, buffer);
+        await this.decodeFile(ctx, signal, file);
       } catch {
         if (signal.aborted) return;
         throw new PlaybackError({ kind: 'reference', index });
