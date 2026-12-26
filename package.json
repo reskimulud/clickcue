@@ -22,7 +22,7 @@
     "build": "npm run build -w @clickcue/api && npm run build -w @clickcue/web",
     "test": "npm test -w @clickcue/web && npm test -w @clickcue/api",
     "audit:ci": "npm audit --omit=dev --audit-level=high",
-    "lint": "eslint . --max-warnings 9",
+    "lint": "eslint . --max-warnings 3",
     "lint:fix": "eslint . --fix",
     "format": "prettier \"**/*.{ts,tsx,js,mjs,css}\" --write",
     "format:check": "prettier \"**/*.{ts,tsx,js,mjs,css}\" --check",

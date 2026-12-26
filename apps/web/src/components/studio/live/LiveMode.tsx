@@ -1,0 +1,222 @@
+import type { Song } from '@/lib/types';
+import { formatTime, type Timeline } from '@/lib/timeline';
+import type { Translate } from '../types';
+import type { Cues } from '../hooks/useCues';
+import type { Playback } from '../hooks/usePlayback';
+
+export default function LiveMode({
+  song,
+  timeline,
+  playback,
+  hasAudio,
+  refFiles,
+  tt,
+}: {
+  song: Song;
+  timeline: Timeline;
+  playback: Playback;
+  hasAudio: Cues['hasAudio'];
+  refFiles: Record<string, File>;
+  tt: Translate;
+}) {
+  const {
+    playing,
+    liveSection,
+    livePos,
+    countIn,
+    setCountIn,
+    startPlayback,
+    stopPlayback,
+    goToSection,
+    changeMode: setMode,
+  } = playback;
+  const { sections, references } = song;
+  const totalDuration = timeline.duration;
+  const selectedSectionIndex = Math.min(liveSection, Math.max(0, sections.length - 1));
+  const displaySectionIndex = livePos?.sectionIndex ?? selectedSectionIndex;
+  const displaySpan = timeline.spans[displaySectionIndex];
+  const fromTime = livePos
+    ? livePos.time + 0.02
+    : (timeline.spans[selectedSectionIndex]?.start ?? 0);
+  const nextCue = timeline.cues.find((entry) => entry.time >= fromTime);
+  const missingCues = song.cues.filter((cue) => cue.text.trim() && !hasAudio(cue));
+  const sectionName = (id: string) =>
+    sections.find((s) => s.id === id)?.name ?? tt('inspector.section');
+  const connectedReferences = references.filter((track) => refFiles[track.sha256]).length;
+
+  return (
+    <div className="live">
+      <section className="live-panel" aria-label={tt('aria.live-mode')}>
+        <div className="live-top">
+          <div>
+            <span className="eyebrow">
+              {playing ? tt('live.status-playing') : tt('live.status-ready')}
+            </span>
+            <div className="live-section-name">
+              {displaySpan?.section.name || tt('live.no-section')}
+            </div>
+            <div className="live-position" aria-live="off">
+              {livePos
+                ? tt('live.bar-beat', livePos.bar, livePos.beat)
+                : tt('live.start-from-section', selectedSectionIndex + 1)}
+            </div>
+            {livePos && livePos.countInLeft > 0 ? (
+              <div className="count-in">{tt('live.count-in', livePos.countInLeft.toFixed(1))}</div>
+            ) : null}
+          </div>
+          <div className="live-clock">
+            <span>
+              {livePos ? formatTime(livePos.time) : '0:00'} / {formatTime(totalDuration)}
+            </span>
+            <span className="hint">{tt('live.output-hint')}</span>
+          </div>
+        </div>
+
+        <div className="live-chips" aria-label={tt('aria.choose-section')}>
+          {sections.map((section, index) => (
+            <button
+              key={section.id}
+              type="button"
+              className={index === displaySectionIndex ? 'live-chip active' : 'live-chip'}
+              onClick={() => goToSection(index)}
+            >
+              <span>{index + 1}</span>
+              {section.name || tt('inspector.section-number', index + 1)}
+            </button>
+          ))}
+        </div>
+
+        <div className="live-controls">
+          <button
+            type="button"
+            className="btn subtle live-nav"
+            onClick={() => goToSection(selectedSectionIndex - 1)}
+            disabled={selectedSectionIndex <= 0}
+          >
+            {tt('live.previous')}
+          </button>
+          {playing ? (
+            <button type="button" className="btn primary live-main" onClick={stopPlayback}>
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                aria-hidden="true"
+                fill="currentColor"
+              >
+                <rect x="7" y="7" width="10" height="10" rx="2" />
+              </svg>
+              {tt('transport.stop')}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn primary live-main"
+              onClick={() => void startPlayback(selectedSectionIndex)}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                aria-hidden="true"
+                fill="currentColor"
+              >
+                <path d="M8 5.5v13l11-6.5z" />
+              </svg>
+              {tt('live.start')}
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn subtle live-nav"
+            onClick={() => goToSection(selectedSectionIndex + 1)}
+            disabled={selectedSectionIndex >= sections.length - 1}
+          >
+            {tt('live.next')}
+          </button>
+        </div>
+
+        <div className="live-options">
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={countIn}
+              onChange={(event) => setCountIn(event.target.checked)}
+            />
+            <span>{tt('live.count-in-option')}</span>
+          </label>
+          {references.length > 0 ? (
+            <span className={`pill ${connectedReferences === references.length ? 'ok' : 'warn'}`}>
+              {connectedReferences === references.length
+                ? tt('live.reference-connected', connectedReferences)
+                : tt('live.reference-disconnected', connectedReferences, references.length)}
+            </span>
+          ) : (
+            <span className="pill">{tt('live.no-reference')}</span>
+          )}
+        </div>
+
+        {connectedReferences < references.length ? (
+          <div className="live-warning">
+            <span>{tt('live.reference-warning', references.length - connectedReferences)}</span>
+            <button type="button" className="btn subtle small" onClick={() => setMode('editor')}>
+              {tt('inspector.go-editor')}
+            </button>
+          </div>
+        ) : null}
+
+        {missingCues.length > 0 ? (
+          <div className="live-warning error">
+            <span>{tt('live.missing-cues', missingCues.length)}</span>
+            <button type="button" className="btn subtle small" onClick={() => setMode('editor')}>
+              {tt('inspector.go-editor')}
+            </button>
+          </div>
+        ) : null}
+
+        <div className="next-cue">
+          <span className="eyebrow">{tt('inspector.next-cue')}</span>
+          {nextCue ? (
+            <p>
+              <strong>{nextCue.cue.text || tt('live.cue-empty')}</strong>
+              <span className="hint">
+                {' '}
+                ·{' '}
+                {tt(
+                  'live.cue-position',
+                  sectionName(nextCue.cue.sectionId),
+                  nextCue.cue.bar,
+                  nextCue.cue.beat,
+                )}
+                {hasAudio(nextCue.cue) ? '' : tt('inspector.next-cue-not-rendered')}
+              </span>
+            </p>
+          ) : (
+            <p className="hint">{tt('inspector.next-cue-empty')}</p>
+          )}
+        </div>
+
+        <div className="live-shortcuts">
+          <span>
+            <kbd>Space</kbd> {tt('inspector.shortcuts-space')}
+          </span>
+          <span>
+            <kbd>←</kbd> <kbd>→</kbd> {tt('inspector.shortcuts-arrows')}
+          </span>
+          <span>
+            <kbd>Esc</kbd> {tt('inspector.shortcuts-esc')}
+          </span>
+        </div>
+      </section>
+
+      <aside className="panel live-notes" aria-label={tt('aria.stage-notes')}>
+        <h2>{tt('inspector.stage-notes-title')}</h2>
+        <ul>
+          <li>{tt('inspector.stage-notes-1')}</li>
+          <li>{tt('inspector.stage-notes-2')}</li>
+          <li>{tt('inspector.stage-notes-3')}</li>
+        </ul>
+      </aside>
+    </div>
+  );
+}

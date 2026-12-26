@@ -29,7 +29,7 @@ On Linux, install `fonts-dejavu-core` for the arrow symbols missing from the bun
 | `npm test` | Node unit tests for web and API |
 | `npm run audit:ci` | High and critical production dependency advisories |
 
-Use `npm run lint:fix` or `npm run format` to apply automated fixes, then review the diff. ESLint fails on errors or more than nine warnings. Current exceptions for existing React hooks are scoped in [eslint.config.mjs](../eslint.config.mjs). Lower the warning limit as those issues are resolved. The root TypeScript dependency supports the lint parser. Each workspace uses its own compiler for type checking and builds.
+Use `npm run lint:fix` or `npm run format` to apply automated fixes, then review the diff. ESLint fails on errors or more than three warnings. Current exceptions for existing React hooks are scoped in [eslint.config.mjs](../eslint.config.mjs). Lower the warning limit as those issues are resolved. The root TypeScript dependency supports the lint parser. Each workspace uses its own compiler for type checking and builds.
 
 `npm run test:coverage` runs the unit tests with Node coverage over `apps/api/src` and `apps/web/src/lib`, including files that the tests never load. Read the two reports separately. They exclude browser coverage and currently have no minimum percentage.
 

@@ -1,0 +1,128 @@
+import type { TrackName } from '@/lib/audio';
+
+export function TrackIcon({ track }: { track: TrackName | 'reference' }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="15"
+      height="15"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {track === 'click' ? (
+        <path d="M3 12h3l2-6 4 12 2-6h7" />
+      ) : track === 'cue' ? (
+        <path d="M4 5h16v11H10l-6 4z" />
+      ) : (
+        <>
+          <path d="M9 18V6l10-2v12" />
+          <circle cx="7" cy="18" r="2" />
+          <circle cx="17" cy="16" r="2" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+export function SpeakerIcon({ muted }: { muted: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="14"
+      height="14"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 9v6h4l5 4V5L8 9H4z" />
+      {muted ? (
+        <path d="M17 9l4 6M21 9l-4 6" />
+      ) : (
+        <path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11" />
+      )}
+    </svg>
+  );
+}
+
+export type UiIconName =
+  | 'trash'
+  | 'pencil'
+  | 'stopwatch'
+  | 'info'
+  | 'waveform'
+  | 'swap'
+  | 'link'
+  | 'copy'
+  | 'grip'
+  | 'chevron';
+
+export function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {name === 'trash' ? (
+        <>
+          <path d="M4 7h16" />
+          <path d="M9 7V4h6v3" />
+          <path d="M6.5 7l.8 13h9.4l.8-13" />
+          <path d="M10 11v5.5M14 11v5.5" />
+        </>
+      ) : name === 'pencil' ? (
+        <>
+          <path d="M4 20h4l10.6-10.6a2.1 2.1 0 00-3-3L5 17v3z" />
+          <path d="M13.5 6.5l3 3" />
+        </>
+      ) : name === 'stopwatch' ? (
+        <>
+          <circle cx="12" cy="13.5" r="7.5" />
+          <path d="M12 9.5v4l2.5 1.8" />
+          <path d="M9.5 2.5h5" />
+          <path d="M12 2.5v3.5" />
+        </>
+      ) : name === 'info' ? (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5.5" />
+          <path d="M12 7.4h.01" />
+        </>
+      ) : name === 'waveform' ? (
+        <path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" />
+      ) : name === 'swap' ? (
+        <>
+          <path d="M5 8h13l-3-3" />
+          <path d="M19 16H6l3 3" />
+        </>
+      ) : name === 'copy' ? (
+        <>
+          <rect x="9" y="9" width="11" height="11" rx="2" />
+          <path d="M5 15V6a2 2 0 012-2h9" />
+        </>
+      ) : name === 'grip' ? (
+        <path d="M5 7h14M5 12h14M5 17h14" />
+      ) : name === 'chevron' ? (
+        <path d="M6 9l6 6 6-6" />
+      ) : (
+        <>
+          <path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1.4 1.4" />
+          <path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1.4-1.4" />
+        </>
+      )}
+    </svg>
+  );
+}
