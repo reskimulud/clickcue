@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { buildTimeline } from '@/lib/timeline';
-import { getLocale, setLocale, t, type Locale } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
+import { useLocale } from '@/components/hooks/useLocale';
 import { useEditor } from './hooks/useEditor';
 import StudioHeader from './StudioHeader';
 import ProjectBar from './editor/ProjectBar';
@@ -32,15 +33,8 @@ export default function StudioClient() {
 function Studio({ state }: { state: StudioProject }) {
   const { project, refFiles, updateSong } = state;
   const { song } = project;
-  const [locale, setLocaleState] = useState(getLocale);
+  const { locale, changeLocale } = useLocale();
   const tt = (key: string, ...args: unknown[]) => t(key, locale, ...args);
-  useEffect(() => {
-    document.documentElement.lang = locale;
-  }, [locale]);
-  const setAppLocale = (next: Locale) => {
-    setLocaleState(next);
-    setLocale(next);
-  };
   const editor = useEditor();
   const { setSelection } = editor;
   const { notice, setNotice, notify } = useNotice();
@@ -63,7 +57,7 @@ function Studio({ state }: { state: StudioProject }) {
         mode={playback.mode}
         setMode={playback.changeMode}
         locale={locale}
-        setAppLocale={setAppLocale}
+        setAppLocale={changeLocale}
         tt={tt}
       />
       {notice ? (

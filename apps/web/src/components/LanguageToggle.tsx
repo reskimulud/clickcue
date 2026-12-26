@@ -1,30 +1,28 @@
-'use client';
-
 import { LOCALES, getLanguageName, type Locale } from '@/lib/i18n';
 
-export default function LanguageToggle({
-  locale,
-  onChange,
-  label,
-}: {
-  locale: Locale;
-  onChange: (next: Locale) => void;
-  label: string;
-}) {
+type LanguageProps = { locale: Locale; onChange: (next: Locale) => void; label: string };
+
+export function LanguageSelect({ locale, onChange, label }: LanguageProps) {
+  return (
+    <select
+      value={locale}
+      onChange={(event) => onChange(event.target.value as Locale)}
+      aria-label={label}
+    >
+      {LOCALES.map((code) => (
+        <option key={code} value={code}>
+          {getLanguageName(code)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export default function LanguageToggle(props: LanguageProps) {
   return (
     <label className="lang-toggle">
-      <span>{label}</span>
-      <select
-        value={locale}
-        onChange={(event) => onChange(event.target.value as Locale)}
-        aria-label={label}
-      >
-        {LOCALES.map((code) => (
-          <option key={code} value={code}>
-            {getLanguageName(code)}
-          </option>
-        ))}
-      </select>
+      <span>{props.label}</span>
+      <LanguageSelect {...props} />
     </label>
   );
 }
