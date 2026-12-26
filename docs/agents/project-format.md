@@ -1,0 +1,13 @@
+# Project compatibility
+
+Read [the format overview](../../README.md#mcue-format) and the [parser and writer](../../apps/web/src/lib/mcue.ts) together. Treat imported data as untrusted. Preserve existing files when changing the in-memory model.
+
+| Boundary | Do | Avoid | Verify |
+| --- | --- | --- | --- |
+| Archive | Keep format 1, `project.json` and referenced `audio/<key>.mp3` clips. Use `cleanProject` before writing. | Renaming fields silently or keeping an audio key when its clip is missing. | Round-trip a file with and without rendered cues. Compare song data and clips, allowing for a changed timestamp. |
+| Input validation | Keep archive, JSON, audio-entry and reference-count bounds, entry filters and gain/offset clamps in the parser. | Trusting arbitrary ZIP paths, unsupported versions or unbounded input. | Test rejected archives and sanitized records separately. A failure must preserve the open song. |
+| References | Preserve legacy single-reference migration and SHA-256 deduplication. Store metadata, offset and gain only. | Saving a recording, device handle, waveform or session mute in the archive. | Reconnect a renamed matching file, reject a wrong file and import a duplicate. |
+| Device state | Keep autosave in `kv`, speech in `tts` and handles in `handles` in [IndexedDB](../../apps/web/src/lib/storage.ts). | Treating local storage as a portable backup or assuming file permission persists. | Reload offline, deny handle access and test manual reconnection. |
+| Voice cache | Use [cueCacheKey](../../apps/web/src/lib/tts.ts) with normalized text, language, voice and speaking rate. | Reusing stale speech after a settings change or silently regenerating missing audio. | Reopen a rendered cue without a network request. Change the voice and recheck its validity. |
+
+For a proposed schema change, document examples before and after, old-reader behavior, migration, validation, recovery and rollback. Discuss breaking changes before editing the writer. Keep old fixtures and add tests before changing defaults. See the [project skill](../../.agents/skills/clickcue-project-format/SKILL.md).

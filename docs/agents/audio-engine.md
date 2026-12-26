@@ -1,0 +1,19 @@
+# Web Audio review guide
+
+Trace a failing gesture from [usePlayback](../../apps/web/src/components/studio/hooks/usePlayback.ts) through the [timeline](../../apps/web/src/lib/timeline.ts), [engine](../../apps/web/src/lib/audio.ts) and [mixer](../../apps/web/src/lib/mix.ts). The landing demo shares the engine. Use synthetic pulses or the bundled demo.
+
+| Concern | Preserve | Failure to watch for | Check |
+| --- | --- | --- | --- |
+| Musical time | Derive positions from the section spans, BPM, beat unit, bar count and subdivisions. | Assuming every section is 4/4 or extending the previous tempo. | Compare the first click and cue across a tempo or meter boundary and the final position. |
+| Scheduling | Use `AudioContext.currentTime` and absolute source start times. The interval fills the lookahead window. Animation frames report UI position. | Using frame count, wall time or timer delivery as the beat clock. | Compare scheduled timestamps against the timeline. Measure audible latency separately. |
+| Starts and jumps | Resume the context inside the gesture. Editor seeks start at the playhead. Live section starts honor count-in. | Waiting for file decoding before resuming, double count-ins or restarting a stopped run. | Exercise Play, Stop, Play and rapid section jumps while decoding is pending. |
+| References | Use `referenceSchedule` to translate timeline offsets to delay or buffer offset. Reconnect by fingerprint. | Restarting every reference from zero on seek, or keeping a detached source audible. | Seek before and after a positive offset, test a negative offset and a finished clip. |
+| Mixing | Apply the current gains and session mute at startup and during playback. Read post-fader levels. | Muting by overwriting a saved gain or visually updating a button without changing the graph. | Inspect bus gains, listen, stop and replay, then toggle Live Mode. |
+
+## Cancellation and failures
+
+Follow the run identifier through asynchronous work. Check late success and rejection paths for stale writes, callbacks and errors. Stop sources, release owned resources and cancel timers and animation frames on stop or teardown. Reusable decoded buffers have a different lifetime from playing nodes. Check demo-to-video handoff and navigation away.
+
+The current decoder can warn and skip a failed cue. Bad reference decoding can reject startup. Distinguish unavailable files, decode failures, interrupted contexts and missing rendered speech. Reproduce the observed behavior before promising recovery. Never start sound unexpectedly or call paid TTS to compensate for a failure.
+
+Use the [audio skill](../../.agents/skills/clickcue-audio/SKILL.md) for regression evidence. A passing graph assertion alone cannot establish audible timing on a physical device.
