@@ -1,6 +1,6 @@
 ---
 name: clickcue-api
-description: Work on the NestJS voice API, Fastify routes, input validation, provider failures, quotas or counter storage.
+description: Use when changing the NestJS voice API, Fastify routes, input validation, provider failures, quotas or counter storage. Not for playing or caching speech in the browser.
 ---
 
 # Verify a voice request

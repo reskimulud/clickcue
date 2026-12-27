@@ -1,6 +1,6 @@
 ---
 name: clickcue-frontend
-description: Change ClickCue routes, Studio components, bilingual content, accessibility or CSS and verify the resulting UI.
+description: Use when changing ClickCue routes, Studio components, bilingual copy, accessibility or CSS. Not for playback timing, project files or the voice API.
 ---
 
 # Change a web surface

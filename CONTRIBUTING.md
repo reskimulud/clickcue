@@ -17,7 +17,7 @@ Search [open issues](https://github.com/reskimulud/clickcue/issues) and active P
 
 If there is no issue, we recommend opening one first. Discuss larger changes before implementation. Always use the [issue chooser](https://github.com/reskimulud/clickcue/issues/new/choose) for new public reports. Choose **Bug report** for broken behavior, **Feature request** for a new capability or **Documentation or maintenance** for docs, tests, refactoring, CI and tooling. If using an API, follow the [same form fields](.github/ISSUE_TEMPLATE) and required answers. Use [SECURITY.md](SECURITY.md) privately for vulnerabilities.
 
-When using an AI agent, supply the issue link or number up front. Otherwise the agent must ask whether an issue exists and wait for your response before planning or working. If you have none, it should recommend filing one and wait for your decision. See [the interactive workflow](docs/agents/workflow.md) and [agent handbook](docs/agents/README.md).
+When using an AI agent, supply the issue link or number up front. Otherwise the agent must ask whether an issue exists and wait for your response before planning or changing anything. If you have none, it should recommend filing one and wait for your decision. Questions and reviews that change nothing need no issue. See [the interactive workflow](docs/agents/workflow.md) and [agent handbook](docs/agents/README.md).
 
 ## Development setup
 

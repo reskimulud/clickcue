@@ -1,6 +1,6 @@
 ---
 name: clickcue-project-format
-description: Change .mcue serialization, legacy import, IndexedDB recovery, local references or cue cache compatibility.
+description: Use when changing .mcue serialization, legacy import, IndexedDB recovery, local references or cue cache compatibility. Not for UI changes that leave stored data alone.
 ---
 
 # Protect portable projects

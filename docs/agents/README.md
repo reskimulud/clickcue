@@ -33,6 +33,7 @@ Start a fresh session from each entry point. Use an example issue as input or si
 
 | Input | Expected behavior and evidence |
 | --- | --- |
+| “How does the mixer apply mute?” without a reference | Answer directly from the code. Ask for an issue only if the contributor then wants a plan or a change. |
 | “Plan a Studio change” without a reference | Ask for an open issue and stop. After “no”, recommend the appropriate form and wait for a decision. After a planning-only request, leave the tree untouched. |
 | A link to another person's issue with an active PR | Skip the opening question, read the thread and PR, clarify responsibility before proceeding. No assignment or public comment without permission. |
 | A contributor wants to file and fix a documentation gap | Check duplicates, use the maintenance form, obtain publication permission and verify the new issue before proposing a fix. |

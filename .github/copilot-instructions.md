@@ -1,5 +1,5 @@
 # ClickCue contributions
 
-Read [AGENTS.md](../AGENTS.md) first and apply its interactive issue intake before planning or working. When assigned an issue, review that issue and its discussion. Without an issue reference or a way to ask the contributor, return the intake question and pause.
+Read [AGENTS.md](../AGENTS.md) first. Apply its issue intake before planning or changing anything, and use its table to choose which instructions and skill files to open. Questions and reviews that change nothing need no issue.
 
-Use the [shared guide](../docs/agents/README.md) to locate scoped workspace instructions and open the relevant skill files manually when needed. Follow the [Git workflow](../docs/agents/workflow.md) and [PR template](PULL_REQUEST_TEMPLATE.md).
+When assigned an issue, review that issue and its discussion. For a plan or change without an issue reference or a way to ask the contributor, return the intake question and pause.
