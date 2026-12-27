@@ -191,6 +191,7 @@ export default function CueInspector({
           <label className="field">
             <span>{tt('inspector.volume', Math.round(selectedCue.gain * 100))}</span>
             <input
+              data-history-drag
               type="range"
               min={0}
               max={1.5}
@@ -215,6 +216,7 @@ export default function CueInspector({
               )
             </span>
             <input
+              data-history-drag
               type="range"
               min={-1}
               max={1}

@@ -60,6 +60,7 @@ export default function CueLane({
             title={`${cueText} — ${positionLabel}`}
             aria-label={tt('arrange.cue-aria', cueText, positionLabel)}
             onFocus={() => setSelection({ kind: 'cue', id: cue.id })}
+            data-history-drag
             onPointerDown={(event) => handleCuePointerDown(event, cue, item.time)}
             onPointerMove={handleCuePointerMove}
             onPointerUp={handleCuePointerEnd}

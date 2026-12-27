@@ -12,16 +12,18 @@ export function normalizeCueText(text: string): string {
   return text.trim().replace(/\s+/g, ' ');
 }
 
+export function cueSignature(req: TtsRequest): string {
+  return JSON.stringify([
+    req.languageCode.trim(),
+    req.voice.trim(),
+    req.speakingRate.toFixed(2),
+    normalizeCueText(req.text),
+  ]);
+}
+
 /** Same inputs always produce the same cache key so IndexedDB and the server can reuse audio. */
 export async function cueCacheKey(req: TtsRequest): Promise<string> {
-  return sha256Hex(
-    JSON.stringify([
-      req.languageCode.trim(),
-      req.voice.trim(),
-      req.speakingRate.toFixed(2),
-      normalizeCueText(req.text),
-    ]),
-  );
+  return sha256Hex(cueSignature(req));
 }
 
 export async function synthesizeCue(req: TtsRequest): Promise<CueAudio> {

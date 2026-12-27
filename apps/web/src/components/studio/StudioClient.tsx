@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { buildTimeline } from '@/lib/timeline';
 import { t } from '@/lib/i18n';
 import { useLocale } from '@/components/hooks/useLocale';
+import { useHistoryControls } from './hooks/useHistoryControls';
 import { useEditor } from './hooks/useEditor';
 import PlaybackNotice from './PlaybackNotice';
 import StudioHeader from './StudioHeader';
@@ -37,7 +38,7 @@ function Studio({ state }: { state: StudioProject }) {
   const { song } = project;
   const { locale, changeLocale } = useLocale();
   const tt = (key: string, ...args: unknown[]) => t(key, locale, ...args);
-  const editor = useEditor();
+  const editor = useEditor(state.history);
   const { setSelection } = editor;
   const { notice, setNotice, notify } = useNotice();
   const messages = { tt, notify };
@@ -45,6 +46,7 @@ function Studio({ state }: { state: StudioProject }) {
   const mixer = useMixer(state);
   const cues = useCues(state, messages, setSelection);
   const playback = usePlayback(state, timeline, mixer.mix, messages, cues.stopPreview);
+  const controls = useHistoryControls(state, playback, cues.stopPreview, mixer.clearReferenceMute);
   const pendingFocus = useRef<string | null>(null);
   const fix: FixTarget = (selection) => {
     if (selection) setSelection(selection);
@@ -99,8 +101,17 @@ function Studio({ state }: { state: StudioProject }) {
       ) : null}
 
       {playback.mode === 'editor' ? (
-        <div className="editor">
+        <div
+          className="editor"
+          onPointerDownCapture={state.history.onPointerDownCapture}
+          onBlurCapture={state.history.finishTyping}
+          onKeyDownCapture={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing)
+              state.history.finishTyping();
+          }}
+        >
           <ProjectBar
+            controls={controls}
             song={song}
             updateSong={updateSong}
             files={files}

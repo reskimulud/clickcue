@@ -82,6 +82,7 @@ export default function ReferenceLanes({
                 title={tt('aria.reference-block-title')}
                 aria-label={tt('aria.reference-block', track.name)}
                 onFocus={() => setSelection({ kind: 'reference', id: track.sha256 })}
+                data-history-drag
                 onPointerDown={(event) => handleRefPointerDown(event, track)}
                 onPointerMove={handleRefPointerMove}
                 onPointerUp={handleRefPointerEnd}

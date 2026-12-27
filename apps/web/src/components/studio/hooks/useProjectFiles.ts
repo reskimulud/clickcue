@@ -1,3 +1,4 @@
+import { validateCueKeys } from '@/lib/cueRenders';
 import { useEffect, useRef } from 'react';
 import { createDefaultProject } from '@/lib/types';
 import type { Locale } from '@/lib/i18n';
@@ -45,8 +46,10 @@ export function useProjectFiles(
       const bytes = await file.arrayBuffer();
       if (request !== openRequest.current) return;
       const bundle = parseMcue(new Uint8Array(bytes));
+      const project = await validateCueKeys(bundle.project);
+      if (request !== openRequest.current) return;
       resetEditor();
-      const restore = loadProject(bundle.project, bundle.audio);
+      const restore = loadProject(project, bundle.audio);
       await Promise.all(
         Object.entries(bundle.audio).map(([key, item]) =>
           idbSet('tts', key, item).catch(() => undefined),
@@ -58,7 +61,7 @@ export function useProjectFiles(
       notify(tt('notify.project-opened'));
     } catch (err) {
       if (request !== openRequest.current) return;
-      notify((err as Error).message || tt('notify.project-open-error'));
+      notify((err as Error).message || tt('notify.project-open-error'), 'err');
     }
   }
 

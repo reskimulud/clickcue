@@ -19,6 +19,7 @@ export function useSectionOrder(
   const sectionItemRefs = useRef<Record<string, HTMLLIElement | null>>({});
   const sectionDragRef = useRef<{ id: string; pointerId: number } | null>(null);
   function handleSectionDragStart(event: ReactPointerEvent<HTMLButtonElement>, id: string) {
+    if (!event.isPrimary || event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
     if (playing) stopPlayback();
@@ -66,10 +67,16 @@ export function useSectionOrder(
     if (!dragSectionId) return;
     const onMove = (event: PointerEvent) => handleSectionDragMove(event);
     const onEnd = (event: PointerEvent) => handleSectionDragEnd(event);
+    const onBlur = () => {
+      sectionDragRef.current = null;
+      setDragSectionId(null);
+    };
+    window.addEventListener('blur', onBlur);
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onEnd);
     window.addEventListener('pointercancel', onEnd);
     return () => {
+      window.removeEventListener('blur', onBlur);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onEnd);
       window.removeEventListener('pointercancel', onEnd);

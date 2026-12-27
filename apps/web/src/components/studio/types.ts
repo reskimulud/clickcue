@@ -1,10 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 
-export type Selection =
-  | { kind: 'cue'; id: string }
-  | { kind: 'section'; id: string }
-  | { kind: 'reference'; id: string | null }
-  | null;
+import type { Selection } from '@/lib/projectHistory';
+export type { Selection } from '@/lib/projectHistory';
 
 export type SetSelection = Dispatch<SetStateAction<Selection>>;
 export type Mode = 'editor' | 'live';

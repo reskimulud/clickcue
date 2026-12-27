@@ -47,6 +47,10 @@ export const gettingStarted: Chapter = {
           'studio',
         ),
         step(
+          'Use **Undo** and **Redo** beside the title to reverse or repeat an edit. After leaving a text field, press Ctrl+Z or Ctrl+Shift+Z (Cmd on Mac). One drag counts as one edit. Opening a project or reloading clears the history.',
+          'Gunakan **Urungkan** dan **Ulangi** di samping judul untuk membatalkan atau mengulangi perubahan. Setelah keluar dari kolom teks, tekan Ctrl+Z atau Ctrl+Shift+Z (Cmd di Mac). Satu kali geser dihitung sebagai satu perubahan. Riwayat dihapus saat membuka proyek atau memuat ulang halaman.',
+        ),
+        step(
           'Select a section on the ruler, a cue block or a waveform. The **Inspector** shows settings for that selection on the left, or below the timeline on a narrow screen.',
           'Pilih bagian pada ruler, blok cue, atau waveform. **Inspector** menampilkan pengaturan pilihan itu di kiri, atau di bawah timeline pada layar sempit.',
           'overview',

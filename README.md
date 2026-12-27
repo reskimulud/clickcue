@@ -133,6 +133,14 @@ If audio is interrupted, use **Try again** when ready. The editor keeps the last
 
 Stereo output to an audio interface → mixer/IEM. Not for Bluetooth or phone speakers.
 
+### Undo and redo in the Editor
+
+Use **Undo** and **Redo** beside the song title. Press Ctrl+Z to undo and Ctrl+Shift+Z or Ctrl+Y to redo. On Mac, use Cmd+Z and Cmd+Shift+Z. Text fields keep the browser's own editing shortcuts. Leave the field or use the buttons to undo a project edit.
+
+A single drag, section reorder or section deletion with its cues takes one step. A new edit clears redo. Undo and redo stop playback and cue previews. Restoring a removed reference brings back its settings and may require **Connect file**. Restoring a cue never requests speech.
+
+The open project keeps up to 100 steps within an estimated 8 MiB history budget. Switching to Live Mode keeps the history. Reloading, starting a new project or successfully opening a file clears it. Autosave and **Save .mcue** keep the current arrangement only.
+
 ## Tech stack
 
 | Layer | Technology |

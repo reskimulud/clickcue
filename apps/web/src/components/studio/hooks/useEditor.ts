@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import type { Selection } from '../types';
+import type { StudioProject } from './useProject';
 
 // These controls retain their values across Editor and Live Mode switches.
-export function useEditor() {
-  const [selection, setSelection] = useState<Selection>(null);
+export function useEditor({ selection, setSelection }: StudioProject['history']) {
   const [pxPerSecond, setPxPerSecond] = useState(40);
   return {
     selection,

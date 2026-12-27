@@ -1,14 +1,14 @@
 import { useCueDurations } from './useCueDurations';
 import { useEffect, useRef, useState } from 'react';
-import { defaultCue, MAX_CUE_CHARS, type Cue, type CueAudio, type Project } from '@/lib/types';
+import { defaultCue, MAX_CUE_CHARS, type Cue, type CueAudio } from '@/lib/types';
 import { cuePositionAt, type Timeline } from '@/lib/timeline';
 import { idbGet, idbSet } from '@/lib/storage';
-import { cueCacheKey, synthesizeCue } from '@/lib/tts';
+import { cueCacheKey, cueSignature, synthesizeCue } from '@/lib/tts';
 import type { SetSelection, StudioMessages } from '../types';
 import type { StudioProject } from './useProject';
 
 export function useCues(
-  { project, setProject, audioMap, setAudioMap, updateSong, fileSession }: StudioProject,
+  { project, audioMap, saveRender, updateSong, fileSession }: StudioProject,
   { tt, notify }: StudioMessages,
   setSelection: SetSelection,
 ) {
@@ -37,18 +37,26 @@ export function useCues(
   }
 
   function updateCue(id: string, patch: Partial<Cue>) {
+    const field = Object.keys(patch)[0];
+    const typing =
+      field && ['text', 'voice', 'speakingRate', 'bar', 'beat'].includes(field)
+        ? JSON.stringify(['cue', id, field])
+        : undefined;
     const invalidatesAudio = ['text', 'languageCode', 'voice', 'speakingRate'].some(
       (field) => field in patch,
     );
-    updateSong((song) => ({
-      ...song,
-      cues: song.cues.map((cue) => {
-        if (cue.id !== id) return cue;
-        const next = { ...cue, ...patch };
-        if (invalidatesAudio) delete next.audioKey;
-        return next;
+    updateSong(
+      (song) => ({
+        ...song,
+        cues: song.cues.map((cue) => {
+          if (cue.id !== id) return cue;
+          const next = { ...cue, ...patch };
+          if (invalidatesAudio && cueSignature(cue) !== cueSignature(next)) delete next.audioKey;
+          return next;
+        }),
       }),
-    }));
+      typing,
+    );
   }
 
   function removeCue(id: string) {
@@ -88,10 +96,10 @@ export function useCues(
 
   async function renderOne(
     cue: Cue,
-    baseProject: Project,
-    baseAudio: Record<string, CueAudio>,
+    cache: Record<string, CueAudio>,
+    stale: () => boolean,
     force = false,
-  ): Promise<{ project: Project; audio: Record<string, CueAudio>; fromServer: boolean }> {
+  ) {
     const text = cue.text.trim();
     if (!text) throw new Error(tt('notify.cue-empty-error'));
     if (text.length > MAX_CUE_CHARS) {
@@ -104,50 +112,35 @@ export function useCues(
       speakingRate: cue.speakingRate,
     };
     const key = await cueCacheKey(request);
-    let item = force ? undefined : baseAudio[key];
+    let item = force ? undefined : cache[key];
     let fromServer = false;
     if (!item) {
       const cached = force ? undefined : await idbGet<CueAudio>('tts', key).catch(() => undefined);
       if (cached?.base64) {
         item = cached;
       } else {
+        if (stale()) return;
         item = await synthesizeCue(request);
         fromServer = true;
         await idbSet('tts', key, item).catch(() => undefined);
       }
     }
-    const audio = { ...baseAudio, [key]: item };
-    const nextProject: Project = {
-      ...baseProject,
-      song: {
-        ...baseProject.song,
-        cues: baseProject.song.cues.map((current) =>
-          current.id === cue.id ? { ...current, text, audioKey: key } : current,
-        ),
-      },
-    };
-    return { project: nextProject, audio, fromServer };
+    return { key, item, fromServer };
   }
 
   async function generateCue(cue: Cue, force = false) {
     if (rendering) return;
-    const { signal } = fileSession().controller;
+    const session = fileSession();
+    const { controller, revision } = session;
+    const stale = () => controller.signal.aborted || revision !== session.revision;
     setRendering({ done: 0, total: 1 });
     try {
-      const result = await renderOne(cue, project, audioMap, force);
-      if (signal.aborted) return;
-      // Preserve edits made while an explicit repair was in flight.
-      const rendered = result.project.song.cues.find((item) => item.id === cue.id);
-      if (!rendered?.audioKey) return;
-      const key = rendered.audioKey;
-      setAudioMap((prev) => ({ ...prev, [key]: result.audio[key]! }));
-      updateSong((song) => ({
-        ...song,
-        cues: song.cues.map((item) => (item === cue ? rendered : item)),
-      }));
+      const result = await renderOne(cue, audioMap, stale, force);
+      if (!result || stale()) return;
+      saveRender(cue, result.key, result.item);
       notify(result.fromServer ? tt('notify.cue-created') : tt('notify.cue-cached'));
     } catch (err) {
-      if (!signal.aborted) notify((err as Error).message || tt('notify.cue-error'), 'err');
+      if (!stale()) notify((err as Error).message || tt('notify.cue-error'), 'err');
     } finally {
       setRendering(null);
     }
@@ -160,24 +153,26 @@ export function useCues(
       notify(tt('notify.cues-all-have-audio'));
       return;
     }
-    let currentProject = project;
-    let currentAudio = { ...audioMap };
+    const session = fileSession();
+    const { controller, revision } = session;
+    const stale = () => controller.signal.aborted || revision !== session.revision;
+    const cache = { ...audioMap };
     let ok = 0;
     let failed = 0;
     let lastError = '';
     setRendering({ done: 0, total: targets.length });
     for (let index = 0; index < targets.length; index++) {
       setRendering({ done: index, total: targets.length });
-      const target = targets[index]!;
-      const cue = currentProject.song.cues.find((item) => item.id === target.id) ?? target;
+      const cue = targets[index]!;
       try {
-        const result = await renderOne(cue, currentProject, currentAudio);
-        currentProject = result.project;
-        currentAudio = result.audio;
+        const result = await renderOne(cue, cache, stale);
+        if (!result || stale()) break;
+        const { key, item } = result;
+        cache[key] = item;
+        saveRender(cue, key, item);
         ok++;
-        setProject(currentProject);
-        setAudioMap(currentAudio);
       } catch (err) {
+        if (stale()) break;
         failed++;
         lastError = (err as Error).message || tt('notify.cue-render-error');
         if (
@@ -189,6 +184,7 @@ export function useCues(
       }
     }
     setRendering(null);
+    if (stale()) return;
     if (failed === 0) notify(tt('notify.cues-rendered', ok));
     else notify(tt('notify.cues-partial', ok, failed, lastError), 'err');
   }
