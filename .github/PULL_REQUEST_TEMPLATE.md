@@ -6,7 +6,8 @@
 
 ## Summary
 
-<!-- What problem does this solve? List the acceptance criteria covered and any remaining work. -->
+<!-- What problem does this solve? List the acceptance criteria covered and any remaining work.
+     State what was deliberately left out and why. -->
 
 ## Changes
 
@@ -15,6 +16,7 @@
 ## Verification
 
 <!-- Replace each row with an actual result, or give a reason for skipping it.
+     For a check covered only by CI, name the job and its result on the latest commit.
      Include relevant regression cases, browser/device scope and sanitized screenshots for UI changes. -->
 
 | Check | Result and evidence |
