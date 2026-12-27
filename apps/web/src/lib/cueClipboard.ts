@@ -1,5 +1,5 @@
 import { cueGrid } from './cuePlacement';
-import type { Timeline } from './timeline';
+import type { Timeline, SnapMode } from './timeline';
 import { newId, type Cue, type Song } from './types';
 
 type Clip = Pick<
@@ -29,12 +29,14 @@ export function placeCues(
   song: Song,
   timeline: Timeline,
   clipboard: CueClipboard,
-  target: { playhead: number } | { after: Cue },
+  target: { playhead: number; snap?: SnapMode } | { after: Cue },
   hasClip: (key: string) => boolean,
 ) {
   const grid = cueGrid(timeline);
   const start =
-    'after' in target ? grid.beatOf(target.after) + 1 : grid.playheadBeat(target.playhead);
+    'after' in target
+      ? grid.beatOf(target.after) + 1
+      : grid.playheadBeat(target.playhead, target.snap);
   if (!clipboard.length || !grid.position(start)) return null;
 
   // Validate the entire group before creating identities or changing the song.

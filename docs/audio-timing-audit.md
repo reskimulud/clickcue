@@ -27,6 +27,10 @@ The pass threshold is 1 ms of absolute error per start with a normally serviced 
 
 The separate stall test withholds all ticks until 700 ms. The 620 ms click falls outside the initial 150 ms lookahead. The scheduler applies its 5 ms safety margin and requests 705 ms, **85 ms late** both before and after the change. The following click remains at 1,120 ms. Long main-thread stalls can still cause late audio. The normal-clock tolerance does not apply to that case.
 
+## Editor rehearsal
+
+The [loop test](../apps/web/tests/loop.test.ts) starts at 1.5 s in 120 BPM 4/4 and ends two beats into 97 BPM 6/8. With default mix, no mute and no count-in, each of 100 passes schedules three clicks, two cues and two references (offsets −0.5 and +1.75 s). The cue at A sounds once and the cue at B stays silent. The maximum simulated start error was 1.42 × 10⁻¹¹ ms against the same 1 ms threshold. Ordinary playback retained its pre-loop worst click error of 4.55 × 10⁻¹⁰ ms. These measurements cover scheduled times only.
+
 ## Cancellation and recovery
 
 Run these from the repository root after installing the [test prerequisites](testing.md).

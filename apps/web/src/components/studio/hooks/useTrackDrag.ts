@@ -15,7 +15,7 @@ export function useTrackDrag(
   timeline: Timeline,
   pxPerSecond: number,
   setSelection: SetSelection,
-  { playing, stopPlayback, setPlayhead }: Playback,
+  { playing, stopPlayback, setPlayhead, rehearsal }: Playback,
   { updateCue }: Cues,
   { setReferenceOffset, snapReference }: References,
 ) {
@@ -23,12 +23,14 @@ export function useTrackDrag(
     id: string;
     pointerId: number;
     startX: number;
+    moved?: boolean;
     startTime: number;
   } | null>(null);
   const refDragRef = useRef<{
     id: string;
     pointerId: number;
     startX: number;
+    moved?: boolean;
     startOffset: number;
   } | null>(null);
   useEffect(() => {
@@ -45,8 +47,8 @@ export function useTrackDrag(
     const rect = event.currentTarget.getBoundingClientRect();
     const raw = (event.clientX - rect.left) / pxPerSecond;
     const snapped = Math.min(
-      Math.max(0, snapToBeat(timeline, raw)),
-      Math.max(0, timeline.duration - 1e-6),
+      Math.max(0, snapToBeat(timeline, raw, rehearsal.snap)),
+      timeline.duration,
     );
     if (playing) stopPlayback();
     setPlayhead(snapped);
@@ -76,10 +78,17 @@ export function useTrackDrag(
   function handleCuePointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
     const drag = cueDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
+    if (!drag.moved && event.clientX === drag.startX) return;
+    drag.moved = true;
     const time = drag.startTime + (event.clientX - drag.startX) / pxPerSecond;
-    const pos = cuePositionAt(timeline, time);
+    const pos = cuePositionAt(timeline, time, rehearsal.snap);
     if (!pos) return;
-    updateCue(drag.id, { sectionId: pos.sectionId, bar: pos.bar, beat: pos.beat });
+    updateCue(drag.id, {
+      sectionId: pos.sectionId,
+      bar: pos.bar,
+      beat: pos.beat,
+      tick: pos.tick ?? 0,
+    });
   }
 
   function handleCuePointerEnd(event: ReactPointerEvent<HTMLButtonElement>) {
@@ -105,6 +114,8 @@ export function useTrackDrag(
   function handleRefPointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
     const drag = refDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
+    if (!drag.moved && event.clientX === drag.startX) return;
+    drag.moved = true;
     let next = drag.startOffset + (event.clientX - drag.startX) / pxPerSecond;
     if (snapReference) next = snapToBeat(timeline, next);
     setReferenceOffset(drag.id, next);

@@ -111,7 +111,8 @@ function Studio({ state }: { state: StudioProject }) {
           commands={commands}
           controls={controls}
           actions={actions}
-          addCue={() => cues.addCueAtPlayhead(timeline, playback.playhead)}
+          playback={playback}
+          addCue={() => cues.addCueAtPlayhead(timeline, playback.playhead, playback.rehearsal.snap)}
           tt={tt}
         >
           <ProjectBar

@@ -1,4 +1,4 @@
-import type { Cue, Section, Song } from './types';
+import { TICKS_PER_BEAT, type Cue, type Section, type Song } from './types';
 
 export interface SectionSpan {
   section: Section;
@@ -31,7 +31,10 @@ export interface TimelinePosition {
   beat: number;
 }
 
+export type SnapMode = 'beat' | 'half' | 'off';
+
 export interface CuePosition extends TimelinePosition {
+  tick?: number;
   sectionId: string;
 }
 
@@ -88,7 +91,9 @@ export function buildTimeline(song: Song): Timeline {
     const bar = Math.min(Math.max(Math.floor(cue.bar), 1), Math.max(1, span.section.bars));
     const beat = Math.min(Math.max(Math.floor(cue.beat), 1), Math.max(1, span.section.beatsPerBar));
     const time =
-      span.start + ((bar - 1) * span.section.beatsPerBar + (beat - 1)) * span.beatDuration;
+      span.start +
+      ((bar - 1) * span.section.beatsPerBar + (beat - 1) + (cue.tick ?? 0) / TICKS_PER_BEAT) *
+        span.beatDuration;
     cues.push({ time, cue });
   }
   cues.sort((a, b) => a.time - b.time);
@@ -116,6 +121,10 @@ export function positionAt(timeline: Timeline, time: number): TimelinePosition {
   return { sectionIndex: index, bar, beat };
 }
 
+export function formatBeat({ beat, tick }: Pick<Cue, 'beat' | 'tick'>) {
+  return tick ? beat + ' +' + tick : String(beat);
+}
+
 export function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
   const total = Math.round(seconds);
@@ -124,53 +133,42 @@ export function formatTime(seconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-/** Snaps any time to the nearest beat, extending the first/last section's grid beyond the song. */
-export function snapToBeat(timeline: Timeline, time: number): number {
-  const { spans } = timeline;
-  if (spans.length === 0) return time;
-  if (time <= 0) {
-    const bd = spans[0]!.beatDuration;
-    return Math.round(time / bd) * bd;
-  }
-  if (time >= timeline.duration) {
-    const last = spans[spans.length - 1]!;
-    const bd = last.beatDuration;
-    return last.start + last.duration + Math.round((time - timeline.duration) / bd) * bd;
-  }
-  let span = spans[spans.length - 1]!;
-  for (let i = 0; i < spans.length; i++) {
-    if (time < spans[i]!.start + spans[i]!.duration) {
-      span = spans[i]!;
-      break;
-    }
-  }
-  const beat = Math.round((time - span.start) / span.beatDuration);
-  return Math.min(span.start + beat * span.beatDuration, span.start + span.duration);
+/** Use the local grid, extending the first/last section for reference offsets. */
+export function snapToBeat(timeline: Timeline, time: number, mode: SnapMode = 'beat'): number {
+  if (!timeline.spans.length) return time;
+  const span = timeline.spans[positionAt(timeline, time).sectionIndex]!;
+  // Off keeps the full precision of a cue. A finer playhead could skip a
+  // newly added cue when its stored tick rounds down.
+  const divisions = mode === 'off' ? TICKS_PER_BEAT : mode === 'half' ? 2 : 1;
+  const beats = (time - span.start) / span.beatDuration;
+  return span.start + (Math.round(beats * divisions) / divisions) * span.beatDuration;
 }
 
-/** Maps a timeline time to a beat-snapped cue slot (section, bar, beat). */
-export function cuePositionAt(timeline: Timeline, time: number): CuePosition | null {
-  const { spans } = timeline;
-  if (spans.length === 0) return null;
-  const snapped = Math.max(0, Math.min(snapToBeat(timeline, time), timeline.duration - 1e-6));
-  let index = spans.length - 1;
-  for (let i = 0; i < spans.length; i++) {
-    if (snapped < spans[i]!.start + spans[i]!.duration) {
-      index = i;
-      break;
-    }
-  }
-  const span = spans[index]!;
-  const beatsPerBar = Math.max(1, span.section.beatsPerBar);
-  const beatIndex = Math.min(
-    span.beatCount - 1,
-    Math.max(0, Math.round((snapped - span.start) / span.beatDuration)),
-  );
+/** Cues must start inside the song, even if the ruler snaps to its exclusive end. */
+export function cuePositionAt(
+  timeline: Timeline,
+  time: number,
+  mode: SnapMode = 'beat',
+): CuePosition | null {
+  if (!timeline.spans.length || !Number.isFinite(time)) return null;
+  const snapped = Math.max(0, snapToBeat(timeline, time, mode));
+  const sectionIndex = positionAt(timeline, snapped).sectionIndex;
+  const span = timeline.spans[sectionIndex]!;
+  const { beatsPerBar } = span.section;
+  const step = mode === 'off' ? 1 : TICKS_PER_BEAT / (mode === 'half' ? 2 : 1);
+  const rounded = Math.round(((snapped - span.start) / span.beatDuration) * TICKS_PER_BEAT);
+  const next = timeline.spans[sectionIndex + 1];
+  if (next && rounded >= span.beatCount * TICKS_PER_BEAT)
+    return { sectionIndex: sectionIndex + 1, sectionId: next.section.id, bar: 1, beat: 1 };
+  const ticks = Math.min(span.beatCount * TICKS_PER_BEAT - step, rounded);
+  const whole = Math.floor(ticks / TICKS_PER_BEAT);
+  const tick = ticks % TICKS_PER_BEAT;
   return {
-    sectionIndex: index,
+    sectionIndex,
     sectionId: span.section.id,
-    bar: Math.floor(beatIndex / beatsPerBar) + 1,
-    beat: (beatIndex % beatsPerBar) + 1,
+    bar: Math.floor(whole / beatsPerBar) + 1,
+    beat: (whole % beatsPerBar) + 1,
+    ...(tick ? { tick } : {}),
   };
 }
 

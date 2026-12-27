@@ -72,7 +72,9 @@ export function useCueClipboard(
 
     if (action === 'paste' || action === 'duplicate') {
       const target =
-        action === 'paste' ? { playhead: playback.playhead } : { after: group.at(-1)! };
+        action === 'paste'
+          ? { playhead: playback.playhead, snap: playback.rehearsal.snap }
+          : { after: group.at(-1)! };
       const result = placeCues(song, timeline, source, target, hasClip);
       if (!result) {
         notify(tt('cueEdit.noSpace'), 'err');

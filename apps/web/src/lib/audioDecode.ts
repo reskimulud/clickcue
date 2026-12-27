@@ -5,7 +5,7 @@ import type { CueEvent } from './timeline';
 import type { CueAudio } from './types';
 
 export type PlaybackFailure =
-  | { kind: 'cue'; sectionId: string; bar: number; beat: number }
+  | { kind: 'cue'; sectionId: string; bar: number; beat: number; tick?: number }
   | { kind: 'reference'; index: number }
   | { kind: 'context' | 'interrupted' };
 
@@ -62,10 +62,11 @@ export class AudioCache {
     options: PlaybackOptions,
     cues: CueEvent[],
     startAt: number,
+    end = Infinity,
   ) {
     if (options.clickOnly) return;
     for (const { time, cue } of cues) {
-      if (time < startAt - 1e-6 || !cue.audioKey) continue;
+      if (time < startAt - 1e-6 || time >= end - 1e-6 || !cue.audioKey) continue;
       const audio = options.cueAudio[cue.audioKey];
       if (!audio || this.cues.has(audio)) continue;
       try {
@@ -74,13 +75,19 @@ export class AudioCache {
       } catch {
         if (signal.aborted) return;
         const { sectionId, bar, beat } = cue;
-        throw new PlaybackError({ kind: 'cue', sectionId, bar, beat });
+        throw new PlaybackError({
+          kind: 'cue',
+          sectionId,
+          bar,
+          beat,
+          ...(cue.tick ? { tick: cue.tick } : {}),
+        });
       }
     }
     const concurrency = decodeLimit(options.referenceFiles);
     await runLimited(options.song.references, concurrency, signal, async (track, index) => {
       const file = options.referenceFiles[track.sha256];
-      if (!file || this.references.has(file)) return;
+      if (!file || track.offset >= end || this.references.has(file)) return;
       try {
         await this.decodeFile(ctx, signal, file);
       } catch {

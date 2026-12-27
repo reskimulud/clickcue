@@ -1,3 +1,4 @@
+import * as rehearsal from '../content/i18n/rehearsal';
 import * as editorCommands from '../content/i18n/editorCommands';
 import * as cueEditing from '../content/i18n/cueEditing';
 import * as preflight from '../content/i18n/preflight';
@@ -24,6 +25,7 @@ export const translations = {
     ...preflight.en,
     ...cueEditing.en,
     ...editorCommands.en,
+    ...rehearsal.en,
     ...shared.en,
     ...landing.en,
     ...studio.en,
@@ -34,6 +36,7 @@ export const translations = {
     ...preflight.id,
     ...cueEditing.id,
     ...editorCommands.id,
+    ...rehearsal.id,
     ...shared.id,
     ...landing.id,
     ...studio.id,

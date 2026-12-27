@@ -1,7 +1,7 @@
 import { useCueDurations } from './useCueDurations';
 import { useEffect, useRef, useState } from 'react';
 import { defaultCue, MAX_CUE_CHARS, type Cue, type CueAudio } from '@/lib/types';
-import { cuePositionAt, type Timeline } from '@/lib/timeline';
+import { cuePositionAt, type SnapMode, type Timeline } from '@/lib/timeline';
 import { idbGet, idbSet } from '@/lib/storage';
 import { cueCacheKey, cueSignature, synthesizeCue } from '@/lib/tts';
 import type { SetSelection, StudioMessages } from '../types';
@@ -25,13 +25,18 @@ export function useCues(
     [],
   );
 
-  function addCueAtPlayhead(timeline: Timeline, playhead: number) {
-    const pos = cuePositionAt(timeline, playhead);
+  function addCueAtPlayhead(timeline: Timeline, playhead: number, snap: SnapMode) {
+    const pos = cuePositionAt(timeline, playhead, snap);
     if (!pos) {
       notify(tt('notify.section-added'), 'err');
       return;
     }
-    const cue: Cue = { ...defaultCue(pos.sectionId), bar: pos.bar, beat: pos.beat };
+    const cue: Cue = {
+      ...defaultCue(pos.sectionId),
+      bar: pos.bar,
+      beat: pos.beat,
+      ...(pos.tick ? { tick: pos.tick } : {}),
+    };
     updateSong((song) => ({ ...song, cues: [...song.cues, cue] }));
     setSelection({ kind: 'cue', id: cue.id });
   }
@@ -39,7 +44,7 @@ export function useCues(
   function updateCue(id: string, patch: Partial<Cue>) {
     const field = Object.keys(patch)[0];
     const typing =
-      field && ['text', 'voice', 'speakingRate', 'bar', 'beat'].includes(field)
+      field && ['text', 'voice', 'speakingRate', 'bar', 'beat', 'tick'].includes(field)
         ? JSON.stringify(['cue', id, field])
         : undefined;
     const invalidatesAudio = ['text', 'languageCode', 'voice', 'speakingRate'].some(
@@ -51,6 +56,7 @@ export function useCues(
         cues: song.cues.map((cue) => {
           if (cue.id !== id) return cue;
           const next = { ...cue, ...patch };
+          if (next.tick === 0) delete next.tick;
           if (invalidatesAudio && cueSignature(cue) !== cueSignature(next)) delete next.audioKey;
           return next;
         }),

@@ -53,6 +53,12 @@ Read the part that covers the feature you are changing.
 
 [EditorCommands](../apps/web/src/components/studio/editor/EditorCommands.tsx) mounts only in the Editor. Its [command hook](../apps/web/src/components/studio/hooks/useEditorCommands.ts) routes buttons, shortcuts and context menus to existing history, clipboard and section operations. Keep labels, menu order and shortcut mappings in [editorCommands.ts](../apps/web/src/lib/editorCommands.ts). The keyboard listener defers to native text editing, composition, drags and open dialogs. Menus use a modal dialog and return focus to the opener, a neighboring item or the timeline actions button. Live Mode owns its own transport shortcuts.
 
+### Snap and rehearsal
+
+[Timeline](../apps/web/src/lib/timeline.ts) resolves grid steps within the local section. Musical positions use one-based bars and beats with optional ticks. [Rehearsal state](../apps/web/src/components/studio/hooks/useRehearsal.ts) keeps the Editor grid and range outside history. A section follows its ID. Custom boundaries follow section, bar, beat and tick or the song end. Removing an anchor or shortening the range below one beat clears it.
+
+The [scheduler](../apps/web/src/lib/loopScheduler.ts) builds one ordered list for the half-open interval [A, B). Each pass uses the original audio clock plus the pass index times the duration. Reference starts seek into local buffers on each pass. Live runs ignore the Editor range.
+
 ### Cue selection and clipboard
 
 [useCueClipboard](../apps/web/src/components/studio/hooks/useCueClipboard.ts) keeps the selection mode and clipboard in memory for one project session. History snapshots include the selected cue IDs and range anchor. Selection and copy leave the song unchanged. Cut, paste, duplicate and delete each call `updateSong` once.

@@ -82,6 +82,10 @@ Playback tests inspect the running Web Audio graph. For audio changes, also list
 
 Run the checks for the feature you changed.
 
+### Snap and rehearsal
+
+Run `npm run test:e2e -- --project=chromium --project=mobile rehearsal.spec.ts` after building. Check the zoom extremes, manual timing, drag undo, paste, both languages, keyboard focus and touch. [The clock test](../apps/web/tests/loop.test.ts) compares 100 passes across a tempo and meter change. On a device, listen for duplicate attacks, reference drift or clicks at B. Stop, disable, clear, open a project and enter Live Mode during playback. Verify silence and confirm that Live count-in still works.
+
 ### Editor commands
 
 After building, run `npm run test:e2e -- --project=chromium --project=mobile editor-commands.spec.ts`. Exercise all three menus, keyboard help, disabled actions, cancellation, touch edits, focus return and viewport bounds. Check the clipboard, history and Live Mode specs for conflicts. Verify shortcut labels and focus announcements manually on macOS and with screen readers. The Mac hint test simulates the platform in the browser.

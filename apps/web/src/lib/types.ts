@@ -12,11 +12,14 @@ export interface Section {
   subdivision: 1 | 2;
 }
 
+export const TICKS_PER_BEAT = 960;
+
 export interface Cue {
   id: string;
   sectionId: string;
   bar: number;
   beat: number;
+  tick?: number;
   text: string;
   languageCode: string;
   voice: string;

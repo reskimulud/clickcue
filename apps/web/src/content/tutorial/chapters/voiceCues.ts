@@ -48,8 +48,8 @@ export const voiceCues: Chapter = {
       ),
       steps: [
         step(
-          'Click a cue block. In the Inspector, choose **Section** first. Changing sections resets the bar and beat to 1.',
-          'Klik blok cue. Di Inspector, pilih **Bagian** dulu. Mengganti bagian mengembalikan bar dan ketuk ke 1.',
+          'Click a cue block. In the Inspector, choose **Section** first. Changing sections resets bar and beat to 1 and tick to 0.',
+          'Klik blok cue. Di Inspector, pilih **Bagian** dulu. Mengganti bagian mengembalikan bar dan ketuk ke 1 serta tick ke 0.',
           'timing',
         ),
         step(
@@ -57,8 +57,8 @@ export const voiceCues: Chapter = {
           'Masukkan bar dan ketuk, keduanya dihitung mulai dari 1. Untuk memajukan cue dua ketukan dari bar 4 ketuk 1 pada 4/4, pilih bar 3 ketuk 3.',
         ),
         step(
-          'Or drag the cue left or right. It snaps to beats and can cross section boundaries. Click the ruler a bar earlier and play through the change.',
-          'Atau seret cue ke kiri atau kanan. Blok mengikuti ketukan dan bisa melewati batas bagian. Klik ruler satu bar sebelumnya dan putar melewati transisi.',
+          'Drag across sections using **Snap**. For finer timing, enter a **Tick** from 0 to 959. There are 960 ticks per beat, so 480 lands halfway through the beat.',
+          'Seret cue antarbagian dengan **Snap**. Untuk mengatur waktu lebih presisi, masukkan **Tick** dari 0 sampai 959. Satu ketuk berisi 960 tick, jadi 480 tepat di tengah ketukan.',
           'ruler',
         ),
         step(

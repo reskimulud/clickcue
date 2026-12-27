@@ -1,3 +1,4 @@
+import { formatBeat } from '@/lib/timeline';
 import { useId } from 'react';
 import type { Section } from '@/lib/types';
 import type { Translate } from '../types';
@@ -45,7 +46,7 @@ export default function CueLane({
           'arrange.position-label',
           section?.name || tt('inspector.section'),
           cue.bar,
-          cue.beat,
+          formatBeat(cue),
         );
         return (
           <button
@@ -95,7 +96,7 @@ export default function CueLane({
           >
             <span className="cue-block-text">{cueText}</span>
             <span className="cue-block-meta">
-              {cue.bar}.{cue.beat}
+              {cue.bar}.{formatBeat(cue)}
             </span>
             <span hidden id={descriptionId}>
               {positionLabel}

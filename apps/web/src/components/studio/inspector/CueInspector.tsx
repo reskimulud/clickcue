@@ -1,5 +1,6 @@
+import { formatBeat } from '@/lib/timeline';
 import { useCommands } from '../editor/EditorCommands';
-import { MAX_CUE_CHARS, type Cue, type Section } from '@/lib/types';
+import { MAX_CUE_CHARS, TICKS_PER_BEAT, type Cue, type Section } from '@/lib/types';
 import type { Translate } from '../types';
 import { numberOr, rangeFill } from '../controls';
 import { UiIcon } from '../StudioIcons';
@@ -38,7 +39,7 @@ export default function CueInspector({
               'inspector.cue-position',
               selectedCueSection?.name || tt('inspector.section'),
               selectedCue.bar,
-              selectedCue.beat,
+              formatBeat(selectedCue),
             )}
           </h2>
         </div>
@@ -51,7 +52,7 @@ export default function CueInspector({
         </span>
       </div>
 
-      <div className="inspector-fields">
+      <div className="inspector-fields cue-time-fields">
         <label className="field">
           <span>{tt('inspector.section')}</span>
           <select
@@ -61,6 +62,7 @@ export default function CueInspector({
                 sectionId: event.target.value,
                 bar: 1,
                 beat: 1,
+                tick: 0,
               })
             }
           >
@@ -100,6 +102,23 @@ export default function CueInspector({
                 beat: Math.min(
                   selectedCueSection?.beatsPerBar ?? 4,
                   Math.max(1, Math.round(numberOr(event.target.value, 1))),
+                ),
+              })
+            }
+          />
+        </label>
+        <label className="field">
+          <span>{tt('rehearsal.tick')}</span>
+          <input
+            type="number"
+            min={0}
+            max={TICKS_PER_BEAT - 1}
+            value={selectedCue.tick ?? 0}
+            onChange={(event) =>
+              updateCue(selectedCue.id, {
+                tick: Math.min(
+                  TICKS_PER_BEAT - 1,
+                  Math.max(0, Math.round(numberOr(event.target.value, 0))),
                 ),
               })
             }
