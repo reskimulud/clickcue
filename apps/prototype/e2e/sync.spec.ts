@@ -37,8 +37,18 @@ function sync<K extends keyof SyncPage>(page: Page, name: K, ...args: Parameters
   );
 }
 
-/** Loads the song that the engine saved, as Studio's own `loadProject` would. */
-async function reload(page: Page) {
+/**
+ * Lets the engine replace the saved song, as Studio's own `loadProject` would.
+ * Studio is closed meanwhile, because its delayed autosave would undo that.
+ */
+async function replaceSong<K extends 'open' | 'resolve'>(
+  page: Page,
+  name: K,
+  ...args: Parameters<SyncPage[K]>
+) {
+  await page.goto('/');
+  await connect(page);
+  await sync(page, name, ...args);
   await page.goto('/studio');
   await connect(page);
 }
@@ -94,9 +104,7 @@ test('two devices edit the same song offline and both versions survive', async (
 
   // The tablet receives the song and its speech, but needs the recording itself.
   await signIn(tablet, account);
-  await connect(tablet);
-  await sync(tablet, 'open', demo.project.song.title);
-  await reload(tablet);
+  await replaceSong(tablet, 'open', demo.project.song.title);
   await expect(title(tablet)).toHaveValue(demo.project.song.title);
   await expect(tablet.locator('.cue-block')).toHaveCount(2);
   await tablet.locator('.ref-lane .lane-empty-btn').click();
@@ -123,12 +131,10 @@ test('two devices edit the same song offline and both versions survive', async (
   expect(await sync(tablet, 'run')).toBe('conflict');
   await expect(title(tablet)).toHaveValue('Tablet edit');
 
-  await sync(tablet, 'resolve', 'both');
-  await reload(tablet);
+  await replaceSong(tablet, 'resolve', 'both');
   await expect(title(tablet)).toHaveValue('Tablet edit (2)');
   expect(await sync(tablet, 'run')).toBe('synced');
-  await sync(tablet, 'open', 'Laptop edit');
-  await reload(tablet);
+  await replaceSong(tablet, 'open', 'Laptop edit');
   await expect(title(tablet)).toHaveValue('Laptop edit');
   await expect(tablet.locator('.cue-block')).toHaveCount(2);
 
