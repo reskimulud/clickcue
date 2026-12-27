@@ -5,7 +5,7 @@ import {
   type CueAudio,
   type Song,
 } from '../../web/src/lib/types';
-import { cloudApi } from '../src/cloudApi';
+import { cloudApi, sharedApi } from '../src/cloudApi';
 import type { Loaded } from '../src/songContent';
 import { SongSync, type SyncOptions } from '../src/songSync';
 import type { SyncRecord, SyncStore } from '../src/syncStore';
@@ -58,6 +58,11 @@ export class Device {
     }
     return response;
   };
+
+  /** Opens a link on this device, signed in or not. */
+  shared(code: string) {
+    return sharedApi(code, this.fetch);
+  }
 
   /** What Studio does with a song: load it, keep its audio and continue syncing. */
   async load(song: Loaded | undefined) {

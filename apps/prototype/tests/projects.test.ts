@@ -7,34 +7,20 @@ import { NodeSqliteDialect } from '@better-auth/kysely-adapter/node-sqlite-diale
 import { defaultCue } from '../../web/src/lib/types';
 import { createAccounts } from '../src/accounts';
 import { SONG_SCHEMA } from '../src/songPayload';
-import { origin, startAccounts, version, type Browser } from './browser';
+import {
+  answer,
+  mp3,
+  origin,
+  read,
+  saveClip,
+  spoken,
+  startAccounts,
+  version,
+  type Browser,
+} from './browser';
 import { googleClient } from './google';
 
 const DAY = 24 * 60 * 60_000;
-type Project = { head: string; revisions: { id: string; conflict: boolean }[] };
-
-async function read(browser: Browser, id: string) {
-  return (await (await browser.send('GET', `/projects/${id}`)).json()) as Project;
-}
-async function answer(request: Promise<Response>) {
-  const response = await request;
-  const { code, head, missing } = (await response.json()) as Record<string, unknown>;
-  return { status: response.status, code, head, missing };
-}
-const mp3 = (seed: number) => Buffer.from([0xff, 0xf3, 0x44, seed]).toString('base64');
-const saveClip = async (browser: Browser, id: string, seed: number) =>
-  (
-    (await (await browser.send('POST', `/projects/${id}/clips`, { base64: mp3(seed) })).json()) as {
-      hash: string;
-    }
-  ).hash;
-
-/** A version whose only cue uses the given recording. */
-function spoken(hash: string, changes: object = {}) {
-  const { song } = version();
-  const cue = { ...defaultCue(song.sections[0].id), text: 'Reff', audioKey: 'voice' };
-  return version({ song: { ...song, cues: [cue] }, clips: { voice: hash }, ...changes });
-}
 
 test('only the owner can reach a project, its versions and its audio', async (t) => {
   const { browser, rows } = await startAccounts(t);

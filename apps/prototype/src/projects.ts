@@ -2,6 +2,7 @@ import type { BetterAuthPlugin, DBAdapter } from 'better-auth';
 import { createAuthEndpoint, sessionMiddleware } from 'better-auth/api';
 import { sha256Hex } from '../../web/src/lib/mcue';
 import {
+  activeShares,
   listRevisions,
   missingProject,
   problem,
@@ -11,6 +12,7 @@ import {
   type Project,
   type Revision,
 } from './revisions';
+import { createShare, openShare } from './shares';
 import { clipHash, MAX_CLIP_BYTES } from './songPayload';
 
 const MAX_PROJECTS = 50;
@@ -42,6 +44,20 @@ async function owned(ctx: Context, id: string) {
   // Someone else's project looks the same as one that does not exist.
   if (!project) throw missingProject();
   return project;
+}
+
+async function readClip(adapter: DBAdapter, project: string, hash: string) {
+  const clip = await adapter.findOne<Clip>({
+    model: 'clip',
+    where: [{ field: 'id', value: rowId(project, hash) }],
+  });
+  if (!clip) throw problem('NOT_FOUND', 'CLIP_NOT_FOUND');
+  return { base64: clip.base64 };
+}
+
+/** A link opens without an account. Its code travels in a header, never in a URL. */
+function shared(ctx: Omit<Context, 'context'> & { context: { adapter: DBAdapter } }) {
+  return openShare(ctx.context.adapter, ctx.headers?.get('x-clickcue-share') ?? '');
 }
 
 const fields = (ctx: Context) => (ctx.body ?? {}) as Record<string, unknown>;
@@ -85,6 +101,14 @@ export function cloudProjects() {
         },
       },
       clip: { fields: { projectId: belongsTo('project'), size: number, base64: text } },
+      share: {
+        fields: {
+          projectId: belongsTo('project'),
+          revisionId: belongsTo('revision'),
+          createdAt: date,
+          expiresAt: date,
+        },
+      },
     },
     endpoints: {
       createProject: createAuthEndpoint('/projects', write, async (ctx) => {
@@ -170,12 +194,39 @@ export function cloudProjects() {
       }),
       readClip: createAuthEndpoint('/projects/:id/clips/:hash', read, async (ctx) => {
         const { id } = await owned(ctx, ctx.params.id);
-        const clip = await ctx.context.adapter.findOne<Clip>({
-          model: 'clip',
-          where: [{ field: 'id', value: rowId(id, ctx.params.hash) }],
-        });
-        if (!clip) throw problem('NOT_FOUND', 'CLIP_NOT_FOUND');
-        return ctx.json({ base64: clip.base64 });
+        return ctx.json(await readClip(ctx.context.adapter, id, ctx.params.hash));
+      }),
+      createShare: createAuthEndpoint('/projects/:id/shares', write, async (ctx) => {
+        const { id } = await owned(ctx, ctx.params.id);
+        return ctx.json(await createShare(ctx.context.adapter, id, fields(ctx)));
+      }),
+      listShares: createAuthEndpoint('/projects/:id/shares', read, async (ctx) => {
+        const { id: project } = await owned(ctx, ctx.params.id);
+        const shares = await activeShares(ctx.context.adapter, project);
+        return ctx.json(
+          shares.map(({ id, createdAt, expiresAt }) => ({ id, createdAt, expiresAt })),
+        );
+      }),
+      deleteShare: createAuthEndpoint('/projects/:id/shares/:share/delete', write, async (ctx) => {
+        const { id } = await owned(ctx, ctx.params.id);
+        const where = [
+          { field: 'id', value: ctx.params.share },
+          { field: 'projectId', value: id },
+        ];
+        await ctx.context.adapter.deleteMany({ model: 'share', where });
+        return ctx.json({ success: true });
+      }),
+      readShared: createAuthEndpoint('/shared', { method: 'GET' }, async (ctx) => {
+        ctx.setHeader('Cache-Control', 'no-store');
+        return ctx.json((await shared(ctx)).shared);
+      }),
+      readSharedClip: createAuthEndpoint('/shared/clips/:hash', { method: 'GET' }, async (ctx) => {
+        ctx.setHeader('Cache-Control', 'no-store');
+        const { projectId, shared: song } = await shared(ctx);
+        // Other versions of the song can hold recordings that were not shared.
+        if (!Object.values(song.content.clips).includes(ctx.params.hash))
+          throw problem('NOT_FOUND', 'CLIP_NOT_FOUND');
+        return ctx.json(await readClip(ctx.context.adapter, projectId, ctx.params.hash));
       }),
     },
   } satisfies BetterAuthPlugin;
