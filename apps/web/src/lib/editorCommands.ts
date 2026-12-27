@@ -13,6 +13,7 @@ export const commandLabels = {
   duplicateSection: 'inspector.copy-section',
   up: 'commands.up',
   down: 'commands.down',
+  loopSection: 'rehearsal.section',
   deleteSection: 'inspector.delete-section',
   help: 'commands.help',
 };
@@ -20,7 +21,7 @@ export type Command = keyof typeof commandLabels;
 export const menus = {
   timeline: ['addSection', 'addCue', 'paste', 'all', 'undo', 'redo', 'help'],
   cue: ['cut', 'copy', 'paste', 'duplicate', 'all', 'clear', 'delete'],
-  section: ['duplicateSection', 'up', 'down', 'deleteSection'],
+  section: ['duplicateSection', 'up', 'down', 'loopSection', 'deleteSection'],
 } as const satisfies Record<string, readonly Command[]>;
 export type Menu = keyof typeof menus;
 

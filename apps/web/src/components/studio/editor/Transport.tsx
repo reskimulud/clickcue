@@ -1,3 +1,4 @@
+import RehearsalControls from './RehearsalControls';
 import { MenuButton, useCommands } from './EditorCommands';
 import type { Song } from '@/lib/types';
 import { formatTime, type Timeline } from '@/lib/timeline';
@@ -65,6 +66,7 @@ export default function Transport({
             ? tt('playback.click-active')
             : tt('transport.cue-count', song.cues.length)}
       </span>
+      <RehearsalControls playback={playback} duration={timeline.duration} />
       <div className="transport-tools">
         <MenuButton menu="timeline" />
         <button

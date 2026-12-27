@@ -4,6 +4,7 @@ import type { Timeline } from '@/lib/timeline';
 import type { Translate } from '../types';
 import type { CueCommands } from './useCueClipboard';
 import type { HistoryControls } from './useHistoryControls';
+import type { Playback } from './usePlayback';
 import type { Sections } from './useSections';
 import type { StudioProject } from './useProject';
 import { editingText, useEditorShortcuts } from './useEditorShortcuts';
@@ -14,6 +15,7 @@ export type CommandProps = {
   controls: HistoryControls;
   commands: CueCommands;
   actions: Sections;
+  playback: Playback;
   addCue: () => void;
   tt: Translate;
 };
@@ -54,6 +56,7 @@ export function useEditorCommands({
   controls,
   commands,
   actions,
+  playback,
   addCue,
   tt,
 }: CommandProps) {
@@ -89,6 +92,7 @@ export function useEditorCommands({
       case 'down':
         return index >= 0 && index < song.sections.length - 1;
       case 'duplicateSection':
+      case 'loopSection':
       case 'deleteSection':
         return index >= 0;
       case 'clear':
@@ -148,6 +152,8 @@ export function useEditorCommands({
         return actions.reorderSection(section!, index + (key === 'up' ? -1 : 1));
       case 'duplicateSection':
         return actions.duplicateSectionById(section!);
+      case 'loopSection':
+        return playback.rehearsal.loopSection(section!);
       case 'deleteSection':
         return actions.removeSection(section!);
       default:

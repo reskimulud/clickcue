@@ -110,6 +110,7 @@ export default function Arrangement({
         <div className="arrange-scroll" ref={arrangeScrollRef}>
           <div className="arrange-content" style={{ width: contentWidth }}>
             <Ruler
+              rehearsal={playback.rehearsal}
               setSelection={setSelection}
               timeline={timeline}
               selection={selection}

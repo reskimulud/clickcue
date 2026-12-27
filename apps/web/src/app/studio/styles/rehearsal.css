@@ -1,0 +1,54 @@
+.rehearsal,
+.snap-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.snap-control select {
+  min-height: 44px;
+  padding: 6px 30px 6px 10px;
+  font-size: 13px;
+}
+.loop-dialog .command-body {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+}
+.loop-dialog .btn {
+  min-height: 44px;
+  white-space: normal;
+}
+.loop-dialog .hint {
+  margin: 0;
+}
+.loop-dialog input {
+  margin-top: 6px;
+}
+.loop-pair,
+.inspector-fields.cue-time-fields {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.loop-range {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  pointer-events: none;
+  border: solid var(--muted);
+  border-width: 0 2px 3px;
+}
+.loop-range.active {
+  border-color: var(--primary-text);
+  background: rgba(244, 114, 182, 0.1);
+}
+@media (min-width: 601px) {
+  .command-menu.loop-dialog {
+    inset: 0;
+    margin: auto;
+    width: 360px;
+  }
+}

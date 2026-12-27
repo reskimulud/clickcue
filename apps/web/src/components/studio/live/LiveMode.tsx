@@ -1,3 +1,4 @@
+import { formatBeat } from '@/lib/timeline';
 import { useEffect } from 'react';
 import LiveWarnings, { type FixTarget } from './LiveWarnings';
 import { useWakeLock } from '../hooks/useWakeLock';
@@ -216,7 +217,7 @@ export default function LiveMode({
                   'live.cue-position',
                   sectionName(nextCue.cue.sectionId),
                   nextCue.cue.bar,
-                  nextCue.cue.beat,
+                  formatBeat(nextCue.cue),
                 )}
                 {hasAudio(nextCue.cue) ? '' : tt('inspector.next-cue-not-rendered')}
               </span>

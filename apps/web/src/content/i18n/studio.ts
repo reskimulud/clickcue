@@ -15,7 +15,7 @@ export const en = {
   'tooltip.output':
     'Use an audio interface, not Bluetooth. Recommended: desktop Chrome/Edge or iPad Safari.',
   'tooltip.timeline':
-    'Click the ruler to move the playhead and select a section. Play starts from the playhead. Click the reference waveform for settings, drag blocks/waveforms directly on the timeline.',
+    'Snap applies to ruler clicks, adding and dragging cues and the start of a paste. Edit ticks for fine adjustments. Reference tracks have their own snap setting.',
   'tooltip.inspector':
     'Click the ruler to select a section and move the playhead. Click a cue block to edit its text, sound, and level. Click the waveform or reference lane to set file, offset, and volume.',
   'studio.editor': 'Editor',
@@ -122,7 +122,7 @@ export const id = {
   'tooltip.output':
     'Gunakan audio interface, bukan Bluetooth. Disarankan: Chrome/Edge desktop atau Safari iPad.',
   'tooltip.timeline':
-    'Klik ruler untuk memindahkan playhead dan memilih bagian. Tombol Putar mulai dari playhead. Klik waveform referensi untuk pengaturan, geser blok/waveform langsung di timeline.',
+    'Snap berlaku saat mengeklik ruler, menambah dan menggeser cue, serta menentukan awal tempelan. Ubah tick untuk penyesuaian halus. Audio referensi punya pengaturan snap sendiri.',
   'tooltip.inspector':
     'Klik ruler untuk memilih bagian dan memindah playhead. Klik blok cue untuk mengedit teks, suara, dan levelnya. Klik waveform atau lane referensi untuk mengatur file, offset, dan volumenya.',
   'studio.editor': 'Editor',

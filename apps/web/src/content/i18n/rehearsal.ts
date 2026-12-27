@@ -1,0 +1,38 @@
+export const en = {
+  'rehearsal.snap': 'Snap',
+  'rehearsal.off': 'Off',
+  'rehearsal.half': '½ beat',
+  'rehearsal.tick': 'Tick (0–959)',
+  'rehearsal.loop': 'Loop',
+  'rehearsal.on': 'On',
+  'rehearsal.section': 'Loop this section',
+  'rehearsal.enable': 'Enable loop',
+  'rehearsal.disable': 'Disable loop',
+  'rehearsal.clear': 'Clear loop',
+  'rehearsal.start': 'A · Start (s)',
+  'rehearsal.end': 'B · End (s)',
+  'rehearsal.here': 'Use playhead',
+  'rehearsal.apply': 'Set range and enable loop',
+  'rehearsal.invalid': 'Choose at least one beat within the song. B must follow A.',
+  'rehearsal.hint':
+    'Play repeats from A up to but excluding B, without a count-in. Live Mode turns looping off.',
+};
+export const id: Record<keyof typeof en, string> = {
+  'rehearsal.snap': 'Snap',
+  'rehearsal.off': 'Mati',
+  'rehearsal.half': '½ ketuk',
+  'rehearsal.tick': 'Tick (0–959)',
+  'rehearsal.loop': 'Loop',
+  'rehearsal.on': 'Aktif',
+  'rehearsal.section': 'Ulangi bagian ini',
+  'rehearsal.enable': 'Aktifkan loop',
+  'rehearsal.disable': 'Nonaktifkan loop',
+  'rehearsal.clear': 'Hapus loop',
+  'rehearsal.start': 'A · Awal (detik)',
+  'rehearsal.end': 'B · Akhir (detik)',
+  'rehearsal.here': 'Pakai playhead',
+  'rehearsal.apply': 'Atur rentang dan aktifkan loop',
+  'rehearsal.invalid': 'Pilih minimal satu ketuk di dalam lagu. B harus sesudah A.',
+  'rehearsal.hint':
+    'Putar mengulang dari A hingga sebelum B tanpa hitungan awal. Mode Live menonaktifkan loop.',
+};

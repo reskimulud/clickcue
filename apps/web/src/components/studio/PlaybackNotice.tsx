@@ -1,3 +1,4 @@
+import { formatBeat } from '@/lib/timeline';
 import type { PlaybackFailure } from '@/lib/audioDecode';
 import type { Song } from '@/lib/types';
 import type { Playback } from './hooks/usePlayback';
@@ -11,7 +12,7 @@ function describe(failure: PlaybackFailure, song: Song, tt: Translate) {
         'playback.cue',
         section?.name || tt('inspector.section'),
         failure.bar,
-        failure.beat,
+        formatBeat(failure),
       );
     }
     case 'reference':

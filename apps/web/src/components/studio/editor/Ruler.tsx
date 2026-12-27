@@ -2,9 +2,11 @@ import { ariaShortcut } from '@/lib/editorCommands';
 import type { Timeline } from '@/lib/timeline';
 import type { Translate, Selection, SetSelection } from '../types';
 import { RULER_HEIGHT, CLICK_LANE_HEIGHT } from './trackLayout';
+import type { Playback } from '../hooks/usePlayback';
 import type { TrackDrag } from '../hooks/useTrackDrag';
 
 export default function Ruler({
+  rehearsal: { snap, bounds, loop },
   timeline,
   selection,
   setSelection,
@@ -12,6 +14,7 @@ export default function Ruler({
   handleRulerClick,
   tt,
 }: {
+  rehearsal: Playback['rehearsal'];
   timeline: Timeline;
   selection: Selection;
   setSelection: SetSelection;
@@ -27,6 +30,16 @@ export default function Ruler({
         onClick={handleRulerClick}
         title={tt('arrange.ruler-click')}
       >
+        {bounds && (
+          <div
+            aria-hidden="true"
+            className={loop ? 'loop-range active' : 'loop-range'}
+            style={{
+              left: bounds.start * pxPerSecond,
+              width: (bounds.end - bounds.start) * pxPerSecond,
+            }}
+          />
+        )}
         {timeline.spans.map((span, index) => {
           const left = span.start * pxPerSecond;
           const width = Math.max(1, span.duration * pxPerSecond);
@@ -83,7 +96,7 @@ export default function Ruler({
             );
             sizes.push(`${beatWidth}px 50%`);
           }
-          if (span.section.subdivision === 2 && beatWidth / 2 >= 3) {
+          if ((snap === 'half' || span.section.subdivision === 2) && beatWidth / 2 >= 3) {
             layers.push('linear-gradient(to right, rgba(148,163,184,.45) 0 1px, transparent 1px)');
             sizes.push(`${beatWidth / 2}px 28%`);
           }

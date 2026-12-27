@@ -1,3 +1,4 @@
+import { useRehearsal } from './useRehearsal';
 import { useSoundCheck } from './useSoundCheck';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { PlaybackError, type PlaybackFailure } from '@/lib/audioDecode';
@@ -26,6 +27,7 @@ export function usePlayback(
   const [playhead, setPlayhead] = useState(0);
   const engineRef = useRef<PlaybackEngine | null>(null);
 
+  const rehearsal = useRehearsal(timeline, state.history.project!.song, playing, stopPlayback);
   const checks = useSoundCheck(state, engineRef);
   useEffect(() => {
     engineRef.current?.retainReferences(refFiles);
@@ -54,13 +56,14 @@ export function usePlayback(
   const [previousTimeline, setPreviousTimeline] = useState(timeline);
   if (previousTimeline !== timeline) {
     setPreviousTimeline(timeline);
-    setPlayhead((current) => Math.min(Math.max(0, current), Math.max(0, timeline.duration - 1e-6)));
+    setPlayhead((current) => Math.min(Math.max(0, current), timeline.duration));
   }
 
   function changeMode(next: Mode) {
     if (next === mode) return;
     stopPreview();
     stopPlayback();
+    rehearsal.disable();
     setMode(next);
   }
 
@@ -79,10 +82,12 @@ export function usePlayback(
       return;
     }
     const live = startTime === undefined;
+    const loop = live ? undefined : rehearsal.loop;
+    if (loop) startTime = loop.start;
     checks.stop();
     stopPreview();
     if (live) setLiveSection(startSectionIndex);
-    else setPlayhead(startTime);
+    else setPlayhead(startTime!);
     engineRef.current ??= new PlaybackEngine();
     const id = ++request.current;
     let lastSection = startSectionIndex;
@@ -104,6 +109,7 @@ export function usePlayback(
         referenceFiles: refFiles,
         startSectionIndex,
         startTime,
+        loop,
         mix,
         countIn: live && countIn,
         clickOnly: onlyClick,
@@ -140,7 +146,7 @@ export function usePlayback(
       return;
     }
     const total = timeline.duration;
-    const from = playhead >= total - 0.01 ? 0 : Math.max(0, playhead);
+    const from = playhead >= total ? 0 : Math.max(0, playhead);
     void play(Math.max(0, positionAt(timeline, from).sectionIndex), from);
   }
 
@@ -200,6 +206,7 @@ export function usePlayback(
   }, [mode]);
   function resetPlayback() {
     stopPlayback();
+    rehearsal.reset();
     engineRef.current = null;
     stopPreview();
     setLiveSection(0);
@@ -209,6 +216,7 @@ export function usePlayback(
 
   return {
     checks,
+    rehearsal,
     clickLevel: mix.muted.click ? 0 : mix.clickGain,
     mode,
     changeMode,
