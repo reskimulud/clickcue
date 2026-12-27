@@ -50,6 +50,7 @@ export default function SectionOrder({
             return (
               <li
                 key={section.id}
+                data-section-id={section.id}
                 ref={(el) => {
                   sectionItemRefs.current[section.id] = el;
                 }}

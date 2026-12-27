@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { copyCues, placeCues, type CueClipboard } from '@/lib/cueClipboard';
 import { cueIds, pickCue, selectCues } from '@/lib/cueSelection';
 import type { Cue } from '@/lib/types';
@@ -9,26 +9,6 @@ import type { Cues } from './useCues';
 import type { Playback } from './usePlayback';
 
 export type CueAction = 'copy' | 'cut' | 'paste' | 'duplicate' | 'delete' | 'all' | 'clear';
-
-function shortcutTarget(event: KeyboardEvent) {
-  if (
-    event.defaultPrevented ||
-    event.isComposing ||
-    event.altKey ||
-    event.shiftKey ||
-    document.querySelector('dialog[open],[aria-modal="true"]')
-  )
-    return null;
-  const target = event.target;
-  if (
-    !(target instanceof HTMLElement) ||
-    target.isContentEditable ||
-    target.closest('textarea,select,input,[role="textbox"]')
-  )
-    return null;
-  if (target.closest('[data-cue-actions],.cue-lane')) return 'cue';
-  return target === document.body || target.closest('.editor') ? 'editor' : null;
-}
 
 export function useCueClipboard(
   { project, audioMap, history, updateSong }: StudioProject,
@@ -120,40 +100,6 @@ export function useCueClipboard(
     setSelection(null);
   }
 
-  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (history.dragging) return;
-    const target = shortcutTarget(event);
-    if (!target) return;
-    let action: CueAction | undefined;
-    if (event.metaKey !== event.ctrlKey) {
-      if (!window.getSelection()?.isCollapsed) return;
-      const key = event.key.toLowerCase();
-      if (key === 'a' && target === 'cue') action = 'all';
-      if (key === 'v' && canPaste) action = 'paste';
-      if (selected.size) {
-        if (key === 'x') action = 'cut';
-        if (key === 'c') action = 'copy';
-        if (key === 'd') action = 'duplicate';
-      }
-    } else if (!event.metaKey) {
-      if (event.key === 'Escape' && (selected.size || selecting)) {
-        setSelecting(false);
-        action = 'clear';
-      }
-      if (selected.size && (event.key === 'Delete' || event.key === 'Backspace')) action = 'delete';
-    }
-    if (!action) return;
-    event.preventDefault();
-    if (!event.repeat) run(action);
-  });
-
-  useEffect(() => {
-    if (playback.mode !== 'editor') return;
-    const listen = (event: KeyboardEvent) => onKeyDown(event);
-    window.addEventListener('keydown', listen);
-    return () => window.removeEventListener('keydown', listen);
-  }, [playback.mode]);
-
   return {
     selected,
     group,
@@ -162,6 +108,7 @@ export function useCueClipboard(
     canPaste,
     run,
     pick,
+    exitSelection: () => setSelecting(false),
     toggleSelecting: () => setSelecting((value) => !value),
     reset: () => {
       setClipboard([]);

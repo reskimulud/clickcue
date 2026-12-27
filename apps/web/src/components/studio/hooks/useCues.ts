@@ -59,12 +59,6 @@ export function useCues(
     );
   }
 
-  function removeCue(id: string) {
-    updateSong((song) => ({ ...song, cues: song.cues.filter((cue) => cue.id !== id) }));
-    setSelection((prev) => (prev?.kind === 'cue' && prev.id === id ? null : prev));
-    if (previewingId === id) stopPreview();
-  }
-
   function hasAudio(cue: Cue): boolean {
     return Boolean(cue.audioKey && audioMap[cue.audioKey]);
   }
@@ -195,7 +189,6 @@ export function useCues(
     previewingId,
     addCueAtPlayhead,
     updateCue,
-    removeCue,
     hasAudio,
     stopPreview,
     previewCue,

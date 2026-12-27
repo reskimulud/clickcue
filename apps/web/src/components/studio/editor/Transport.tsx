@@ -1,3 +1,4 @@
+import { MenuButton, useCommands } from './EditorCommands';
 import type { Song } from '@/lib/types';
 import { formatTime, type Timeline } from '@/lib/timeline';
 import type { Translate } from '../types';
@@ -13,7 +14,6 @@ export default function Transport({
   song,
   playback,
   cues,
-  addSection,
   timeline,
   pxPerSecond,
   setPxPerSecond,
@@ -22,12 +22,12 @@ export default function Transport({
   song: Song;
   playback: Playback;
   cues: Cues;
-  addSection: () => void;
   timeline: Timeline;
   pxPerSecond: number;
   setPxPerSecond: (px: number) => void;
   tt: Translate;
 }) {
+  const { run, enabled } = useCommands();
   const { playhead, playing, toggleEditorPlayback } = playback;
   const { rendering, renderAllCues } = cues;
 
@@ -66,13 +66,20 @@ export default function Transport({
             : tt('transport.cue-count', song.cues.length)}
       </span>
       <div className="transport-tools">
-        <button type="button" className="btn subtle small" onClick={addSection}>
+        <MenuButton menu="timeline" />
+        <button
+          type="button"
+          className="btn subtle small"
+          onClick={() => run('addSection')}
+          disabled={!enabled('addSection')}
+        >
           {tt('transport.add-section')}
         </button>
         <button
           type="button"
           className="btn subtle small"
-          onClick={() => cues.addCueAtPlayhead(timeline, playhead)}
+          onClick={() => run('addCue')}
+          disabled={!enabled('addCue')}
         >
           {tt('transport.add-cue')}
         </button>

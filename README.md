@@ -133,6 +133,14 @@ If audio is interrupted, use **Try again** when ready. The editor keeps the last
 
 Stereo output to an audio interface → mixer/IEM. Not for Bluetooth or phone speakers.
 
+### Find Editor actions
+
+Press **?** outside a text field or choose the keyboard button beside Redo. The guide shows shortcuts for your platform and lists Live Mode controls separately.
+
+Use **⋯** in the timeline toolbar, cue selection bar or section inspector. On touch, select a cue or section first. On desktop, right-click a cue, section name or empty timeline area. Right-clicking keeps the playhead in place. A selected cue keeps its group. A different cue becomes the only selection.
+
+Use Tab to focus a cue, section name or **⋯** button, then press Shift+F10 or the Menu key. Use ↑/↓, Home or End to navigate, Enter or Space to choose, Escape to return, or Tab to move on. The section menu offers **Move up** and **Move down** as alternatives to dragging.
+
 ### Reuse cues in another section
 
 Click a cue, then Shift-click another to select the range in timeline order. Ctrl-click (Cmd-click on Mac) toggles individual cues. With focus in the cue lane or cue controls, Ctrl/Cmd+A selects all cues. On touch, choose **Select cues**, tap the blocks you want, then choose **Done**. Click **×**, click an empty spot in the lane or press Escape to clear the selection.

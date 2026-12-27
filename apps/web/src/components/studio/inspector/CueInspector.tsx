@@ -1,3 +1,4 @@
+import { useCommands } from '../editor/EditorCommands';
 import { MAX_CUE_CHARS, type Cue, type Section } from '@/lib/types';
 import type { Translate } from '../types';
 import { numberOr, rangeFill } from '../controls';
@@ -23,7 +24,8 @@ export default function CueInspector({
   cues: Cues;
   tt: Translate;
 }) {
-  const { hasAudio, rendering, previewingId, generateCue, previewCue, updateCue, removeCue } = cues;
+  const { run } = useCommands();
+  const { hasAudio, rendering, previewingId, generateCue, previewCue, updateCue } = cues;
   const selectedCueSection = sections.find((section) => section.id === selectedCue.sectionId);
 
   return (
@@ -134,11 +136,7 @@ export default function CueInspector({
         >
           {previewingId === selectedCue.id ? tt('inspector.playing') : tt('inspector.play-cue')}
         </button>
-        <button
-          type="button"
-          className="btn danger-soft small"
-          onClick={() => removeCue(selectedCue.id)}
-        >
+        <button type="button" className="btn danger-soft small" onClick={() => run('delete')}>
           <UiIcon name="trash" size={14} />
           {tt('inspector.delete-cue')}
         </button>

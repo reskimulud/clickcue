@@ -1,3 +1,4 @@
+import * as editorCommands from '../content/i18n/editorCommands';
 import * as cueEditing from '../content/i18n/cueEditing';
 import * as preflight from '../content/i18n/preflight';
 import * as shared from '../content/i18n/shared';
@@ -22,6 +23,7 @@ export const translations = {
   en: {
     ...preflight.en,
     ...cueEditing.en,
+    ...editorCommands.en,
     ...shared.en,
     ...landing.en,
     ...studio.en,
@@ -31,6 +33,7 @@ export const translations = {
   id: {
     ...preflight.id,
     ...cueEditing.id,
+    ...editorCommands.id,
     ...shared.id,
     ...landing.id,
     ...studio.id,

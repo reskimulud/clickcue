@@ -23,7 +23,7 @@ export default function CueSelectionInspector({
       <h2>{tt('cueEdit.count', group.length)}</h2>
       <p>{names.join(' → ')}</p>
       <span className="pill">{tt('cueEdit.ready', group.filter(ready).length, group.length)}</span>
-      <CueActions commands={commands} tt={tt} compact />
+      <CueActions tt={tt} compact />
     </div>
   );
 }

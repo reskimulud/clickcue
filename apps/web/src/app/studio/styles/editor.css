@@ -261,3 +261,50 @@
 .zoom-control input[type='range'] {
   width: 104px;
 }
+
+.editor-icon-btn {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+/* 44px touch target without making the button bulky. */
+.editor-icon-btn::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
+
+.editor-icon-btn:enabled:not(.danger):hover {
+  border-color: rgba(148, 163, 184, 0.34);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--fg);
+}
+
+.editor-icon-btn.danger {
+  border-color: rgba(248, 113, 113, 0.26);
+  background: rgba(248, 113, 113, 0.07);
+  color: #fca5a5;
+}
+
+.editor-icon-btn.danger:hover {
+  border-color: rgba(248, 113, 113, 0.4);
+  background: rgba(248, 113, 113, 0.13);
+}
+
+.editor-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

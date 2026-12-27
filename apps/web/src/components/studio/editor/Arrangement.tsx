@@ -33,7 +33,6 @@ export default function Arrangement({
   mixer,
   tracks,
   cues,
-  addSection,
   tt,
 }: {
   commands: CueCommands;
@@ -44,7 +43,6 @@ export default function Arrangement({
   mixer: Mixer;
   tracks: References;
   cues: Cues;
-  addSection: () => void;
   tt: Translate;
 }) {
   const { selection, setSelection, pxPerSecond, setPxPerSecond } = editor;
@@ -81,7 +79,6 @@ export default function Arrangement({
         song={song}
         playback={playback}
         cues={cues}
-        addSection={addSection}
         timeline={timeline}
         pxPerSecond={pxPerSecond}
         setPxPerSecond={setPxPerSecond}
@@ -113,6 +110,7 @@ export default function Arrangement({
         <div className="arrange-scroll" ref={arrangeScrollRef}>
           <div className="arrange-content" style={{ width: contentWidth }}>
             <Ruler
+              setSelection={setSelection}
               timeline={timeline}
               selection={selection}
               pxPerSecond={pxPerSecond}
