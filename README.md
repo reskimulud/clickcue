@@ -356,7 +356,6 @@ docker compose up -d --build
 
 - Accounts and cross-device projects (prerequisite for any server-side features).
 - Remote MCP server so AI agents can help draft click tracks and cues for a song after login.
-- Explore Cloudflare R2 for self-hosting tutorial videos, captions, and thumbnails as an alternative to YouTube.
 
 ## Contributing
 
