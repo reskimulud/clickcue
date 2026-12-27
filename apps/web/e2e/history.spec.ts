@@ -1,21 +1,20 @@
 import { readFile } from 'node:fs/promises';
-import { parseMcue } from '../src/lib/mcue';
-import {
-  test,
-  expect,
-  studio,
-  button,
-  enterLive,
-  demo,
-  openDemo,
-  demoFile,
-  addTracks,
-} from './fixtures';
+import type { Page } from '@playwright/test';
+import { buildMcue, parseMcue } from '../src/lib/mcue';
+import { test, expect, studio, button, enterLive, demo, demoFile, addTracks } from './fixtures';
 
 test('@smoke @mobile restore a deleted section with cues, selection and rendered audio', async ({
   page,
 }) => {
-  await openDemo(page);
+  await studio(page);
+  const project = structuredClone(demo.project);
+  Object.assign(project.song.sections[1]!, { bpm: 90, beatsPerBar: 6, beatUnit: 8 });
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'mixed-tempo.mcue',
+    mimeType: 'application/zip',
+    buffer: Buffer.from(buildMcue(project, demo.audio)),
+  });
+  await expect(page.locator('.cue-block')).toHaveCount(2);
   await expect(button(page, 'Undo')).toBeDisabled();
   await expect(button(page, 'Redo')).toBeDisabled();
   const cue = page.locator('.cue-block').first();
@@ -43,7 +42,7 @@ test('@smoke @mobile restore a deleted section with cues, selection and rendered
   const download = page.waitForEvent('download');
   await button(page, 'Save .mcue').click();
   const saved = parseMcue(await readFile(await (await download).path()));
-  expect(saved.project.song).toEqual(demo.project.song);
+  expect(saved.project.song).toEqual(project.song);
   expect(saved.audio).toEqual(demo.audio);
 });
 
@@ -226,7 +225,7 @@ test('a failed import keeps history, successful replacement and reload start fre
   await expect(button(page, 'Redo')).toBeDisabled();
 });
 
-test('late Render all cannot overwrite edits and undo never generates speech', async ({ page }) => {
+async function delaySpeech(page: Page) {
   const item = Object.values(demo.audio)[0]!;
   const requests: string[] = [];
   let release!: () => void;
@@ -241,6 +240,11 @@ test('late Render all cannot overwrite edits and undo never generates speech', a
       headers: { 'Access-Control-Allow-Origin': '*' },
     });
   });
+  return { requests, release };
+}
+
+test('late Render all cannot overwrite edits and undo never generates speech', async ({ page }) => {
+  const { requests, release } = await delaySpeech(page);
   await studio(page);
   await button(page, '+ Cue at playhead').click();
   const text = page.getByLabel(/Cue text/);
@@ -263,20 +267,7 @@ test('late Render all cannot overwrite edits and undo never generates speech', a
 test('undo during bulk generation invalidates late results and stops the remaining queue', async ({
   page,
 }) => {
-  const item = Object.values(demo.audio)[0]!;
-  let release!: () => void;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  const requests: string[] = [];
-  await page.route('**/tts', async (route) => {
-    requests.push(route.request().postDataJSON().text);
-    await gate;
-    await route.fulfill({
-      json: { audioBase64: item.base64, mimeType: item.mimeType },
-      headers: { 'Access-Control-Allow-Origin': '*' },
-    });
-  });
+  const { requests, release } = await delaySpeech(page);
   await studio(page);
   for (const phrase of ['First', 'Second']) {
     await button(page, '+ Cue at playhead').click();
