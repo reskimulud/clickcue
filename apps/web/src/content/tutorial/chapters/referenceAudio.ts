@@ -85,8 +85,8 @@ export const referenceAudio: Chapter = {
       ),
       steps: [
         step(
-          'Select the waveform. Leave **Snap to beat grid** on and drag right to delay the file or left to start it earlier. Turn snapping off for smaller adjustments.',
-          'Pilih waveform. Aktifkan **Snap ke grid ketuk** lalu seret ke kanan agar file mulai lebih lambat atau ke kiri agar lebih awal. Matikan snap untuk penyesuaian kecil.',
+          'Select the waveform. Leave **Snap to beat grid** on and drag right to delay the file or left to start it earlier. Turn it off for smaller adjustments. The Snap control beside Play only affects the ruler and cues.',
+          'Pilih waveform. Aktifkan **Snap ke grid ketuk** lalu seret ke kanan agar file mulai lebih lambat atau ke kiri agar lebih awal. Matikan untuk penyesuaian kecil. Snap di samping Putar hanya memengaruhi ruler dan cue.',
           'reference',
         ),
         step(

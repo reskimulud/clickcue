@@ -44,18 +44,26 @@ export const timeline: Chapter = {
       ),
       steps: [
         step(
-          'Click the ruler one bar before the change. The playhead snaps to a beat and the section opens in the Inspector.',
-          'Klik ruler satu bar sebelum perpindahan. Playhead mengikuti ketukan dan bagian terbuka di Inspector.',
+          'Choose **Beat**, **½ beat** or **Off** under **Snap**. Click the ruler a bar before the change. The same setting applies when you add, drag or paste cues.',
+          'Pilih **Ketuk**, **½ ketuk**, atau **Mati** pada **Snap**. Klik ruler satu bar sebelum perpindahan. Pengaturan ini juga berlaku saat menambah, menggeser, atau menempel cue.',
           'ruler',
         ),
         step(
-          'Press **Play** in Editor. Playback starts at the playhead without a count-in. Watch elapsed time beside the total duration.',
-          'Tekan **Putar** di Editor. Pemutaran mulai dari playhead tanpa hitung masuk. Lihat waktu berjalan di samping durasi total.',
+          'Press **Play** in Editor. With looping off, playback starts at the playhead without a count-in. Watch elapsed time beside the total duration.',
+          'Tekan **Putar** di Editor. Saat loop mati, pemutaran mulai dari playhead tanpa hitung masuk. Lihat waktu berjalan di samping durasi total.',
           'play',
         ),
         step(
           'Press **Stop** or click another spot on the ruler to stop and reposition. After reaching the song end, pressing Play starts from the beginning.',
           'Tekan **Stop** atau klik posisi lain pada ruler untuk berhenti dan berpindah. Setelah lagu selesai, tombol Putar memulai lagu dari awal.',
+        ),
+        step(
+          'Choose **Loop this section** in the section menu, or open **Loop** and set A and B in seconds at least one beat apart. **Use playhead** copies the current position. Apply the range and press **Play**.',
+          'Pilih **Ulangi bagian ini** di menu bagian, atau buka **Loop** dan atur A serta B dalam detik dengan jarak minimal satu ketuk. **Pakai playhead** menyalin posisi saat ini. Terapkan rentang lalu tekan **Putar**.',
+        ),
+        step(
+          'Each pass starts at A without a count-in. A cue exactly at B stays silent. **Stop** keeps the range. Disable the loop for normal playback or clear it to remove the markers. Live Mode disables the loop.',
+          'Tiap putaran mulai dari A tanpa hitung masuk. Cue tepat di B tidak berbunyi. **Stop** mempertahankan rentang. Nonaktifkan loop untuk pemutaran biasa atau hapus loop untuk menghilangkan penanda. Mode Live menonaktifkan loop.',
         ),
       ],
       tip: pair(

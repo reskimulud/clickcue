@@ -10,6 +10,10 @@ Trace a failing gesture from [usePlayback](../../apps/web/src/components/studio/
 | References | Use `referenceSchedule` to translate timeline offsets to delay or buffer offset. Reconnect by fingerprint. | Restarting every reference from zero on seek, or keeping a detached source audible. | Seek before and after a positive offset, test a negative offset and a finished clip. |
 | Mixing | Apply the current gains and session mute at startup and during playback. Read post-fader levels. | Muting by overwriting a saved gain or visually updating a button without changing the graph. | Inspect bus gains, listen, stop and replay, then toggle Live Mode. |
 
+## Rehearsal
+
+Use the Editor range [A, B) for decoding and scheduling. Schedule each cycle from the original clock, seek references on each pass and end sources by B. Skip stale attacks after a stall. Check the [loop regression](../../apps/web/tests/loop.test.ts), including click-only recovery and the Live Mode bypass. A loop has no count-in.
+
 ## Cancellation and failures
 
 Follow the Studio request identifier and the abort signal of each PlaybackRun through asynchronous work. Check late success and rejection paths for stale writes, callbacks and errors. Stop sources, release owned resources and cancel timers and animation frames on stop or teardown. Reusable decoded buffers have a different lifetime from playing nodes. Check demo-to-video handoff and navigation away.

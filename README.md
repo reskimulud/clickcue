@@ -141,11 +141,19 @@ Use **⋯** in the timeline toolbar, cue selection bar or section inspector. On 
 
 Use Tab to focus a cue, section name or **⋯** button, then press Shift+F10 or the Menu key. Use ↑/↓, Home or End to navigate, Enter or Space to choose, Escape to return, or Tab to move on. The section menu offers **Move up** and **Move down** as alternatives to dragging.
 
+### Snap and rehearse
+
+Choose **Beat** (default), **½ beat** or **Off** beside Play. The grid follows the current section’s BPM and beat unit. Off uses full cue precision (1/960 beat). The grid applies to ruler clicks, cue additions, drags and the first cue of a paste. Switching grids leaves existing positions alone. Enter a **Tick** from 0 to 959 in the Inspector for finer timing. Waveforms keep their separate **Snap to beat grid** and manual reference offsets.
+
+Loop starts off. Choose **Loop this section** from a section menu or open **Loop** to set A and B in seconds. **Use playhead** copies the current position. Apply a range of at least one musical beat. **Play** starts at A without a count-in and repeats up to B. A cue at B belongs to the next passage. Audio tails stop at B.
+
+**Stop** keeps the range and loop setting. Disable looping for normal playback or clear the range to remove it. Live Mode disables looping and keeps its own count-in. New and Open reset the range and grid. These controls stay out of project history and saved files.
+
 ### Reuse cues in another section
 
 Click a cue, then Shift-click another to select the range in timeline order. Ctrl-click (Cmd-click on Mac) toggles individual cues. With focus in the cue lane or cue controls, Ctrl/Cmd+A selects all cues. On touch, choose **Select cues**, tap the blocks you want, then choose **Done**. Click **×**, click an empty spot in the lane or press Escape to clear the selection.
 
-Choose **Copy** or **Cut**, click the destination on the ruler, then choose **Paste**. The first cue lands on the beat nearest the playhead. The others keep their spacing in beats across tempo and meter changes. **Duplicate** starts one beat after the last selected cue. Cues can share a beat. If the group would extend past the last beat, choose an earlier destination or add bars and try again.
+Choose **Copy** or **Cut**, click the destination on the ruler, then choose **Paste**. The first cue follows Snap at the playhead. The others keep their spacing in beats across tempo and meter changes. **Duplicate** starts one beat after the last selected cue. Cues can share a beat. If the group would extend to or past the song end, choose an earlier destination or add bars and try again.
 
 Use Ctrl/Cmd+C, X, V or D to copy, cut, paste or duplicate. Delete and Backspace remove selected cues. Each group edit takes one undo step. Copies reuse available voice audio without requesting speech. The clipboard stays in this project through Live Mode and clears on reload, New or successful Open.
 
@@ -279,6 +287,7 @@ API logs include a `[Bootstrap]` warning when `GOOGLE_TTS_API_KEY` is missing, p
 
 - ZIP with no extra compression (MP3 is already compressed).
 - `project.json`: `format`, `id`, `updatedAt`, `song` (title, sections, cues, `references[]`, `clickGain`, `cueGain`), `audio` (cache key → mimeType). Each reference entry is `{ name, size, sha256, gain, offset }`; up to 32 unique references (deduped by SHA-256) are kept. All gains are clamped to 0–1.5 and reference offsets to ±3600 seconds; legacy projects without gain/offset fields use defaults 1 (click/cue) / 0.7 (reference gain) and 0 offset. Legacy single-reference projects (`reference` + `referenceGain` + `referenceOffset`) are migrated into `references[0]` on load. Mute state is not saved.
+- Format 1 keeps whole beats unchanged. A cue at `{"bar":2,"beat":1}` can move half a beat later with `{"bar":2,"beat":1,"tick":480}`. Each beat has 960 ticks. Missing, zero, non-integer or out-of-range ticks mean the whole beat. No migration is needed. Older readers ignore ticks and drop them on save. Keep a copy before using an older version and reopen the original in a current version to recover exact timing.
 - `audio/<cacheKey>.mp3`: TTS output referenced by cues.
 - Reference audio is stored only as fingerprints and metadata (`name`, `size`, `sha256`, `gain`, `offset`). When a project is opened on another device, each missing reference is matched by SHA-256; Chrome/Edge can remember a `FileSystemFileHandle` per reference, Safari/iPad re-picks the file.
 - Device TTS cache lives in IndexedDB (`tts`), project autosave in `kv`, reference handles in `handles` keyed by reference SHA-256.
