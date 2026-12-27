@@ -9,6 +9,7 @@ import { useCueClipboard } from './hooks/useCueClipboard';
 import { useEditor } from './hooks/useEditor';
 import PlaybackNotice from './PlaybackNotice';
 import StudioHeader from './StudioHeader';
+import EditorCommands from './editor/EditorCommands';
 import ProjectBar from './editor/ProjectBar';
 import Arrangement from './editor/Arrangement';
 import Inspector from './inspector/Inspector';
@@ -104,17 +105,16 @@ function Studio({ state }: { state: StudioProject }) {
       ) : null}
 
       {playback.mode === 'editor' ? (
-        <div
-          className="editor"
-          onPointerDownCapture={state.history.onPointerDownCapture}
-          onBlurCapture={state.history.finishTyping}
-          onKeyDownCapture={(event) => {
-            if (event.key === 'Enter' && !event.nativeEvent.isComposing)
-              state.history.finishTyping();
-          }}
+        <EditorCommands
+          state={state}
+          timeline={timeline}
+          commands={commands}
+          controls={controls}
+          actions={actions}
+          addCue={() => cues.addCueAtPlayhead(timeline, playback.playhead)}
+          tt={tt}
         >
           <ProjectBar
-            controls={controls}
             song={song}
             updateSong={updateSong}
             files={files}
@@ -132,7 +132,6 @@ function Studio({ state }: { state: StudioProject }) {
               mixer={mixer}
               tracks={tracks}
               cues={cues}
-              addSection={actions.addSection}
               tt={tt}
             />
             <Inspector
@@ -148,7 +147,7 @@ function Studio({ state }: { state: StudioProject }) {
               tt={tt}
             />
           </div>
-        </div>
+        </EditorCommands>
       ) : (
         <LiveMode
           song={song}

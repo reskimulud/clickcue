@@ -1,17 +1,17 @@
+import { MenuButton, useCommands } from './EditorCommands';
+import { ariaShortcut, shortcutHint } from '@/lib/editorCommands';
 import type { CueCommands } from '../hooks/useCueClipboard';
 import type { Translate } from '../types';
 
 type Props = { commands: CueCommands; tt: Translate };
 
-const shortcuts = { cut: 'x', copy: 'c', paste: 'v', duplicate: 'd', delete: 'Delete' };
-
-export function CueActions({ commands, tt, compact = false }: Props & { compact?: boolean }) {
-  const { selected, canPaste, run } = commands;
+export function CueActions({ tt, compact = false }: Pick<Props, 'tt'> & { compact?: boolean }) {
+  const { mac, enabled, run } = useCommands();
   return (
     <div className="cue-actions">
       {(['cut', 'copy', 'paste', 'duplicate', 'delete'] as const).map((action) => {
         if (compact && action === 'paste') return null;
-        const key = shortcuts[action];
+
         const label = tt('cueEdit.' + action);
         const hint = action === 'paste' ? tt('cueEdit.pasteHint') : label;
         return (
@@ -20,13 +20,9 @@ export function CueActions({ commands, tt, compact = false }: Props & { compact?
             type="button"
             className={action === 'delete' ? 'btn danger-soft small' : 'btn subtle small'}
             aria-label={action === 'delete' ? tt('cueEdit.deleteSelected') : undefined}
-            aria-keyshortcuts={
-              action === 'delete' ? 'Delete Backspace' : 'Control+' + key + ' Meta+' + key
-            }
-            title={
-              hint + ' (' + (action === 'delete' ? 'Delete' : 'Ctrl/⌘+' + key.toUpperCase()) + ')'
-            }
-            disabled={action === 'paste' ? !canPaste : !selected.size}
+            aria-keyshortcuts={ariaShortcut(action)}
+            title={hint + ' (' + shortcutHint(action, mac) + ')'}
+            disabled={!enabled(action)}
             onClick={() => run(action)}
           >
             {label}
@@ -38,7 +34,8 @@ export function CueActions({ commands, tt, compact = false }: Props & { compact?
 }
 
 export default function CueSelectionToolbar({ commands, tt }: Props) {
-  const { selected, selecting, run, toggleSelecting } = commands;
+  const { selected, selecting, toggleSelecting } = commands;
+  const { run, enabled } = useCommands();
   return (
     <div data-cue-actions role="group" aria-label={tt('cueEdit.group')} className="cue-toolbar">
       <div className="cue-selection-status">
@@ -50,6 +47,7 @@ export default function CueSelectionToolbar({ commands, tt }: Props) {
         >
           {tt(selecting ? 'cueEdit.done' : 'cueEdit.select')}
         </button>
+        <MenuButton menu="cue" disabled={!selected.size} />
         <span aria-live="polite">{tt('cueEdit.count', selected.size)}</span>
         <button
           type="button"
@@ -62,10 +60,15 @@ export default function CueSelectionToolbar({ commands, tt }: Props) {
           ×
         </button>
       </div>
-      <CueActions commands={commands} tt={tt} />
+      <CueActions tt={tt} />
       {selecting && (
         <div className="cue-selection-hint">
-          <button className="btn subtle small" type="button" onClick={() => run('all')}>
+          <button
+            className="btn subtle small"
+            type="button"
+            disabled={!enabled('all')}
+            onClick={() => run('all')}
+          >
             {tt('cueEdit.all')}
           </button>
           <span>{tt('cueEdit.hint')}</span>

@@ -1,17 +1,20 @@
+import { ariaShortcut } from '@/lib/editorCommands';
 import type { Timeline } from '@/lib/timeline';
-import type { Translate, Selection } from '../types';
+import type { Translate, Selection, SetSelection } from '../types';
 import { RULER_HEIGHT, CLICK_LANE_HEIGHT } from './trackLayout';
 import type { TrackDrag } from '../hooks/useTrackDrag';
 
 export default function Ruler({
   timeline,
   selection,
+  setSelection,
   pxPerSecond,
   handleRulerClick,
   tt,
 }: {
   timeline: Timeline;
   selection: Selection;
+  setSelection: SetSelection;
   pxPerSecond: number;
   handleRulerClick: TrackDrag['handleRulerClick'];
   tt: Translate;
@@ -39,9 +42,20 @@ export default function Ruler({
               }`}
               style={{ left, width }}
             >
-              <span className="ruler-section-name">
+              <button
+                type="button"
+                className="ruler-section-name"
+                data-section-id={span.section.id}
+                aria-keyshortcuts={ariaShortcut('menu')}
+                onClick={(event) => {
+                  // Pointer clicks bubble to the ruler for precise seeking.
+                  if (event.detail !== 0) return;
+                  event.stopPropagation();
+                  setSelection({ kind: 'section', id: span.section.id });
+                }}
+              >
                 {index + 1}. {span.section.name || tt('inspector.section')}
-              </span>
+              </button>
               {bars.map((bar) => (
                 <span key={bar} className="ruler-bar-label" style={{ left: (bar - 1) * barWidth }}>
                   {bar}

@@ -1,3 +1,4 @@
+import { MenuButton, useCommands } from '../editor/EditorCommands';
 import type { Section } from '@/lib/types';
 import { formatTime, type Timeline } from '@/lib/timeline';
 import type { Translate } from '../types';
@@ -18,14 +19,14 @@ export default function SectionInspector({
   actions: Sections;
   tt: Translate;
 }) {
-  const { openSectionCard, toggleCard, updateSection, duplicateSectionById, removeSection } =
-    actions;
+  const { run } = useCommands();
+  const { openSectionCard, toggleCard, updateSection } = actions;
   const selectedSectionIndexInSong = sections.indexOf(selectedSection);
   const selectedSectionDuration = timeline.spans[selectedSectionIndexInSong]?.duration ?? 0;
 
   return (
     <>
-      <div className="section-card-head">
+      <div className="section-card-head" data-section-id={selectedSection.id}>
         <button
           type="button"
           className="section-card-toggle"
@@ -53,10 +54,11 @@ export default function SectionInspector({
           <UiIcon name="chevron" size={16} />
         </button>
         <div className="section-head-actions">
+          <MenuButton menu="section" />
           <button
             type="button"
             className="section-icon-btn copy"
-            onClick={() => duplicateSectionById(selectedSection.id)}
+            onClick={() => run('duplicateSection')}
             aria-label={tt('inspector.copy-section')}
             title={tt('inspector.copy-section')}
           >
@@ -65,7 +67,7 @@ export default function SectionInspector({
           <button
             type="button"
             className="section-icon-btn danger"
-            onClick={() => removeSection(selectedSection.id)}
+            onClick={() => run('deleteSection')}
             aria-label={tt('inspector.delete-section')}
             title={tt('inspector.delete-section')}
           >

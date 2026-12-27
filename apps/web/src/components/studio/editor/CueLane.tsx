@@ -50,6 +50,7 @@ export default function CueLane({
         return (
           <button
             key={cue.id}
+            data-cue-id={cue.id}
             type="button"
             className={`cue-block ${
               commands.selected.has(cue.id) ? 'active' : ''

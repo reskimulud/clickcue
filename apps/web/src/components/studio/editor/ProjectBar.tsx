@@ -1,4 +1,5 @@
-import type { HistoryControls } from '../hooks/useHistoryControls';
+import { HelpButton, useCommands } from './EditorCommands';
+import { ariaShortcut, shortcutHint } from '@/lib/editorCommands';
 import type { Song } from '@/lib/types';
 import { formatTime } from '@/lib/timeline';
 import type { Translate } from '../types';
@@ -8,7 +9,6 @@ import type { ProjectFiles } from '../hooks/useProjectFiles';
 import type { Cues } from '../hooks/useCues';
 
 export default function ProjectBar({
-  controls,
   song,
   updateSong,
   files,
@@ -16,7 +16,6 @@ export default function ProjectBar({
   totalDuration,
   tt,
 }: {
-  controls: HistoryControls;
   song: Song;
   updateSong: StudioProject['updateSong'];
   files: ProjectFiles;
@@ -24,6 +23,7 @@ export default function ProjectBar({
   totalDuration: number;
   tt: Translate;
 }) {
+  const { mac, enabled, run } = useCommands();
   const { mcueInputRef, newProject, openMcueFile, saveMcue } = files;
   return (
     <div className="project-bar">
@@ -44,7 +44,7 @@ export default function ProjectBar({
           {(['undo', 'redo'] as const).map((action) => {
             const undo = action === 'undo';
             const label = tt('project.' + action);
-            const keys = undo ? 'Ctrl+Z / ⌘Z' : 'Ctrl+Shift+Z / ⌘⇧Z';
+            const keys = shortcutHint(action, mac);
             return (
               <button
                 key={action}
@@ -52,11 +52,9 @@ export default function ProjectBar({
                 className="btn subtle"
                 aria-label={label}
                 title={label + ' (' + keys + ')'}
-                aria-keyshortcuts={
-                  undo ? 'Control+z Meta+z' : 'Control+Shift+z Meta+Shift+z Control+y'
-                }
-                disabled={undo ? !controls.canUndo : !controls.canRedo}
-                onClick={() => controls.run(action)}
+                aria-keyshortcuts={ariaShortcut(action)}
+                disabled={!enabled(action)}
+                onClick={() => run(action)}
               >
                 <svg
                   width="18"
@@ -77,6 +75,7 @@ export default function ProjectBar({
               </button>
             );
           })}
+          <HelpButton />
         </div>
       </div>
       <div className="project-actions">
