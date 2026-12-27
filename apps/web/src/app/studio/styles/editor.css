@@ -135,9 +135,28 @@
   flex-wrap: wrap;
 }
 
+.project-heading {
+  display: flex;
+  align-items: flex-end;
+  flex: 1 1 320px;
+  max-width: 652px;
+  min-width: 0;
+  gap: 10px;
+}
+
 .project-title {
-  flex: 1 1 240px;
-  max-width: 560px;
+  flex: 1;
+}
+
+.history-controls {
+  display: flex;
+  gap: 4px;
+}
+
+.history-controls .btn {
+  width: 38px;
+  min-height: 36px;
+  padding: 0;
 }
 
 .editor .project-title input {

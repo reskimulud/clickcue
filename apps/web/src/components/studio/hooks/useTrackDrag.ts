@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useRef,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
@@ -30,6 +31,15 @@ export function useTrackDrag(
     startX: number;
     startOffset: number;
   } | null>(null);
+  useEffect(() => {
+    function cancel() {
+      cueDragRef.current = null;
+      refDragRef.current = null;
+    }
+    window.addEventListener('blur', cancel);
+    return () => window.removeEventListener('blur', cancel);
+  }, []);
+
   function handleRulerClick(event: ReactMouseEvent<HTMLDivElement>) {
     if (timeline.spans.length === 0) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -50,6 +60,7 @@ export function useTrackDrag(
     cue: Cue,
     time: number,
   ) {
+    if (!event.isPrimary || event.button !== 0) return;
     event.stopPropagation();
     if (playing) stopPlayback();
     setSelection({ kind: 'cue', id: cue.id });
@@ -79,6 +90,7 @@ export function useTrackDrag(
     event: ReactPointerEvent<HTMLButtonElement>,
     track: ReferenceTrack,
   ) {
+    if (!event.isPrimary || event.button !== 0) return;
     if (playing) stopPlayback();
     setSelection({ kind: 'reference', id: track.sha256 });
     event.currentTarget.setPointerCapture(event.pointerId);

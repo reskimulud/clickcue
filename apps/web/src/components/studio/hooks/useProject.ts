@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { createDefaultProject, type CueAudio, type Project } from '@/lib/types';
+import { renderIdentity, validateCueKeys, withRenders } from '@/lib/cueRenders';
+import { useProjectHistory } from './useProjectHistory';
+import type { Direction } from '@/lib/projectHistory';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createDefaultProject, type Cue, type CueAudio, type Project } from '@/lib/types';
 import { getLocale } from '@/lib/i18n';
 import { idbGet, idbSet } from '@/lib/storage';
 import { cleanProject, sanitizeSong } from '@/lib/mcue';
@@ -8,7 +11,13 @@ import { restoreReferences } from '../files';
 const SAVE_KEY = 'current';
 
 export function useProject() {
-  const [project, setProject] = useState<Project | null>(null);
+  const history = useProjectHistory();
+  const { reset, project: rawProject, dragging } = history;
+  const [renders, setRenders] = useState(new Map<string, string>());
+  const project = useMemo(
+    () => rawProject && withRenders(rawProject, renders),
+    [rawProject, renders],
+  );
   const [audioMap, setAudioMap] = useState<Record<string, CueAudio>>({});
   const [refFiles, setRefFiles] = useState<Record<string, File>>({});
   const session = useRef<{
@@ -16,21 +25,25 @@ export function useProject() {
     pending: Set<string>;
     revision: number;
   } | null>(null);
-  const loadProject = useCallback(async (next: Project, audio: Record<string, CueAudio>) => {
-    session.current?.controller.abort();
-    const controller = new AbortController();
-    const pending = new Set(next.song.references.map((track) => track.sha256));
-    session.current = { controller, pending, revision: 0 };
-    setProject(next);
-    setAudioMap(audio);
-    setRefFiles({});
-    const resolved = await restoreReferences(next.song.references, controller.signal);
-    if (controller.signal.aborted) return;
-    for (const key of Object.keys(resolved)) if (!pending.has(key)) delete resolved[key];
-    // A manual connection made while restoration ran always wins.
-    setRefFiles((current) => ({ ...resolved, ...current }));
-    pending.clear();
-  }, []);
+  const loadProject = useCallback(
+    async (next: Project, audio: Record<string, CueAudio>) => {
+      session.current?.controller.abort();
+      const controller = new AbortController();
+      const pending = new Set(next.song.references.map((track) => track.sha256));
+      session.current = { controller, pending, revision: 0 };
+      reset(next);
+      setRenders(new Map());
+      setAudioMap(audio);
+      setRefFiles({});
+      const resolved = await restoreReferences(next.song.references, controller.signal);
+      if (controller.signal.aborted) return;
+      for (const key of Object.keys(resolved)) if (!pending.has(key)) delete resolved[key];
+      // A manual connection made while restoration ran always wins.
+      setRefFiles((current) => ({ ...resolved, ...current }));
+      pending.clear();
+    },
+    [reset],
+  );
   function fileSession() {
     return session.current!;
   }
@@ -68,7 +81,8 @@ export function useProject() {
         }
       }
       if (cancelled) return;
-      const cleaned = cleanProject(next, restored);
+      const cleaned = cleanProject(await validateCueKeys(next), restored);
+      if (cancelled) return;
       await loadProject(cleaned, restored);
     })();
     return () => {
@@ -79,26 +93,42 @@ export function useProject() {
 
   // Autosave project metadata; cue audio stays in its own cache store.
   useEffect(() => {
-    if (!project) return;
+    if (!project || dragging) return;
     const timer = window.setTimeout(() => {
       const clean = cleanProject(project, audioMap);
       idbSet('kv', SAVE_KEY, clean).catch(() => undefined);
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [project, audioMap]);
-  function updateSong(update: (song: Project['song']) => Project['song']) {
-    setProject((prev) => (prev ? { ...prev, song: update(prev.song) } : prev));
+  }, [project, audioMap, dragging]);
+
+  function saveRender(cue: Cue, key: string, item: CueAudio) {
+    setAudioMap((prev) => ({ ...prev, [key]: item }));
+    setRenders((prev) => new Map(prev).set(renderIdentity(cue), key));
+  }
+
+  function step(direction: Direction) {
+    const target = history.targetSong(direction);
+    if (!target || dragging) return;
+    const active = fileSession();
+    active.revision++;
+    history.step(direction);
+    const retained = new Set(target.references.map((track) => track.sha256));
+    for (const key of active.pending) if (!retained.has(key)) active.pending.delete(key);
+    setRefFiles((files) =>
+      Object.fromEntries(Object.entries(files).filter(([key]) => retained.has(key))),
+    );
   }
 
   return project
     ? {
         project,
-        setProject,
+        history,
+        step,
         audioMap,
-        setAudioMap,
+        saveRender,
         refFiles,
         setRefFiles,
-        updateSong,
+        updateSong: history.updateSong,
         loadProject,
         fileSession,
       }

@@ -141,6 +141,14 @@
 }
 
 @media (pointer: coarse) {
+  .history-controls .btn {
+    width: 44px;
+    min-height: 44px;
+  }
+  .editor .project-title input {
+    height: 44px;
+  }
+
   .mute-btn {
     width: 28px;
     height: 28px;

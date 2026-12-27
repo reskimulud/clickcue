@@ -63,6 +63,7 @@ export default function MixerChannel({
       </button>
       <input
         className="track-gain"
+        data-history-drag
         type="range"
         min={0}
         max={MAX_GAIN}

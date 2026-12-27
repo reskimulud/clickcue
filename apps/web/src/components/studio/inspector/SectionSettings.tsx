@@ -19,7 +19,7 @@ export default function SectionSettings({
       <SectionStepper
         field="bpm"
         value={selectedSection.bpm}
-        onChange={(value) => updateSection(selectedSection.id, { bpm: value })}
+        onChange={(value, typing) => updateSection(selectedSection.id, { bpm: value }, typing)}
         tt={tt}
       />
       <div className="field">
@@ -65,7 +65,7 @@ export default function SectionSettings({
       <SectionStepper
         field="bars"
         value={selectedSection.bars}
-        onChange={(value) => updateSection(selectedSection.id, { bars: value })}
+        onChange={(value, typing) => updateSection(selectedSection.id, { bars: value }, typing)}
         tt={tt}
       />
       <div className="field">
@@ -95,7 +95,7 @@ function SectionStepper({
 }: {
   field: 'bars' | 'bpm';
   value: number;
-  onChange: (value: number) => void;
+  onChange: (value: number, typing?: boolean) => void;
   tt: Translate;
 }) {
   const bars = field === 'bars';
@@ -104,7 +104,7 @@ function SectionStepper({
   const id = 'section-' + field;
   function change(raw: string) {
     const number = numberOr(raw, bars ? 4 : 120);
-    onChange(Math.min(max, Math.max(min, bars ? Math.round(number) : number)));
+    onChange(Math.min(max, Math.max(min, bars ? Math.round(number) : number)), true);
   }
   return (
     <div className="field">

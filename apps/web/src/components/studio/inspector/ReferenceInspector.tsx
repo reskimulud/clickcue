@@ -195,6 +195,7 @@ export default function ReferenceInspector({
               <SpeakerIcon muted={false} />
             </span>
             <input
+              data-history-drag
               type="range"
               className="volume-range"
               min={0}

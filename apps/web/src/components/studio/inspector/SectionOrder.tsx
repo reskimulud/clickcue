@@ -62,6 +62,7 @@ export default function SectionOrder({
                   className="section-drag-handle"
                   aria-label={tt('inspector.drag-section')}
                   title={tt('inspector.drag-section')}
+                  data-history-drag
                   onPointerDown={(event) => handleSectionDragStart(event, section.id)}
                 >
                   <UiIcon name="grip" size={16} />

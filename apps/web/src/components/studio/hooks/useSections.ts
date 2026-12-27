@@ -6,7 +6,7 @@ import type { StudioProject } from './useProject';
 import type { Playback } from './usePlayback';
 
 export function useSections(
-  { project, setProject, updateSong }: StudioProject,
+  { project, updateSong }: StudioProject,
   tt: Translate,
   setSelection: SetSelection,
   { setLiveSection }: Playback,
@@ -36,29 +36,31 @@ export function useSections(
     setSelection({ kind: 'section', id });
   }
 
-  function updateSection(id: string, patch: Partial<Section>) {
-    updateSong((song) => ({
-      ...song,
-      sections: song.sections.map((section) =>
-        section.id === id ? { ...section, ...patch } : section,
-      ),
-    }));
+  function updateSection(id: string, patch: Partial<Section>, typing = 'name' in patch) {
+    updateSong(
+      (song) => ({
+        ...song,
+        sections: song.sections.map((section) =>
+          section.id === id ? { ...section, ...patch } : section,
+        ),
+      }),
+      typing ? JSON.stringify(['section', id, Object.keys(patch)[0]]) : undefined,
+    );
   }
 
   function duplicateSectionById(id: string) {
     const result = duplicateSection(project.song, id, tt('inspector.copy-prefix'));
     if (!result) return;
-    setProject((prev) => (prev ? { ...prev, song: result.song } : prev));
+    updateSong(() => result.song);
     setSelection({ kind: 'section', id: result.sectionId });
   }
 
   function reorderSection(id: string, target: number) {
-    setProject((prev) => {
-      if (!prev) return prev;
-      const { sections } = prev.song;
+    updateSong((song) => {
+      const { sections } = song;
       const from = sections.findIndex((section) => section.id === id);
-      if (from < 0 || from === target) return prev;
-      return { ...prev, song: { ...prev.song, sections: moveSection(sections, from, target) } };
+      if (from < 0 || from === target) return song;
+      return { ...song, sections: moveSection(sections, from, target) };
     });
   }
 
