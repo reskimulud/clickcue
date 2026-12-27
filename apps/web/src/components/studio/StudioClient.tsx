@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { buildTimeline } from '@/lib/timeline';
 import { t } from '@/lib/i18n';
 import { useLocale } from '@/components/hooks/useLocale';
@@ -10,6 +10,7 @@ import StudioHeader from './StudioHeader';
 import ProjectBar from './editor/ProjectBar';
 import Arrangement from './editor/Arrangement';
 import Inspector from './inspector/Inspector';
+import type { FixTarget } from './live/LiveWarnings';
 import LiveMode from './live/LiveMode';
 import { useProject, type StudioProject } from './hooks/useProject';
 import { useProjectFiles } from './hooks/useProjectFiles';
@@ -32,7 +33,7 @@ export default function StudioClient() {
 }
 
 function Studio({ state }: { state: StudioProject }) {
-  const { project, refFiles, updateSong } = state;
+  const { project, updateSong } = state;
   const { song } = project;
   const { locale, changeLocale } = useLocale();
   const tt = (key: string, ...args: unknown[]) => t(key, locale, ...args);
@@ -44,6 +45,27 @@ function Studio({ state }: { state: StudioProject }) {
   const mixer = useMixer(state);
   const cues = useCues(state, messages, setSelection);
   const playback = usePlayback(state, timeline, mixer.mix, messages, cues.stopPreview);
+  const pendingFocus = useRef<string | null>(null);
+  const fix: FixTarget = (selection) => {
+    if (selection) setSelection(selection);
+    if (selection?.kind === 'cue') pendingFocus.current = '[data-cue-generate]:enabled';
+    else if (selection?.kind === 'reference')
+      pendingFocus.current = '.ref-file-actions button:enabled';
+    else
+      pendingFocus.current = mixer.mix.muted.click
+        ? '.track-head-click .mute-btn'
+        : '.track-head-click .track-gain';
+    playback.changeMode('editor');
+  };
+  useEffect(() => {
+    if (playback.mode !== 'editor' || !pendingFocus.current) return;
+    const control =
+      document.querySelector<HTMLElement>(pendingFocus.current) ??
+      document.querySelector<HTMLElement>('.inspector textarea');
+    pendingFocus.current = null;
+    control?.focus();
+    control?.scrollIntoView({ block: 'center' });
+  }, [playback.mode]);
   const actions = useSections(state, tt, setSelection, playback);
   const tracks = useReferences(state, messages, setSelection, playback, mixer);
   const files = useProjectFiles(state, locale, messages, () => {
@@ -117,7 +139,8 @@ function Studio({ state }: { state: StudioProject }) {
           timeline={timeline}
           playback={playback}
           hasAudio={cues.hasAudio}
-          refFiles={refFiles}
+          state={state}
+          fix={fix}
           tt={tt}
         />
       )}

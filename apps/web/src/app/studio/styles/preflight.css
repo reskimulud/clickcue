@@ -1,0 +1,114 @@
+.live-sidebar {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.preflight {
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.preflight summary {
+  cursor: pointer;
+  padding: 16px;
+  font-weight: 650;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.check-overview {
+  display: block;
+  margin-left: 16px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.check-body {
+  padding: 0 16px 14px;
+  display: grid;
+  gap: 12px;
+}
+.preflight dl,
+.preflight p,
+.preflight dd {
+  margin: 0;
+}
+.preflight dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.preflight dd {
+  text-align: right;
+  color: var(--muted);
+  font-weight: 600;
+}
+.preflight .ready {
+  color: #6ee7b7;
+}
+.preflight .missing,
+.preflight .unsupported {
+  color: #fcd78d;
+}
+.preflight .failed {
+  color: #fda4af;
+}
+.preflight .checking,
+.check-result {
+  color: #93c5fd;
+}
+.check-result:empty {
+  display: none;
+}
+.check-result,
+.preflight .hint {
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.check-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.check-actions .btn {
+  flex: 1 1 110px;
+}
+.check-body .btn {
+  font-size: 13px;
+  min-height: 44px;
+  padding: 9px 10px;
+  white-space: normal;
+  line-height: 1.4;
+}
+.diagnostics summary {
+  font-size: 13px;
+  padding: 12px 0;
+  color: var(--muted);
+}
+.diagnostics dl > div {
+  font-size: 12px;
+}
+.preflight summary:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: -3px;
+  border-radius: 8px;
+}
+.click-rehearsal {
+  align-self: flex-start;
+  min-height: 44px;
+}
+.live-warning .btn {
+  min-height: 44px;
+}
+.live-warning {
+  flex-wrap: wrap;
+}
+.live .check-link {
+  display: none;
+}
+#preflight > details {
+  scroll-margin-top: 130px;
+}

@@ -41,9 +41,9 @@ test('@smoke Live Mode handles count-in, section jumps and keyboard transport', 
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('.live-section-name')).toHaveText('Intro');
   await page.keyboard.press('Escape');
-  await expect(page.getByText('Ready to start')).toBeVisible();
+  await expect(page.getByText('Stopped')).toBeVisible();
   await page.keyboard.press('Space');
   await expect(page.getByText('Now playing')).toBeVisible();
   await page.keyboard.press('Space');
-  await expect(page.getByText('Ready to start')).toBeVisible();
+  await expect(page.getByText('Stopped')).toBeVisible();
 });

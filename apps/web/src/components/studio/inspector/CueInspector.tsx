@@ -12,11 +12,13 @@ const LANGUAGE_OPTIONS = [
 
 export default function CueInspector({
   selectedCue,
+  broken,
   sections,
   cues,
   tt,
 }: {
   selectedCue: Cue;
+  broken: boolean;
   sections: Section[];
   cues: Cues;
   tt: Translate;
@@ -38,8 +40,12 @@ export default function CueInspector({
             )}
           </h2>
         </div>
-        <span className={`pill ${hasAudio(selectedCue) ? 'ok' : 'warn'}`}>
-          {hasAudio(selectedCue) ? tt('inspector.audio-ready') : tt('inspector.not-rendered')}
+        <span className={`pill ${!broken && hasAudio(selectedCue) ? 'ok' : 'warn'}`}>
+          {broken
+            ? tt('check.failed')
+            : hasAudio(selectedCue)
+              ? tt('inspector.audio-ready')
+              : tt('inspector.not-rendered')}
         </span>
       </div>
 
@@ -114,16 +120,17 @@ export default function CueInspector({
         <button
           type="button"
           className="btn primary small"
-          onClick={() => void generateCue(selectedCue)}
+          data-cue-generate
+          onClick={() => void generateCue(selectedCue, broken)}
           disabled={rendering !== null || !selectedCue.text.trim()}
         >
-          {tt('inspector.generate')}
+          {tt(broken ? 'check.repair' : 'inspector.generate')}
         </button>
         <button
           type="button"
           className="btn subtle small"
           onClick={() => previewCue(selectedCue)}
-          disabled={!hasAudio(selectedCue)}
+          disabled={broken || !hasAudio(selectedCue)}
         >
           {previewingId === selectedCue.id ? tt('inspector.playing') : tt('inspector.play-cue')}
         </button>

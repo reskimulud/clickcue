@@ -1,3 +1,9 @@
+import { useEffect } from 'react';
+import LiveWarnings, { type FixTarget } from './LiveWarnings';
+import { useWakeLock } from '../hooks/useWakeLock';
+import { usePreflight } from '../hooks/usePreflight';
+import type { StudioProject } from '../hooks/useProject';
+import PreflightPanel from './PreflightPanel';
 import type { Song } from '@/lib/types';
 import { formatTime, type Timeline } from '@/lib/timeline';
 import type { Translate } from '../types';
@@ -9,14 +15,16 @@ export default function LiveMode({
   timeline,
   playback,
   hasAudio,
-  refFiles,
+  state,
+  fix,
   tt,
 }: {
   song: Song;
   timeline: Timeline;
   playback: Playback;
   hasAudio: Cues['hasAudio'];
-  refFiles: Record<string, File>;
+  state: StudioProject;
+  fix: FixTarget;
   tt: Translate;
 }) {
   const {
@@ -28,7 +36,6 @@ export default function LiveMode({
     startPlayback,
     stopPlayback,
     goToSection,
-    changeMode: setMode,
   } = playback;
   const { sections, references } = song;
   const totalDuration = timeline.duration;
@@ -39,10 +46,15 @@ export default function LiveMode({
     ? livePos.time + 0.02
     : (timeline.spans[selectedSectionIndex]?.start ?? 0);
   const nextCue = timeline.cues.find((entry) => entry.time >= fromTime);
-  const missingCues = song.cues.filter((cue) => cue.text.trim() && !hasAudio(cue));
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+  const wake = useWakeLock();
+  const preflight = usePreflight(state, playback);
+  const { disconnected } = preflight;
   const sectionName = (id: string) =>
     sections.find((s) => s.id === id)?.name ?? tt('inspector.section');
-  const connectedReferences = references.filter((track) => refFiles[track.sha256]).length;
+  const connectedReferences = references.length - disconnected.length;
 
   return (
     <div className="live">
@@ -51,7 +63,7 @@ export default function LiveMode({
           <div>
             <span className="eyebrow" aria-live="polite">
               {playback.status === 'idle'
-                ? tt('live.status-ready')
+                ? tt('check.stopped')
                 : playback.status === 'playing'
                   ? playback.clickOnly
                     ? tt('playback.click-active')
@@ -78,6 +90,20 @@ export default function LiveMode({
           </div>
         </div>
 
+        <button
+          type="button"
+          className="btn subtle check-link"
+          onClick={() => {
+            const details = document.querySelector<HTMLDetailsElement>('#preflight > details');
+            if (details) {
+              details.open = true;
+              details.querySelector('summary')?.focus();
+              details.scrollIntoView({ block: 'start' });
+            }
+          }}
+        >
+          {tt('check.title')} ↓
+        </button>
         <div className="live-chips" aria-label={tt('aria.choose-section')}>
           {sections.map((section, index) => (
             <button
@@ -129,7 +155,7 @@ export default function LiveMode({
               >
                 <path d="M8 5.5v13l11-6.5z" />
               </svg>
-              {tt('live.start')}
+              {tt(playback.status === 'interrupted' ? 'check.resume' : 'live.start')}
             </button>
           )}
           <button
@@ -151,6 +177,16 @@ export default function LiveMode({
             />
             <span>{tt('live.count-in-option')}</span>
           </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={wake.enabled}
+              onChange={wake.toggle}
+              disabled={wake.status === 'unsupported'}
+              aria-describedby="wake-status"
+            />
+            {tt('check.wake')}
+          </label>
           {references.length > 0 ? (
             <span className={`pill ${connectedReferences === references.length ? 'ok' : 'warn'}`}>
               {connectedReferences === references.length
@@ -162,24 +198,12 @@ export default function LiveMode({
           )}
         </div>
 
-        {connectedReferences < references.length ? (
-          <div className="live-warning">
-            <span>{tt('live.reference-warning', references.length - connectedReferences)}</span>
-            <button type="button" className="btn subtle small" onClick={() => setMode('editor')}>
-              {tt('inspector.go-editor')}
-            </button>
-          </div>
-        ) : null}
-
-        {missingCues.length > 0 ? (
-          <div className="live-warning error">
-            <span>{tt('live.missing-cues', missingCues.length)}</span>
-            <button type="button" className="btn subtle small" onClick={() => setMode('editor')}>
-              {tt('inspector.go-editor')}
-            </button>
-          </div>
-        ) : null}
-
+        <span role="status" className="hint check-result" id="wake-status">
+          {wake.status === 'off'
+            ? null
+            : tt(wake.status === 'unsupported' ? 'check.noWake' : 'check.' + wake.status)}
+        </span>
+        <LiveWarnings data={preflight} playback={playback} fix={fix} song={song} tt={tt} />
         <div className="next-cue">
           <span className="eyebrow">{tt('inspector.next-cue')}</span>
           {nextCue ? (
@@ -215,14 +239,17 @@ export default function LiveMode({
         </div>
       </section>
 
-      <aside className="panel live-notes" aria-label={tt('aria.stage-notes')}>
-        <h2>{tt('inspector.stage-notes-title')}</h2>
-        <ul>
-          <li>{tt('inspector.stage-notes-1')}</li>
-          <li>{tt('inspector.stage-notes-2')}</li>
-          <li>{tt('inspector.stage-notes-3')}</li>
-        </ul>
-      </aside>
+      <div className="live-sidebar">
+        <PreflightPanel data={preflight} playback={playback} tt={tt} />
+        <aside className="panel live-notes" aria-label={tt('aria.stage-notes')}>
+          <h2>{tt('inspector.stage-notes-title')}</h2>
+          <ul>
+            <li>{tt('inspector.stage-notes-1')}</li>
+            <li>{tt('inspector.stage-notes-2')}</li>
+            <li>{tt('inspector.stage-notes-3')}</li>
+          </ul>
+        </aside>
+      </div>
     </div>
   );
 }

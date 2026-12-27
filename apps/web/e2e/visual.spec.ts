@@ -48,6 +48,7 @@ for (const [width, height] of sizes) {
       await check('arrangement');
     }
     await enterLive(page);
+    await expect(page.locator('[data-check=assets] dd')).not.toHaveText('Checking…');
     await check('live');
   });
 }

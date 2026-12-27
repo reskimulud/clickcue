@@ -1,3 +1,4 @@
+import { useSoundCheck } from './useSoundCheck';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { PlaybackError, type PlaybackFailure } from '@/lib/audioDecode';
 import { positionAt, type Timeline } from '@/lib/timeline';
@@ -6,12 +7,13 @@ import type { Mode, StudioMessages } from '../types';
 import type { StudioProject } from './useProject';
 
 export function usePlayback(
-  { project, audioMap, refFiles }: StudioProject,
+  state: StudioProject,
   timeline: Timeline,
   mix: TrackMix,
   { tt, notify }: StudioMessages,
   stopPreview: () => void,
 ) {
+  const { project, audioMap, refFiles } = state;
   const [mode, setMode] = useState<Mode>('editor');
   const [phase, setPhase] = useState<'idle' | 'starting' | 'playing'>('idle');
   const [failure, setFailure] = useState<PlaybackFailure | null>(null);
@@ -24,6 +26,7 @@ export function usePlayback(
   const [playhead, setPlayhead] = useState(0);
   const engineRef = useRef<PlaybackEngine | null>(null);
 
+  const checks = useSoundCheck(state, engineRef);
   useEffect(() => {
     engineRef.current?.retainReferences(refFiles);
   }, [refFiles]);
@@ -62,6 +65,7 @@ export function usePlayback(
   }
 
   function stopPlayback() {
+    checks.stop();
     request.current++;
     engineRef.current?.stop();
     setPhase('idle');
@@ -75,6 +79,7 @@ export function usePlayback(
       return;
     }
     const live = startTime === undefined;
+    checks.stop();
     stopPreview();
     if (live) setLiveSection(startSectionIndex);
     else setPlayhead(startTime);
@@ -124,7 +129,7 @@ export function usePlayback(
     }
   }
 
-  function retry(onlyClick = false) {
+  function retry(onlyClick = failure?.kind === 'interrupted' && clickOnly) {
     if (mode === 'live') void play(liveSection, undefined, onlyClick);
     else void play(Math.max(0, positionAt(timeline, playhead).sectionIndex), playhead, onlyClick);
   }
@@ -140,7 +145,11 @@ export function usePlayback(
   }
 
   function startPlayback(index: number) {
-    return play(Math.max(0, Math.min(index, project.song.sections.length - 1)));
+    return play(
+      Math.max(0, Math.min(index, project.song.sections.length - 1)),
+      undefined,
+      failure?.kind === 'interrupted' && clickOnly,
+    );
   }
 
   function goToSection(index: number) {
@@ -156,6 +165,12 @@ export function usePlayback(
   }
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      stopPlayback();
+      return;
+    }
+    if (event.repeat && event.code === 'Space') return;
     const target = event.target as HTMLElement | null;
     if (
       target &&
@@ -165,7 +180,7 @@ export function usePlayback(
     }
     if (event.code === 'Space') {
       // Let a focused button/link use native Space activation.
-      if (target && ['BUTTON', 'A'].includes(target.tagName)) return;
+      if (target && ['BUTTON', 'A', 'SUMMARY'].includes(target.tagName)) return;
       event.preventDefault();
       if (playing) stopPlayback();
       else void startPlayback(liveSection);
@@ -175,9 +190,6 @@ export function usePlayback(
     } else if (event.key === 'ArrowLeft' || event.key.toLowerCase() === 'p') {
       event.preventDefault();
       goToSection(liveSection - 1);
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      stopPlayback();
     }
   });
   useEffect(() => {
@@ -196,6 +208,8 @@ export function usePlayback(
   }
 
   return {
+    checks,
+    clickLevel: mix.muted.click ? 0 : mix.clickGain,
     mode,
     changeMode,
     playing,

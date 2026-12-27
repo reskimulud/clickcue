@@ -25,8 +25,8 @@ export const liveMode: Chapter = {
           'offline',
         ),
         step(
-          'Select **Live Mode**. The top panel shows the current section and time. Check the connected reference count and read the next cue below the controls.',
-          'Pilih **Mode Live**. Panel atas menampilkan bagian dan waktu saat ini. Cek jumlah referensi terhubung dan baca cue berikutnya di bawah kontrol.',
+          'Select **Live Mode**. Choose **Check audio** in the preflight panel. This checks files silently. Lower the monitor volume and choose **Sound check** to listen for left, right and both channels.',
+          'Pilih **Mode Live**. Pilih **Periksa audio** di panel cek kesiapan. Pemeriksaan file ini tidak berbunyi. Kecilkan volume monitor lalu pilih **Cek suara** untuk mendengar kanal kiri, kanan, dan keduanya.',
           'live',
         ),
         step(
@@ -37,8 +37,8 @@ export const liveMode: Chapter = {
       ],
       important: true,
       tip: pair(
-        'The demo shows an unresolved warning. A cue without rendered audio will stay silent even when its text is visible.',
-        'Gambar demo memperlihatkan peringatan yang belum diatasi. Cue tanpa audio hasil render tetap diam meskipun teksnya terlihat.',
+        'Use **Keep screen awake** if supported. After an interruption, choose **Restart this section** when ready. The selected count-in applies again.',
+        'Aktifkan **Jaga layar tetap menyala** jika didukung. Setelah gangguan, pilih **Mulai ulang bagian ini** saat siap. Pengaturan hitung masuk tetap berlaku.',
       ),
     },
     {

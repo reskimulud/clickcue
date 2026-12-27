@@ -149,9 +149,7 @@ for (const action of ['stop', 'restart', 'jump']) {
         action === 'jump' ? 'Verse' : 'Intro',
       );
       await expect.poll(mix).toEqual(action === 'stop' ? [] : [100, 85, 100]);
-      await expect(
-        page.getByText(action === 'stop' ? 'Ready to start' : 'Now playing'),
-      ).toBeVisible();
+      await expect(page.getByText(action === 'stop' ? 'Stopped' : 'Now playing')).toBeVisible();
     });
   }
 }
