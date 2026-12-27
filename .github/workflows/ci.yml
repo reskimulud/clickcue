@@ -64,6 +64,8 @@ jobs:
           pulseaudio --start --exit-idle-time=-1
       - name: Browser, visual and accessibility checks
         run: npm run test:e2e
+      - name: Account prototype with the production Studio
+        run: npm run test:e2e -w @clickcue/prototype
       - uses: actions/upload-artifact@v7
         if: always()
         with:
