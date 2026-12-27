@@ -1,6 +1,6 @@
 # Engineering conventions
 
-Start with [the source tree](../architecture.md#web-source-tree) and [contributor conventions](../../CONTRIBUTING.md#project-conventions). Run npm workspace scripts from the root using Node 26. CI pins the exact version in [ci.yml](../../.github/workflows/ci.yml). Use `npm ci` for a clean setup. Discuss new runtime dependencies first. Pin approved versions and review the lockfile diff.
+Use [the source tree](../architecture.md#web-source-tree) to place new code and [contributor conventions](../../CONTRIBUTING.md#project-conventions) for anything not covered here. Run npm workspace scripts from the root using Node 26. CI pins the exact version in [ci.yml](../../.github/workflows/ci.yml). Use `npm ci` for a clean setup. Discuss new runtime dependencies first. Pin approved versions and review the lockfile diff.
 
 | Area | Do | Avoid | Verify |
 | --- | --- | --- | --- |

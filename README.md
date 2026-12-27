@@ -186,7 +186,7 @@ See the [source tree and feature boundaries](docs/architecture.md) and the [test
 
 ### Prerequisites
 
-- Node.js 26 LTS (or Node 25+; NestJS 12 requires at least 20.19 / 22.12)
+- Node.js 26 LTS
 - npm
 - Optional: a Google Cloud API key with Cloud Text-to-Speech enabled (needed for voice generation; everything else works without it)
 

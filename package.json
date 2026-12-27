@@ -30,7 +30,7 @@
     "format": "prettier \"**/*.{ts,tsx,js,mjs,css}\" --write",
     "format:check": "prettier \"**/*.{ts,tsx,js,mjs,css}\" --check",
     "typecheck": "npm run typecheck --workspaces",
-    "check:structure": "node scripts/check-structure.mjs",
+    "check:structure": "node scripts/check-structure.mjs && node scripts/check-guidance.mjs",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run check:structure && npm test && npm run audit:ci",
     "test:e2e": "playwright test --config apps/web/playwright.config.ts",
     "test:visual": "npm run test:e2e -- --project=chromium --grep @visual",

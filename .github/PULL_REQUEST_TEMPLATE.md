@@ -16,6 +16,7 @@
 ## Verification
 
 <!-- Replace each row with an actual result, or give a reason for skipping it.
+     Write Pending for a check that has not run yet, also in a draft. Never describe a result you did not see.
      For a check covered only by CI, name the job and its result on the latest commit.
      Include relevant regression cases, browser/device scope and sanitized screenshots for UI changes. -->
 

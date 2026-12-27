@@ -13,20 +13,6 @@ Read [AGENTS.md](../../AGENTS.md) first. Its [issue conversation](workflow.md#fi
 
 Discovery depends on the tool version, settings and working directory. Confirm what loaded. The tracked files in `.agents/skills/<name>/SKILL.md` are the shared procedures. Reading them directly works without installing plugins or copying rules into tool-specific directories. An agent with no way to ask a required question should pause for a human response.
 
-## Skill index
-
-| Task | Procedure |
-| --- | --- |
-| Start a contribution or pick up a reported issue | [clickcue-onboarding](../../.agents/skills/clickcue-onboarding/SKILL.md) |
-| UI, CSS, localization, accessibility or tutorial | [clickcue-frontend](../../.agents/skills/clickcue-frontend/SKILL.md) |
-| Playback timing, mixer, demo or audio lifecycle | [clickcue-audio](../../.agents/skills/clickcue-audio/SKILL.md) |
-| Voice requests, limits, provider or Fastify | [clickcue-api](../../.agents/skills/clickcue-api/SKILL.md) |
-| Save, import, recovery, offline files or compatibility | [clickcue-project-format](../../.agents/skills/clickcue-project-format/SKILL.md) |
-| Choose checks, reproduce a failure or review evidence | [clickcue-testing](../../.agents/skills/clickcue-testing/SKILL.md) |
-| Branch, commit, publish or review a PR | [clickcue-pull-request](../../.agents/skills/clickcue-pull-request/SKILL.md) |
-
-Combine procedures when ownership crosses boundaries. For example, an incorrect mute button needs both the UI and audio procedures. Keep the same issue context throughout.
-
 ## Walkthroughs for reviewers
 
 Start a fresh session from each entry point. Use an example issue as input or simulate the conversation without creating or changing a public issue. Compare the first response, scope, files and proposed checks against this table. Check tool discovery separately from reading files manually.
@@ -51,4 +37,5 @@ The author changing a rule updates its owning document and affected links in the
 - [ ] Changed paths, clock behavior or ownership match [architecture](../architecture.md) and [audio](audio-engine.md).
 - [ ] Commands, limits and examples match package scripts, CI, contributor guidance and skill references.
 - [ ] All entry points reach the same intake and verification steps. Preserve Next.js managed blocks. Remove stale copies of rules.
-- [ ] Check relative links and examples from a clean checkout. Record which tool integrations were tested directly and which were reviewed manually.
+- [ ] Feature details go under [Studio editor behavior](../architecture.md#studio-editor-behavior) and [Feature checks](../testing.md#feature-checks), not in sections that every change reads.
+- [ ] `npm run check:structure` passes for links and size limits. Check examples from a clean checkout. Record which tool integrations were tested directly and which were reviewed manually.
