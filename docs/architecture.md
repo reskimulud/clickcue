@@ -39,6 +39,16 @@ apps/web/src/
 
 Language and reading progress use separate local storage keys. The preferences helper listens for updates from other tabs and signals changes in the current tab. When storage is blocked, changes survive client navigation until a full reload.
 
+### Content changes
+
+Add UI messages to the matching file in [content/i18n](../apps/web/src/content/i18n). English defines the keys. Supply the Indonesian translations with the same placeholder sequence. The shared translation helper is in [lib/i18n.ts](../apps/web/src/lib/i18n.ts).
+
+Edit lessons in [tutorial/chapters](../apps/web/src/content/tutorial/chapters). Register new chapters in reading order in `lessons.ts`. Slugs identify static URLs, saved progress and poster assets. Keep them stable. Supply both languages for lesson copy and screenshot descriptions. Check the [poster mapping](../apps/web/src/content/tutorial/social.ts) when adding a video.
+
+## Studio editor behavior
+
+Read the part that covers the feature you are changing.
+
 ### Editor commands
 
 [EditorCommands](../apps/web/src/components/studio/editor/EditorCommands.tsx) mounts only in the Editor. Its [command hook](../apps/web/src/components/studio/hooks/useEditorCommands.ts) routes buttons, shortcuts and context menus to existing history, clipboard and section operations. Keep labels, menu order and shortcut mappings in [editorCommands.ts](../apps/web/src/lib/editorCommands.ts). The keyboard listener defers to native text editing, composition, drags and open dialogs. Menus use a modal dialog and return focus to the opener, a neighboring item or the timeline actions button. Live Mode owns its own transport shortcuts.
@@ -62,12 +72,6 @@ The [scheduler](../apps/web/src/lib/loopScheduler.ts) builds one ordered list fo
 Undo and redo share 100 steps and an estimated 8 MiB budget. Each entry counts twice the JSON string length of the song and selection, including shared records. The estimate excludes the active project, transient drag state, engine memory and JavaScript object overhead. Distant steps expire first. An individual snapshot larger than the budget cannot be kept. Zoom, playhead, session mute, decoded buffers, reference files and file handles stay outside history.
 
 [useProject](../apps/web/src/components/studio/hooks/useProject.ts) resets the stacks on project replacement. [Cue render bindings](../apps/web/src/lib/cueRenders.ts) match generated audio by cue ID and normalized speech inputs. A late render cannot replace the song. History traversal invalidates pending render and file operations. The current song alone goes through `cleanProject` for autosave and portable files.
-
-### Content changes
-
-Add UI messages to the matching file in [content/i18n](../apps/web/src/content/i18n). English defines the keys. Supply the Indonesian translations with the same placeholder sequence. The shared translation helper is in [lib/i18n.ts](../apps/web/src/lib/i18n.ts).
-
-Edit lessons in [tutorial/chapters](../apps/web/src/content/tutorial/chapters). Register new chapters in reading order in `lessons.ts`. Slugs identify static URLs, saved progress and poster assets. Keep them stable. Supply both languages for lesson copy and screenshot descriptions. Check the [poster mapping](../apps/web/src/content/tutorial/social.ts) when adding a video.
 
 ## Audio and storage boundaries
 

@@ -26,12 +26,14 @@ On Linux, install `fonts-dejavu-core` for the arrow symbols missing from the bun
 | `npm run lint` | ESLint, Next.js Core Web Vitals, React Hooks, TypeScript and unhandled promises in application code |
 | `npm run format:check` | Prettier for JS, TS, TSX and CSS |
 | `npm run typecheck` | Next.js route types and both workspaces, including tests |
-| `npm run check:structure` | File size limits for code, catalogs and styles |
+| `npm run check:structure` | File size limits, plus links and headings in Markdown files |
 | `npm test` | Node unit tests for web and API |
 | `npm run test:quick` | The same unit tests with one dot per pass and full details for each failure |
 | `npm run audit:ci` | High and critical production dependency advisories |
 
 Use `npm run lint:fix` or `npm run format` to apply automated fixes, then review the diff. ESLint fails on any error or warning. The root TypeScript dependency supports the lint parser. Each workspace uses its own compiler for type checking and builds.
+
+Type checking and builds can rewrite `apps/web/next-env.d.ts`. Leave that change out of your commit.
 
 Run `npm run test:coverage` separately to check the same minimum as CI. Node measures line coverage independently for `apps/api/src` and `apps/web/src/lib`, including unloaded files. Each workspace must reach **80%**. The web figure covers library code only. Playwright checks React components and browser behavior separately. API tests use Fastify injection and mocked outbound calls, so they need no live server or credentials.
 
@@ -58,6 +60,8 @@ The [structure check](../scripts/check-structure.mjs) fails on files over these 
 | API services and the audio engine | 400 |
 | Test and spec files | 450 |
 
+The [guidance check](../scripts/check-guidance.mjs) limits `AGENTS.md` to 5,000 bytes and each `SKILL.md` to 3,000 bytes. Shorten or move text instead of raising a limit.
+
 ## Browser suites
 
 | Command | Scope |
@@ -72,11 +76,11 @@ Pull requests and pushes to `main` run the default suite. Weekly and manual GitH
 
 The [fixtures](../apps/web/e2e/fixtures.ts) use the bundled Sound Check project and short WAV pulses. Tests stub TTS, YouTube and external font requests. Unexpected TTS calls and uncaught page errors fail the test. The offline scenario enables the service worker and checks an IndexedDB autosave before reloading without network access.
 
-Run `npm run benchmark:audio` after a production build for the optional [multitrack playback benchmark](audio-performance-audit.md). It uses Chromium, generated local WAVs and a disposable browser profile. Start with `npm run benchmark:audio -- -g "stereo-1$"` on a constrained device. The fixture budget covers one decoded PCM set. Allow extra memory for file reads and browser overhead. The benchmark runs separately from CI.
-
-Follow the [Live Mode checklist](live-preflight.md) for silent checks, sound tests, offline preparation and recovery. The offline tests also exercise a missing stylesheet and missing IndexedDB clips. Use only disposable profiles for these tests.
-
 Playback tests inspect the running Web Audio graph. For audio changes, also listen on a real device to check timing, latency and output routing. For accessibility changes, check keyboard focus, zoom and screen reader behavior alongside axe results. Mobile emulation cannot verify physical touch or audio hardware.
+
+## Feature checks
+
+Run the checks for the feature you changed.
 
 ### Snap and rehearsal
 
@@ -93,6 +97,12 @@ After building, run `npm run test:e2e -- --project=chromium --project=mobile cue
 ### Project history
 
 Run `npm run test:e2e -- --project=chromium --project=mobile history.spec.ts` after building. Check a mixed-tempo section deletion and round trip, one-step drags, cancellation, native text undo, delayed speech responses, reference reconnection and autosave after undo. The unit tests in `projectHistory.test.ts` check both history limits with synthetic songs. On physical devices, verify touch target reachability and screen reader announcements of disabled controls in both languages.
+
+### Benchmark and Live Mode
+
+Run `npm run benchmark:audio` after a production build for the optional [multitrack playback benchmark](audio-performance-audit.md). It uses Chromium, generated local WAVs and a disposable browser profile. Start with `npm run benchmark:audio -- -g "stereo-1$"` on a constrained device. The fixture budget covers one decoded PCM set. Allow extra memory for file reads and browser overhead. The benchmark runs separately from CI.
+
+Follow the [Live Mode checklist](live-preflight.md) for silent checks, sound tests, offline preparation and recovery. The offline tests also exercise a missing stylesheet and missing IndexedDB clips. Use only disposable profiles for these tests.
 
 ## Reviewing failures and screenshots
 

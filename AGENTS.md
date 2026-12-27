@@ -14,6 +14,7 @@
 
 | Change | Read first |
 | --- | --- |
+| Issue or scope not settled | [onboarding skill](.agents/skills/clickcue-onboarding/SKILL.md) |
 | UI, styles or copy | [web rules](apps/web/AGENTS.md), [frontend skill](.agents/skills/clickcue-frontend/SKILL.md) |
 | Playback, mixer or timing | web rules, [audio skill](.agents/skills/clickcue-audio/SKILL.md) |
 | Saving, import or offline | web rules, [project format skill](.agents/skills/clickcue-project-format/SKILL.md) |
