@@ -5,7 +5,7 @@ import { createDefaultProject, defaultCue } from '../src/lib/types';
 export class AudioClock extends EventTarget {
   currentTime = 0;
   state = 'running';
-  starts: { type: string; time: number; offset: number; buffer?: AudioBuffer }[] = [];
+  starts: { type: string; time: number; offset: number; end?: number; buffer?: AudioBuffer }[] = [];
   disconnected = 0;
   decodeCount = 0;
   closed = 0;
@@ -31,6 +31,7 @@ export class AudioClock extends EventTarget {
       value: 1,
       setValueAtTime() {},
       exponentialRampToValueAtTime() {},
+      linearRampToValueAtTime() {},
       setTargetAtTime() {},
     };
     return { gain, connect: (dest: unknown) => dest, disconnect() {} };
@@ -42,15 +43,19 @@ export class AudioClock extends EventTarget {
     return { ...this.createGain(), pan: { value: 0 } };
   }
   createOscillator() {
+    let entry: AudioClock['starts'][number] | undefined;
     const source = {
       ...this.createGain(),
       frequency: { setValueAtTime() {} },
       buffer: undefined as AudioBuffer | undefined,
       start: (time: number, offset?: number) => {
         const type = !source.buffer ? 'click' : offset === undefined ? 'cue' : 'reference';
-        this.starts.push({ type, time, offset: offset ?? 0, buffer: source.buffer });
+        entry = { type, time, offset: offset ?? 0, buffer: source.buffer };
+        this.starts.push(entry);
       },
-      stop() {},
+      stop(end?: number) {
+        if (entry && end !== undefined) entry.end = end;
+      },
       disconnect: () => this.disconnected++,
     };
     return source;

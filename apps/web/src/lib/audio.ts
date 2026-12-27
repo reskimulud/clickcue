@@ -1,5 +1,7 @@
+import type { LoopRange } from './loopRange';
+import { scheduler, score, startReference, fadeOut } from './loopScheduler';
 import { AudioCache, PlaybackError } from './audioDecode';
-import { resumeAudio } from './audioRun';
+import { playbackStart, resumeAudio } from './audioRun';
 import {
   buildTimeline,
   positionAt,
@@ -29,6 +31,7 @@ export interface PlaybackOptions {
   startSectionIndex: number;
   /** Optional timeline start (editor playhead). When set, count-in still uses that section. */
   startTime?: number;
+  loop?: LoopRange;
   /** Bus volumes and session mute state; falls back to song gains, unmuted. */
   mix?: TrackMix;
   countIn: boolean;
@@ -38,9 +41,6 @@ export interface PlaybackOptions {
   onPosition: (position: PlaybackPosition) => void;
   onEnded: () => void;
 }
-
-type EngineEvent =
-  { time: number; kind: 'accent' | 'beat' | 'sub' } | { time: number; kind: 'cue'; cue: Cue };
 
 export class PlaybackEngine {
   readonly cache = new AudioCache();
@@ -95,18 +95,7 @@ class PlaybackRun {
 
   async start(options: PlaybackOptions, context?: AudioContext): Promise<void> {
     this.mix = mixer.normalizeMix(options.mix ?? mixer.songMix(options.song));
-    const timeline = buildTimeline(options.song);
-    if (timeline.spans.length === 0) throw new Error('Add at least one song section.');
-    const targetTime =
-      options.startTime !== undefined
-        ? Math.min(Math.max(options.startTime, 0), Math.max(0, timeline.duration - 1e-6))
-        : undefined;
-    const startIndex =
-      targetTime !== undefined
-        ? Math.max(0, positionAt(timeline, targetTime).sectionIndex)
-        : Math.min(Math.max(options.startSectionIndex, 0), timeline.spans.length - 1);
-    const target = timeline.spans[startIndex]!;
-    const startAt = targetTime ?? target.start;
+    const { timeline, loop, target, startAt } = playbackStart(options);
 
     // Create/resume inside the user gesture before awaiting decodes (required on iPadOS Safari).
     const ctx = context ?? new AudioContext({ latencyHint: 'interactive' });
@@ -125,7 +114,7 @@ class PlaybackRun {
       if (this.stopped) return;
       unlocked = true;
       const { signal } = this.controller;
-      await this.cache.prepare(ctx, signal, options, timeline.cues, startAt);
+      await this.cache.prepare(ctx, signal, options, timeline.cues, startAt, loop?.end);
       if (this.stopped) return;
       if (ctx.state !== 'running') throw new PlaybackError({ kind: 'interrupted' });
 
@@ -151,7 +140,7 @@ class PlaybackRun {
       const clickBus = this.buses.click!;
       const cueBus = this.buses.cue!;
 
-      const countInBeats = options.countIn ? Math.max(1, target.section.beatsPerBar) : 0;
+      const countInBeats = options.countIn && !loop ? Math.max(1, target.section.beatsPerBar) : 0;
       const countInDuration = countInBeats * target.beatDuration;
       const countInStart = ctx.currentTime + 0.12;
       const targetCtxTime = countInStart + countInDuration;
@@ -166,52 +155,18 @@ class PlaybackRun {
         );
       }
 
-      const events: EngineEvent[] = [
-        ...timeline.clicks
-          .filter((click) => click.time >= startAt - 1e-6)
-          .map((click) => ({ time: click.time, kind: click.kind })),
-        ...(options.clickOnly ? [] : timeline.cues)
-          .filter((entry) => entry.time >= startAt - 1e-6)
-          .map((entry) => ({ time: entry.time, kind: 'cue' as const, cue: entry.cue })),
-      ].sort((a, b) => a.time - b.time);
-
-      this.referenceNodes = new Map();
-      for (const track of options.clickOnly ? [] : options.song.references) {
-        const file = options.referenceFiles[track.sha256];
-        if (!file) continue;
-        const buffer = this.cache.reference(file);
-        if (!buffer) continue;
-        const plan = referenceSchedule(track.offset ?? 0, buffer.duration, startAt);
-        if (!plan) continue;
-        const gain = ctx.createGain();
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 512;
-        const target = mixer.referenceTarget(this.mix, track.sha256);
-        gain.gain.value = target;
-        gain.connect(analyser).connect(master);
-        const source = ctx.createBufferSource();
-        source.buffer = buffer;
-        source.connect(gain);
-        source.start(
-          Math.max(targetCtxTime + plan.delay, ctx.currentTime + 0.01),
-          Math.min(plan.bufferOffset, buffer.duration),
-        );
-        this.referenceNodes.set(track.sha256, { gain, analyser });
-        this.analysers.set(`reference:${track.sha256}`, analyser);
-        this.trackSource(source);
-      }
-
-      let pointer = 0;
+      const events = score(timeline, startAt, loop?.end ?? Infinity, options.clickOnly);
+      this.connectReferences(options, ctx, master, startAt, targetCtxTime, loop, events);
+      const fill = scheduler(events, origin, loop, (event, when, end, late) => {
+        if (event.kind === 'reference') {
+          const source = startReference(ctx, event, when, end, late);
+          if (source) this.trackSource(source);
+        } else if (event.kind === 'cue')
+          this.scheduleCue(ctx, cueBus, when, event.cue, options.cueAudio, end);
+        else this.scheduleClick(ctx, clickBus, when, event.kind, end);
+      });
       const scheduleUntil = () => {
-        if (this.stopped) return;
-        const horizon = ctx.currentTime + LOOKAHEAD_SECONDS;
-        while (pointer < events.length && origin + events[pointer]!.time <= horizon) {
-          const event = events[pointer++]!;
-          const when = Math.max(origin + event.time, ctx.currentTime + 0.005);
-          if (event.kind === 'cue')
-            this.scheduleCue(ctx, cueBus, when, event.cue, options.cueAudio);
-          else this.scheduleClick(ctx, clickBus, when, event.kind);
-        }
+        if (!this.stopped) fill(ctx.currentTime, ctx.currentTime + LOOKAHEAD_SECONDS);
       };
       scheduleUntil();
       this.tickId = window.setInterval(scheduleUntil, TICK_MS);
@@ -221,7 +176,9 @@ class PlaybackRun {
         if (this.stopped) return;
         const elapsed = ctx.currentTime - origin;
         const position = Math.max(startAt, elapsed);
-        const clamped = Math.min(position, timeline.duration);
+        const clamped = loop
+          ? startAt + ((position - startAt) % (loop.end - startAt))
+          : Math.min(position, timeline.duration);
         const pos = positionAt(timeline, clamped);
         const countInLeft = Math.max(0, targetCtxTime - ctx.currentTime);
         let effectivePos = pos;
@@ -239,7 +196,7 @@ class PlaybackRun {
           });
         }
         if (this.stopped) return;
-        if (elapsed >= timeline.duration) {
+        if (!loop && elapsed >= timeline.duration) {
           this.stop();
           options.onEnded();
           return;
@@ -311,6 +268,52 @@ class PlaybackRun {
     return mixer.levelDb(data);
   }
 
+  private connectReferences(
+    options: PlaybackOptions,
+    ctx: AudioContext,
+    master: GainNode,
+    startAt: number,
+    targetCtxTime: number,
+    loop: LoopRange | undefined,
+    events: ReturnType<typeof score>,
+  ) {
+    this.referenceNodes = new Map();
+    for (const track of options.clickOnly ? [] : options.song.references) {
+      const file = options.referenceFiles[track.sha256];
+      if (!file) continue;
+      const buffer = this.cache.reference(file);
+      if (!buffer) continue;
+      const plan = referenceSchedule(track.offset ?? 0, buffer.duration, startAt);
+      if (!plan || (loop && track.offset >= loop.end)) continue;
+      const gain = ctx.createGain();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 512;
+      const target = mixer.referenceTarget(this.mix, track.sha256);
+      gain.gain.value = target;
+      gain.connect(analyser).connect(master);
+      const event = {
+        kind: 'reference' as const,
+        time: startAt + plan.delay,
+        offset: plan.bufferOffset,
+        buffer,
+        dest: gain,
+      };
+      if (loop) {
+        events.push(event);
+      } else {
+        const source = startReference(
+          ctx,
+          event,
+          Math.max(targetCtxTime + plan.delay, ctx.currentTime + 0.01),
+          Infinity,
+        );
+        if (source) this.trackSource(source);
+      }
+      this.referenceNodes.set(track.sha256, { gain, analyser });
+      this.analysers.set(`reference:${track.sha256}`, analyser);
+    }
+  }
+
   private applyMix(immediate = false): void {
     const ctx = this.ctx;
     if (!ctx) return;
@@ -341,6 +344,7 @@ class PlaybackRun {
     dest: AudioNode,
     when: number,
     kind: 'accent' | 'beat' | 'sub',
+    end = Infinity,
   ): void {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -349,11 +353,12 @@ class PlaybackRun {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(freq, when);
     gain.gain.setValueAtTime(0.0001, when);
-    gain.gain.exponentialRampToValueAtTime(peak, when + 0.002);
-    gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.045);
+    const tail = Math.min(when + 0.045, end);
+    gain.gain.exponentialRampToValueAtTime(peak, Math.min(when + 0.002, (tail + when) / 2));
+    gain.gain.exponentialRampToValueAtTime(0.0001, tail);
     osc.connect(gain).connect(dest);
     osc.start(when);
-    osc.stop(when + 0.07);
+    osc.stop(Math.min(when + 0.07, end));
     this.trackSource(osc);
   }
 
@@ -363,6 +368,7 @@ class PlaybackRun {
     when: number,
     cue: Cue,
     cueAudio: Record<string, CueAudio>,
+    end: number,
   ): void {
     if (!cue.audioKey || !cueAudio[cue.audioKey]) return;
     const buffer = this.cache.cue(cueAudio[cue.audioKey]);
@@ -374,7 +380,9 @@ class PlaybackRun {
     const panner = ctx.createStereoPanner();
     panner.pan.value = Math.min(1, Math.max(-1, cue.pan));
     source.connect(gain).connect(panner).connect(dest);
+    fadeOut(gain.gain, gain.gain.value, when, end);
     source.start(when);
+    if (Number.isFinite(end)) source.stop(end);
     this.trackSource(source);
   }
 }
