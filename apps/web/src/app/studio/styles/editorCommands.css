@@ -1,17 +1,3 @@
-.btn.command-trigger,
-.cue-toolbar .command-trigger {
-  padding: 0;
-  width: 36px;
-  min-height: 36px;
-  font-size: 20px;
-  line-height: 1;
-  flex: none;
-}
-.section-head-actions .command-trigger {
-  width: 32px;
-  min-height: 32px;
-  border-radius: 9px;
-}
 .command-menu,
 .shortcut-help {
   position: fixed;
@@ -150,8 +136,7 @@
 }
 @media (pointer: coarse), (max-width: 600px) {
   .command-menu [role='menuitem'],
-  .command-close,
-  .btn.command-trigger {
+  .command-close {
     min-height: 44px;
     min-width: 44px;
   }

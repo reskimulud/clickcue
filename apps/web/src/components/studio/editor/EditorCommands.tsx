@@ -2,6 +2,7 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ariaShortcut, shortcutHint, type Menu } from '@/lib/editorCommands';
 import { useEditorCommands, type CommandProps } from '../hooks/useEditorCommands';
+import { UiIcon } from '../StudioIcons';
 import ContextMenu from './ContextMenu';
 import ShortcutHelp from './ShortcutHelp';
 
@@ -59,7 +60,7 @@ export function MenuButton({ menu, disabled = false }: { menu: Menu; disabled?: 
   return (
     <button
       type="button"
-      className="btn subtle command-trigger"
+      className="editor-icon-btn"
       data-actions={menu}
       aria-label={label}
       title={label + ' (' + shortcutHint('menu', mac) + ')'}
@@ -69,7 +70,7 @@ export function MenuButton({ menu, disabled = false }: { menu: Menu; disabled?: 
       disabled={disabled}
       onClick={(e) => open(menu, e.currentTarget)}
     >
-      ⋯
+      <UiIcon name="more" size={15} />
     </button>
   );
 }

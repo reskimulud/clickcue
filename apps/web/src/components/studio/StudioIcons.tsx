@@ -59,6 +59,7 @@ export type UiIconName =
   | 'waveform'
   | 'swap'
   | 'link'
+  | 'more'
   | 'copy'
   | 'grip'
   | 'chevron';
@@ -108,6 +109,12 @@ export function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number })
           <path d="M5 8h13l-3-3" />
           <path d="M19 16H6l3 3" />
         </>
+      ) : name === 'more' ? (
+        <g fill="currentColor" stroke="none">
+          <circle cx="5" cy="12" r="1.8" />
+          <circle cx="12" cy="12" r="1.8" />
+          <circle cx="19" cy="12" r="1.8" />
+        </g>
       ) : name === 'copy' ? (
         <>
           <rect x="9" y="9" width="11" height="11" rx="2" />

@@ -57,7 +57,7 @@ export default function SectionInspector({
           <MenuButton menu="section" />
           <button
             type="button"
-            className="section-icon-btn copy"
+            className="editor-icon-btn"
             onClick={() => run('duplicateSection')}
             aria-label={tt('inspector.copy-section')}
             title={tt('inspector.copy-section')}
@@ -66,7 +66,7 @@ export default function SectionInspector({
           </button>
           <button
             type="button"
-            className="section-icon-btn danger"
+            className="editor-icon-btn danger"
             onClick={() => run('deleteSection')}
             aria-label={tt('inspector.delete-section')}
             title={tt('inspector.delete-section')}
