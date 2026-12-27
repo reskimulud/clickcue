@@ -1,6 +1,7 @@
 /* ---------- studio ---------- */
 
 .studio {
+  --studio-header-height: 64px;
   min-height: 100vh;
   background:
     radial-gradient(900px 420px at 88% -10%, rgba(37, 99, 235, 0.16), transparent 60%),
@@ -24,7 +25,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 20px;
-  min-height: 64px;
+  min-height: var(--studio-header-height);
   padding: 8px 24px;
   background: rgba(10, 16, 32, 0.82);
   backdrop-filter: blur(14px);
