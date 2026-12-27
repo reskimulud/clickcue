@@ -61,6 +61,14 @@ export const voiceCues: Chapter = {
           'Atau seret cue ke kiri atau kanan. Blok mengikuti ketukan dan bisa melewati batas bagian. Klik ruler satu bar sebelumnya dan putar melewati transisi.',
           'ruler',
         ),
+        step(
+          'To repeat a group, choose **Select cues**, tap the cues, then choose **Done** and **Copy**. Tap the next chorus on the ruler and choose **Paste**. The gaps stay the same number of beats.',
+          'Untuk mengulang satu grup, pilih **Pilih cue**, ketuk cue yang diinginkan, lalu pilih **Selesai** dan **Salin**. Ketuk awal reff berikutnya di ruler lalu pilih **Tempel**. Jarak antarcue tetap sama dalam hitungan ketuk.',
+        ),
+        step(
+          'Use **Duplicate** to start the copy one beat after the last selected cue. If the group does not fit, add bars or paste it earlier.',
+          'Gunakan **Duplikat** agar salinan dimulai satu ketuk setelah cue terakhir yang dipilih. Jika ruangnya kurang, tambah bar atau tempel lebih awal.',
+        ),
       ],
       tip: pair(
         'Moving a rendered cue keeps its audio. Leave enough room for the whole phrase before the next instruction.',

@@ -133,6 +133,14 @@ If audio is interrupted, use **Try again** when ready. The editor keeps the last
 
 Stereo output to an audio interface → mixer/IEM. Not for Bluetooth or phone speakers.
 
+### Reuse cues in another section
+
+Click a cue, then Shift-click another to select the range in timeline order. Ctrl-click (Cmd-click on Mac) toggles individual cues. With focus in the cue lane or cue controls, Ctrl/Cmd+A selects all cues. On touch, choose **Select cues**, tap the blocks you want, then choose **Done**. Click **×**, click an empty spot in the lane or press Escape to clear the selection.
+
+Choose **Copy** or **Cut**, click the destination on the ruler, then choose **Paste**. The first cue lands on the beat nearest the playhead. The others keep their spacing in beats across tempo and meter changes. **Duplicate** starts one beat after the last selected cue. Cues can share a beat. If the group would extend past the last beat, choose an earlier destination or add bars and try again.
+
+Use Ctrl/Cmd+C, X, V or D to copy, cut, paste or duplicate. Delete and Backspace remove selected cues. Each group edit takes one undo step. Copies reuse available voice audio without requesting speech. The clipboard stays in this project through Live Mode and clears on reload, New or successful Open.
+
 ### Undo and redo in the Editor
 
 Use **Undo** and **Redo** beside the song title. Press Ctrl+Z to undo and Ctrl+Shift+Z or Ctrl+Y to redo. On Mac, use Cmd+Z and Cmd+Shift+Z. Text fields keep the browser's own editing shortcuts. Leave the field or use the buttons to undo a project edit.
