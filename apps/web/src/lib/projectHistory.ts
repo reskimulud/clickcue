@@ -2,6 +2,7 @@ import type { Project, Song } from './types';
 
 export type Selection =
   | { kind: 'cue'; id: string }
+  | { kind: 'cues'; ids: string[]; anchor: string }
   | { kind: 'section'; id: string }
   | { kind: 'reference'; id: string | null }
   | null;
