@@ -25,6 +25,8 @@ export default function MixerChannel({
 }) {
   const reference = typeof source !== 'string';
   const { mix } = mixer;
+  const key = reference ? (`reference:${source.sha256}` as const) : source;
+  const output = mixer.routes[key];
   const gain = reference
     ? mix.referenceGains[source.sha256]
     : mix[source === 'click' ? 'clickGain' : 'cueGain'];
@@ -45,10 +47,14 @@ export default function MixerChannel({
     <div
       className={`track-head track-head-mix ${className} ${muted ? 'is-muted' : ''}`}
       style={{ height }}
-      title={title}
+      title={output ? title + ' · ' + tt('output.' + output) : title}
     >
       <span className="track-label" aria-hidden="true">
-        <TrackIcon track={reference ? 'reference' : source} />
+        {output ? (
+          <strong className="output-side">{output === 'left' ? 'L' : 'R'}</strong>
+        ) : (
+          <TrackIcon track={reference ? 'reference' : source} />
+        )}
         <span className="track-micro">{label}</span>
       </span>
       <button
@@ -76,7 +82,7 @@ export default function MixerChannel({
       />
       <LevelMeter
         engineRef={playback.engineRef}
-        source={reference ? `reference:${source.sha256}` : source}
+        source={key}
         active={playback.status === 'playing'}
       />
     </div>

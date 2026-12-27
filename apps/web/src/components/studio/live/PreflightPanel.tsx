@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Preflight } from '../hooks/usePreflight';
 import type { Playback } from '../hooks/usePlayback';
 import type { Translate } from '../types';
@@ -88,7 +89,7 @@ function CheckResult({ playback, data, tt }: Props) {
           : result.error
             ? tt('playback.context')
             : result.sounded
-              ? tt('check.heard')
+              ? tt('check.heard.' + result.sounded)
               : result.report
                 ? tt(data.decoding === 'failed' ? 'check.bad' : 'check.done', result.report.checked)
                 : null}
@@ -101,7 +102,7 @@ function CheckActions({ data, playback, tt }: Props) {
   const { supported } = data;
   function check() {
     void data.refresh();
-    if (supported) void run(false, clickLevel);
+    if (supported) void run('decode', clickLevel);
   }
   return (
     <div className="check-actions">
@@ -117,15 +118,31 @@ function CheckActions({ data, playback, tt }: Props) {
         type="button"
         className="btn subtle"
         disabled={playing || busy === 'decode' || !supported || !playback.canPlayClick}
-        onClick={busy === 'sound' ? stop : () => void run(true, clickLevel)}
+        onClick={busy === 'sound' ? stop : () => void run('sequence', clickLevel)}
       >
         {tt(busy === 'sound' ? 'check.cancel' : 'check.sound')}
       </button>
+      {(['left', 'right'] as const).map((side) => (
+        <button
+          key={side}
+          type="button"
+          className="btn subtle"
+          disabled={playing || !!busy || !supported || !playback.canPlayClick}
+          onClick={() => void run(side, clickLevel)}
+        >
+          {tt('check.test.' + side)}
+        </button>
+      ))}
     </div>
   );
 }
 
-export default function PreflightPanel({ data, playback, tt }: Props) {
+export default function PreflightPanel({
+  data,
+  playback,
+  tt,
+  children,
+}: Props & { children: ReactNode }) {
   const { busy } = playback.checks;
   const { playing } = playback;
   const { offlineReady } = data;
@@ -174,6 +191,7 @@ export default function PreflightPanel({ data, playback, tt }: Props) {
               {tt('check.prepare')}
             </button>
           ) : null}
+          {children}
           <Diagnostics data={data} playback={playback} tt={tt} />
         </div>
       </details>

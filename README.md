@@ -127,6 +127,8 @@ flowchart TD
 7. **Play** plays click + cue + all connected references from the playhead without count-in. **Save .mcue** exports a ZIP containing `project.json` + `audio/*.mp3`.
 8. **Live Mode**: `Space` starts/stops, `←`/`→` jump sections (restarts that section with count-in), `Esc` stops; the same reference offsets and mix are used, and missing reference files are flagged before starting.
 
+Choose **Routing** above the mixer or in Live Mode’s preflight panel. Keep **Stereo** for normal playback. For a split feed, send Click and Cue to **L · Left** and each backing track to **R · Right**. These settings last for the open project in this session. **Reset routing** restores stereo without changing mute or volume.
+
 Before a performance, open **Preflight check** in Live Mode. Choose **Check audio** to test decoding silently. Lower your monitor volume before **Sound check** and listen for left, right and both channels. **Prepare offline** checks the Studio files, autosave and stored cue audio. See the [preflight and recovery guide](docs/live-preflight.md) for local diagnostics, screen wake lock and offline rehearsal.
 
 If audio is interrupted, use **Try again** when ready. The editor keeps the last reported playhead position. Live Mode restarts the last reported section with your count-in setting. If a rendered cue or connected reference fails to decode, check the indicated cue position or reference track. **Play click only** skips voice and references for this run, including Live Mode jumps. It requires an audible click mix. Stop and play again to restore normal playback. See the [timing audit and device checks](docs/audio-timing-audit.md).

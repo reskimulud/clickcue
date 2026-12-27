@@ -1,0 +1,48 @@
+.ruler-head .output-open {
+  margin-left: auto;
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--primary-text);
+}
+.output-side {
+  color: #5eead4;
+  width: 16px;
+  text-align: center;
+  font-size: 12px;
+}
+.output-title {
+  font-size: 15px;
+  margin: 4px 0 0;
+}
+.output-routing {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+}
+.output-routing label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.output-routing select {
+  width: 108px;
+  min-height: 44px;
+  padding: 6px 28px 6px 8px;
+  background-color: var(--bg-deep);
+  color: var(--fg);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  font: inherit;
+}
+.output-routing select:not([data-output='stereo']) {
+  color: #5eead4;
+  border-color: #0d9488;
+}
+.output-routing .btn {
+  justify-self: start;
+  min-height: 44px;
+}

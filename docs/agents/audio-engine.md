@@ -14,6 +14,8 @@ Trace a failing gesture from [usePlayback](../../apps/web/src/components/studio/
 
 Use the Editor range [A, B) for decoding and scheduling. Schedule each cycle from the original clock, seek references on each pass and end sources by B. Skip stale attacks after a stall. Check the [loop regression](../../apps/web/tests/loop.test.ts), including click-only recovery and the Live Mode bypass. A loop has no count-in.
 
+Routing lives in [outputRouting](../../apps/web/src/lib/outputRouting.ts) between the post-fader track analysers and master. Keep count-in on the click bus and preserve per-reference routing by fingerprint. Run [routing.spec.ts](../../apps/web/e2e/routing.spec.ts) for sample checks and transport integration. Report the [physical check](../live-preflight.md#physical-mixer-check) separately.
+
 ## Cancellation and failures
 
 Follow the Studio request identifier and the abort signal of each PlaybackRun through asynchronous work. Check late success and rejection paths for stale writes, callbacks and errors. Stop sources, release owned resources and cancel timers and animation frames on stop or teardown. Reusable decoded buffers have a different lifetime from playing nodes. Check demo-to-video handoff and navigation away.

@@ -11,6 +11,23 @@ Run this check with the browser, project, interface and monitor mix you plan to 
 5. Rehearse with the network disabled. Reload Studio, verify the project and play a section with a voice cue and a local track. The browser may ask you to reconnect local files after a reload.
 6. Optionally select **Keep screen awake**. Check the status when returning to the app. If the request fails or the browser lacks support, adjust device sleep settings before playing.
 
+## Split a stereo feed
+
+Use **Routing** above the Editor mixer or in **Preflight check**. Choose a side for Click (including count-in), the voice cue bus and each reference. The Editor displays L or R beside assigned tracks. Settings survive Stop, section jumps and mode changes. New, Open and reload restore Stereo. Removing or replacing a track clears its assignment. Routing is session-only and does not change the saved project, waveform, local file or preview audio.
+
+- **Stereo** preserves the signal, including cue pan. **Left** and **Right** pass mono unchanged or average stereo as `(L + R) / 2` after pan. Opposite-phase material can cancel. A hard-panned stereo signal can become quieter.
+- Changes crossfade for 12 ms without restarting playback. Track meters read post-fader before routing. The master meter reads the combined mix after routing. Its analyser averages both channels, so a mono track sent to just one side reads about 6 dB lower on the master. These are RMS readings, so brief peaks and individual channel overloads may be missed.
+- Leave headroom. Several signals sharing a side can clip even at 100%. Lower their faders before combining them. There is no automatic normalization or limiter. **Reset routing** returns all tracks to Stereo and can send the click to both sides. Check the mix at low volume before unmuting the house feed.
+
+### Physical mixer check
+
+Hardware verification is pending. Browser tests cannot confirm cabling, hardware latency or whether a device folds stereo to mono.
+
+1. Turn down both mixer inputs and mute the house feed. Use one stereo output with a proper left/right breakout to two separate mono inputs. Disable mono audio and spatial processing on the device.
+2. With playback stopped, unmute Click at a low level. **Test left** and **Test right** each send one quiet pulse directly to the selected side, independent of track assignments. Check each input in isolation, then use **Sound check** for left, right and both. Stop if either side leaks.
+3. Route Click and Cue left and a local reference right. Verify count-in, spoken cues, reference audio, each mute and fader, section changes and restart at the mixer. Open another project and check the default again before raising levels.
+4. Record browser and OS versions, interface, cable, mixer, observed isolation and any clipping separately from automated results. Keep private audio on the device.
+
 ## What each row means
 
 | Check | Evidence | Recovery |
@@ -36,7 +53,7 @@ See the [testing guide](testing.md) for production browser setup. Run the follow
 
 ```sh
 npm run build
-npm run test:e2e -- --project=chromium preflight.spec.ts wake-lock.spec.ts offline.spec.ts playback-recovery.spec.ts
+npm run test:e2e -- --project=chromium routing.spec.ts routing-meter.spec.ts preflight.spec.ts wake-lock.spec.ts offline.spec.ts playback-recovery.spec.ts
 npm run test:a11y
 npm run test:visual
 npm run benchmark:audio

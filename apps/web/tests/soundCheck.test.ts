@@ -83,3 +83,20 @@ test('an interruption stops the three pulses and cleans up the test context', as
   assert.equal(clock.disconnected, 3);
   assert.equal(clock.closed, 1);
 });
+
+test('a single-side check schedules only the requested pulse and honours mute', async () => {
+  for (const side of ['left', 'right'] as const) {
+    const clock = new AudioClock();
+    const controller = new AbortController();
+    const panner = clock.createStereoPanner();
+    clock.createStereoPanner = () => panner;
+    await pulses(clock.asContext(), controller.signal, 0, side);
+    assert.equal(clock.starts.length, 0);
+    const run = pulses(clock.asContext(), controller.signal, 1.5, side);
+    assert.equal(panner.pan.value, side === 'left' ? -1 : 1);
+    assert.equal(clock.starts.length, 1);
+    controller.abort();
+    await run;
+    assert.equal(clock.disconnected, 1);
+  }
+});

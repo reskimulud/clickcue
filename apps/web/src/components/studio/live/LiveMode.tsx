@@ -4,6 +4,8 @@ import LiveWarnings, { type FixTarget } from './LiveWarnings';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { usePreflight } from '../hooks/usePreflight';
 import type { StudioProject } from '../hooks/useProject';
+import OutputRouting from '../OutputRouting';
+import type { Mixer } from '../hooks/useMixer';
 import PreflightPanel from './PreflightPanel';
 import type { Song } from '@/lib/types';
 import { formatTime, type Timeline } from '@/lib/timeline';
@@ -13,6 +15,7 @@ import type { Playback } from '../hooks/usePlayback';
 
 export default function LiveMode({
   song,
+  mixer,
   timeline,
   playback,
   hasAudio,
@@ -21,6 +24,7 @@ export default function LiveMode({
   tt,
 }: {
   song: Song;
+  mixer: Mixer;
   timeline: Timeline;
   playback: Playback;
   hasAudio: Cues['hasAudio'];
@@ -241,7 +245,10 @@ export default function LiveMode({
       </section>
 
       <div className="live-sidebar">
-        <PreflightPanel data={preflight} playback={playback} tt={tt} />
+        <PreflightPanel data={preflight} playback={playback} tt={tt}>
+          <h2 className="output-title">{tt('output.title')}</h2>
+          <OutputRouting mixer={mixer} references={references} tt={tt} />
+        </PreflightPanel>
         <aside className="panel live-notes" aria-label={tt('aria.stage-notes')}>
           <h2>{tt('inspector.stage-notes-title')}</h2>
           <ul>

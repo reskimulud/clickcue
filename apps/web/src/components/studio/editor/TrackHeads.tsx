@@ -1,4 +1,5 @@
-import type { RefObject } from 'react';
+import OutputRouting from '../OutputRouting';
+import { useRef, type RefObject } from 'react';
 import type { ReferenceTrack } from '@/lib/types';
 import { syncReferenceScroll } from '@/lib/referenceScroll';
 import type { Translate } from '../types';
@@ -35,13 +36,43 @@ export default function TrackHeads({
   refLanesScrollRef: RefObject<HTMLDivElement | null>;
   tt: Translate;
 }) {
+  const dialog = useRef<HTMLDialogElement>(null);
   const { refBusy, chooseReferenceFile } = tracks;
 
   return (
     <div className="track-heads">
       <div className="track-head ruler-head" style={{ height: RULER_HEIGHT }}>
         <span className="track-label">{tt('arrange.ruler-title')}</span>
+        <button
+          className="btn subtle small output-open"
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => dialog.current?.showModal()}
+        >
+          {tt('output.title')}
+        </button>
       </div>
+      <dialog ref={dialog} className="shortcut-help" aria-labelledby="output-title">
+        <div className="command-body">
+          <header>
+            <h2 id="output-title">{tt('output.title')}</h2>
+            <button
+              type="button"
+              className="command-close"
+              aria-label={tt('commands.close')}
+              onClick={() => dialog.current?.close()}
+            >
+              ×
+            </button>
+          </header>
+          {playback.playing && (
+            <button type="button" className="btn primary" onClick={playback.stopPlayback}>
+              {tt('transport.stop')}
+            </button>
+          )}
+          <OutputRouting mixer={mixer} references={references} tt={tt} />
+        </div>
+      </dialog>
       <MixerChannel
         source="click"
         label={tt('arrange.track.click')}

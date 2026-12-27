@@ -1,3 +1,4 @@
+import type { Output } from './outputRouting';
 import type { Song } from './types';
 
 export type TrackName = 'click' | 'cue';
@@ -8,7 +9,10 @@ export type TrackMuted = {
   references: Record<string, boolean>;
 };
 
+export type Routes = Partial<Record<Exclude<TrackLevel, 'master'>, Output>>;
+
 export interface TrackMix {
+  routes?: Routes;
   clickGain: number;
   cueGain: number;
   referenceGains: Record<string, number>;
@@ -25,6 +29,7 @@ function clampGain(value: number, fallback: number): number {
 
 export function normalizeMix(mix: TrackMix): TrackMix {
   return {
+    routes: mix.routes,
     clickGain: clampGain(mix.clickGain, 1),
     cueGain: clampGain(mix.cueGain, 1),
     referenceGains: Object.fromEntries(

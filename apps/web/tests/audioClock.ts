@@ -31,13 +31,19 @@ export class AudioClock extends EventTarget {
       value: 1,
       setValueAtTime() {},
       exponentialRampToValueAtTime() {},
-      linearRampToValueAtTime() {},
+      cancelScheduledValues() {},
+      linearRampToValueAtTime(value: number) {
+        gain.value = value;
+      },
       setTargetAtTime() {},
     };
     return { gain, connect: (dest: unknown) => dest, disconnect() {} };
   }
-  createAnalyser() {
+  createChannelMerger() {
     return this.createGain();
+  }
+  createAnalyser() {
+    return { ...this.createGain(), context: this };
   }
   createStereoPanner() {
     return { ...this.createGain(), pan: { value: 0 } };
