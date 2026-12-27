@@ -81,3 +81,4 @@ Undo and redo share 100 steps and an estimated 8 MiB budget. Each entry counts t
 - `public/sw.js` handles shell caching. `lib/offlineReadiness.ts` asks the controlling worker to verify or prepare Studio assets and checks project storage independently. See [Live Mode preflight](live-preflight.md).
 - IndexedDB stores project recovery data, rendered cue audio and local file handles. The `.mcue` file includes rendered cues and reference metadata. Reference recordings stay on the device.
 - The web client sends cue text and voice settings to `POST /tts`. The API checks input, per-IP limits and the daily character budget. Tests inject requests into Fastify and mock outgoing Google and Redis calls.
+- `apps/prototype` tests proposals for optional cloud services and is never deployed. Production code must not import it. Start with the [account design](cloud/accounts.md).
