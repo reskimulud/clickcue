@@ -26,7 +26,7 @@ test('grid follows the local beat across 4/4, 6/8 and 3/4 with a reachable song 
   const { timeline: t } = fixture();
   assert.equal(snapToBeat(t, 1.76, 'half'), 1.75);
   assert.equal(snapToBeat(t, 1.76), 2);
-  assert.equal(snapToBeat(t, 1.76, 'off'), 1.76);
+  assert.equal(snapToBeat(t, 1.7625, 'off'), 1.7625);
   assert.equal(snapToBeat(t, -0.24, 'half'), -0.25);
   assert.equal(snapToBeat(t, 2.17, 'half'), 2.25);
   assert.equal(snapToBeat(t, 5.21, 'half'), 5 + 1 / 6);
@@ -94,4 +94,14 @@ test('loop anchors follow tempo, section moves and song end but reject missing b
   song.sections.splice(1, 1);
   assert.equal(resolveLoop(buildTimeline(song), tail), undefined);
   assert.equal(resolveLoop(buildTimeline(song), { sectionId: 'b' }), undefined);
+});
+
+test('with snap off the playhead does not skip a cue created between ticks', () => {
+  const { song, timeline } = fixture();
+  const playhead = snapToBeat(timeline, 1.7601, 'off');
+  const { bar, beat, tick, sectionId } = cuePositionAt(timeline, playhead, 'off')!;
+  song.cues = [{ ...defaultCue(sectionId), bar, beat, tick }];
+  const time = buildTimeline(song).cues[0]!.time;
+  assert.ok(Math.abs(playhead - time) < 1e-6);
+  assert.ok(Math.abs(playhead - 1.7601) <= 0.5 / 960 / 2);
 });

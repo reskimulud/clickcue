@@ -135,10 +135,13 @@ export function formatTime(seconds: number): string {
 
 /** Use the local grid, extending the first/last section for reference offsets. */
 export function snapToBeat(timeline: Timeline, time: number, mode: SnapMode = 'beat'): number {
-  if (!timeline.spans.length || mode === 'off') return time;
+  if (!timeline.spans.length) return time;
   const span = timeline.spans[positionAt(timeline, time).sectionIndex]!;
-  const step = span.beatDuration / (mode === 'half' ? 2 : 1);
-  return span.start + Math.round((time - span.start) / step) * step;
+  // Off keeps the full precision of a cue. A finer playhead could skip a
+  // newly added cue when its stored tick rounds down.
+  const divisions = mode === 'off' ? TICKS_PER_BEAT : mode === 'half' ? 2 : 1;
+  const beats = (time - span.start) / span.beatDuration;
+  return span.start + (Math.round(beats * divisions) / divisions) * span.beatDuration;
 }
 
 /** Cues must start inside the song, even if the ruler snaps to its exclusive end. */
