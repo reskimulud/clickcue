@@ -108,7 +108,7 @@ Studio holds one song per browser. The shared page names the song that a copy wo
 
 ## Link or team workspace
 
-| | Shared link | Team workspace, planned in [#39](https://github.com/reskimulud/clickcue/issues/39) |
+| | Shared link | Team workspace, deferred in [#39](https://github.com/reskimulud/clickcue/issues/39) |
 | --- | --- | --- |
 | Shows | One fixed version | The current song |
 | For | Anyone with the link | Named members with accounts |
@@ -132,7 +132,7 @@ Links add no service. The [$5 review limit](accounts.md#options-compared) covers
 | --- | --- |
 | **Secret link to one version** | Chosen. A band member needs no account, and the owner knows exactly what was shared. |
 | `.mcue` file | Works today and stays. It cannot expire or be revoked. |
-| Link for one email address | Recipients need an account and we need an email service. They can still pass on a copy. Compare it in [#39](https://github.com/reskimulud/clickcue/issues/39). |
+| Link for one email address | Recipients need an account and we need an email service. They can still pass on a copy. Deferred with teams in [#39](https://github.com/reskimulud/clickcue/issues/39). |
 | Link that follows the song | Shares unfinished edits and can change a song before a show. This is what a workspace is for. |
 | Password on the link | A second secret that usually travels through the same chat. |
 
