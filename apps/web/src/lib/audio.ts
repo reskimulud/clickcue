@@ -10,6 +10,7 @@ import {
   type TimelinePosition,
 } from './timeline';
 import type { Cue, CueAudio, Song } from './types';
+import { connectOutput } from './outputRouting';
 import * as mixer from './mix';
 import type { TrackLevel, TrackMix, TrackName } from './mix';
 export type { TrackLevel, TrackMix, TrackName, TrackMuted } from './mix';
@@ -89,6 +90,7 @@ class PlaybackRun {
   private rafId: number | null = null;
   private referenceNodes = new Map<string, { gain: GainNode; analyser: AnalyserNode }>();
   private mix: TrackMix = mixer.songMix();
+  private outputs = new Map<keyof mixer.Routes, ReturnType<typeof connectOutput>>();
   private buses: Partial<Record<TrackName, GainNode>> = {};
   private analysers = new Map<string, AnalyserNode>();
   private levelData: Float32Array<ArrayBuffer> | null = null;
@@ -132,7 +134,7 @@ class PlaybackRun {
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 512;
         bus.connect(analyser);
-        analyser.connect(master);
+        this.outputs.set(name, connectOutput(analyser, master, this.mix.routes?.[name]));
         this.buses[name] = bus;
         this.analysers.set(name, analyser);
       }
@@ -241,6 +243,7 @@ class PlaybackRun {
       // ignore
     }
     this.master = null;
+    this.outputs.clear();
     this.buses = {};
     this.referenceNodes = new Map();
     this.analysers = new Map();
@@ -253,6 +256,7 @@ class PlaybackRun {
   /** Applies bus volumes/mutes to the active context without restarting playback. */
   setMix(mix: TrackMix): void {
     this.mix = mixer.normalizeMix(mix);
+    for (const [key, route] of this.outputs) route(this.mix.routes?.[key]);
     this.applyMix();
   }
 
@@ -290,7 +294,9 @@ class PlaybackRun {
       analyser.fftSize = 512;
       const target = mixer.referenceTarget(this.mix, track.sha256);
       gain.gain.value = target;
-      gain.connect(analyser).connect(master);
+      gain.connect(analyser);
+      const key = `reference:${track.sha256}` as const;
+      this.outputs.set(key, connectOutput(analyser, master, this.mix.routes?.[key]));
       const event = {
         kind: 'reference' as const,
         time: startAt + plan.delay,
@@ -310,7 +316,7 @@ class PlaybackRun {
         if (source) this.trackSource(source);
       }
       this.referenceNodes.set(track.sha256, { gain, analyser });
-      this.analysers.set(`reference:${track.sha256}`, analyser);
+      this.analysers.set(key, analyser);
     }
   }
 

@@ -15,7 +15,7 @@ export function useReferences(
   { tt, notify }: StudioMessages,
   setSelection: SetSelection,
   { playing, stopPlayback, status }: Playback,
-  { clearReferenceMute }: Mixer,
+  { clearReferenceMix }: Mixer,
 ) {
   const peaks = useWaveforms(refFiles, status === 'starting');
   const [refBusy, setRefBusy] = useState(false);
@@ -71,7 +71,7 @@ export function useReferences(
         next[sha256] = picked.file;
         return next;
       });
-      if (target) clearReferenceMute(target.sha256);
+      if (target) clearReferenceMix(target.sha256);
       setSelection({ kind: 'reference', id: sha256 });
       if (picked.handle) await idbSet('handles', sha256, picked.handle).catch(() => undefined);
       if (stale()) return;
@@ -138,7 +138,7 @@ export function useReferences(
       delete next[sha256];
       return next;
     });
-    clearReferenceMute(sha256);
+    clearReferenceMix(sha256);
     setSelection({ kind: 'reference', id: null });
   }
 

@@ -49,7 +49,7 @@ function Studio({ state }: { state: StudioProject }) {
   const cues = useCues(state, messages, setSelection);
   const playback = usePlayback(state, timeline, mixer.mix, messages, cues.stopPreview);
   const commands = useCueClipboard(state, timeline, playback, cues, messages);
-  const controls = useHistoryControls(state, playback, cues.stopPreview, mixer.clearReferenceMute);
+  const controls = useHistoryControls(state, playback, cues.stopPreview, mixer.clearReferenceMix);
   const pendingFocus = useRef<string | null>(null);
   const fix: FixTarget = (selection) => {
     if (selection) setSelection(selection);
@@ -75,7 +75,7 @@ function Studio({ state }: { state: StudioProject }) {
   const tracks = useReferences(state, messages, setSelection, playback, mixer);
   const files = useProjectFiles(state, locale, messages, () => {
     playback.resetPlayback();
-    mixer.resetMute();
+    mixer.resetMix();
     commands.reset();
     setSelection(null);
   });
@@ -151,6 +151,7 @@ function Studio({ state }: { state: StudioProject }) {
         </EditorCommands>
       ) : (
         <LiveMode
+          mixer={mixer}
           song={song}
           timeline={timeline}
           playback={playback}

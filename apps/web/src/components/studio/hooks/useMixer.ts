@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react';
 import type { TrackMix, TrackName, TrackMuted } from '@/lib/audio';
+import type { Routes } from '@/lib/mix';
+import type { Output } from '@/lib/outputRouting';
 import { safeGain, MAX_GAIN } from '../controls';
 import type { StudioProject } from './useProject';
 
 export function useMixer({ project, updateSong }: StudioProject) {
   const UNMUTED: TrackMuted = { click: false, cue: false, references: {} };
+  const [routes, setRoutes] = useState<Routes>({});
   const [muted, setMuted] = useState<TrackMuted>(UNMUTED);
 
   const { clickGain, cueGain, references } = project.song;
@@ -15,12 +18,23 @@ export function useMixer({ project, updateSong }: StudioProject) {
       referenceGains: Object.fromEntries(
         references.map((track) => [track.sha256, safeGain(track.gain, 0.7)]),
       ),
+      routes,
       muted,
     }),
-    [clickGain, cueGain, references, muted],
+    [clickGain, cueGain, references, muted, routes],
   );
 
-  function clearReferenceMute(sha256: string) {
+  function setOutput(key: keyof Routes, output: Output) {
+    setRoutes((prev) => {
+      const next = { ...prev };
+      if (output === 'stereo') delete next[key];
+      else next[key] = output;
+      return next;
+    });
+  }
+
+  function clearReferenceMix(sha256: string) {
+    setOutput(`reference:${sha256}`, 'stereo');
     setMuted((prev) => {
       if (!(sha256 in prev.references)) return prev;
       const references = { ...prev.references };
@@ -67,8 +81,14 @@ export function useMixer({ project, updateSong }: StudioProject) {
     setReferenceGain,
     toggleMute,
     toggleReferenceMute,
-    clearReferenceMute,
-    resetMute: () => setMuted(UNMUTED),
+    clearReferenceMix,
+    routes,
+    setOutput,
+    resetRoutes: () => setRoutes({}),
+    resetMix() {
+      setRoutes({});
+      setMuted(UNMUTED);
+    },
   };
 }
 

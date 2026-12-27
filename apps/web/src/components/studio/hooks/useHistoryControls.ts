@@ -6,7 +6,7 @@ export function useHistoryControls(
   { project, history, step }: StudioProject,
   playback: Playback,
   stopPreview: () => void,
-  clearReferenceMute: (key: string) => void,
+  clearReferenceMix: (key: string) => void,
 ) {
   const { canUndo, canRedo } = history;
   function run(direction: Direction) {
@@ -17,7 +17,7 @@ export function useHistoryControls(
     playback.setLiveSection((index) => Math.max(0, Math.min(target.sections.length - 1, index)));
     for (const track of project.song.references) {
       if (!target.references.some((item) => item.sha256 === track.sha256))
-        clearReferenceMute(track.sha256);
+        clearReferenceMix(track.sha256);
     }
     step(direction);
   }

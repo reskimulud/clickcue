@@ -31,7 +31,14 @@ export async function withTestAudio<T>(
   }
 }
 
-export async function pulses(ctx: AudioContext, signal: AbortSignal, clickGain: number) {
+export type SoundTest = 'sequence' | 'left' | 'right';
+
+export async function pulses(
+  ctx: AudioContext,
+  signal: AbortSignal,
+  clickGain: number,
+  test: SoundTest = 'sequence',
+) {
   if (!(clickGain > 0) || signal.aborted) return;
   const sources: OscillatorNode[] = [];
   const start = ctx.currentTime + 0.06;
@@ -52,7 +59,8 @@ export async function pulses(ctx: AudioContext, signal: AbortSignal, clickGain: 
   };
   ctx.addEventListener('statechange', interrupted);
   try {
-    for (const pan of [-1, 1, 0]) {
+    const pans = test === 'sequence' ? [-1, 1, 0] : [test === 'left' ? -1 : 1];
+    for (const pan of pans) {
       const at = start + sources.length * 0.5;
       const source = ctx.createOscillator();
       const envelope = ctx.createGain();
@@ -65,7 +73,7 @@ export async function pulses(ctx: AudioContext, signal: AbortSignal, clickGain: 
       );
       envelope.gain.exponentialRampToValueAtTime(0.00001, at + 0.18);
       source.connect(envelope).connect(panner).connect(ctx.destination);
-      if (pan === 0) source.onended = finish;
+      if (sources.length === pans.length - 1) source.onended = finish;
       source.start(at);
       sources.push(source);
       source.stop(at + 0.19);

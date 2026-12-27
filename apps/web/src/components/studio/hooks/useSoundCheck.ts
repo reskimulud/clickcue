@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { PlaybackEngine } from '@/lib/audio';
 import { checkDecoding, type DecodeReport } from '@/lib/audioReadiness';
-import { withTestAudio, pulses } from '@/lib/soundCheck';
+import { withTestAudio, pulses, type SoundTest } from '@/lib/soundCheck';
 import type { StudioProject } from './useProject';
 
 type Result = {
@@ -10,7 +10,7 @@ type Result = {
   report?: DecodeReport;
   error?: boolean;
   partial?: boolean;
-  sounded?: boolean;
+  sounded?: SoundTest;
 };
 export function useSoundCheck(
   { project, audioMap, refFiles }: StudioProject,
@@ -41,7 +41,8 @@ export function useSoundCheck(
     };
   }, [stop, project, audioMap, refFiles]);
 
-  async function run(sound: boolean, level: number) {
+  async function run(test: 'decode' | SoundTest, level: number) {
+    const sound = test !== 'decode';
     if (current.current || (sound && !(level > 0))) return;
     const progress: DecodeReport = { checked: 0, brokenCues: [], brokenFiles: [] };
     let unlocked = false;
@@ -52,7 +53,7 @@ export function useSoundCheck(
     try {
       const { value, rate } = await withTestAudio(signal, async (ctx) => {
         if (sound) {
-          await pulses(ctx, signal, level);
+          await pulses(ctx, signal, level, test);
           return;
         }
         unlocked = true;
@@ -72,7 +73,7 @@ export function useSoundCheck(
         rate,
         last: Date.now(),
         report: value ?? prev.report,
-        sounded: sound,
+        sounded: sound ? test : undefined,
         partial: sound && prev.partial,
       }));
     } catch {
