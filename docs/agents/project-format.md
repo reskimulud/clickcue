@@ -10,4 +10,6 @@ Read [the format overview](../../README.md#mcue-format) and the [parser and writ
 | Device state | Keep autosave in `kv`, speech in `tts` and handles in `handles` in [IndexedDB](../../apps/web/src/lib/storage.ts). | Treating local storage as a portable backup or assuming file permission persists. | Reload offline, deny handle access and test manual reconnection. |
 | Voice cache | Use [cueCacheKey](../../apps/web/src/lib/tts.ts) with normalized text, language, voice and speaking rate. | Reusing stale speech after a settings change or silently regenerating missing audio. | Reopen a rendered cue without a network request. Change the voice and recheck its validity. |
 
+Project history stays in memory. Keep selection, undo stacks and render bindings out of autosave and archives. Check content-addressed cue keys against the speech inputs on load and preserve legacy opaque clip IDs on their original snapshots. A failed import must leave history intact. See [Editor history](../architecture.md#editor-history).
+
 For a proposed schema change, document examples before and after, old-reader behavior, migration, validation, recovery and rollback. Discuss breaking changes before editing the writer. Keep old fixtures and add tests before changing defaults. See the [project skill](../../.agents/skills/clickcue-project-format/SKILL.md).

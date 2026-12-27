@@ -39,6 +39,14 @@ apps/web/src/
 
 Language and reading progress use separate local storage keys. The preferences helper listens for updates from other tabs and signals changes in the current tab. When storage is blocked, changes survive client navigation until a full reload.
 
+### Editor history
+
+[useProjectHistory](../apps/web/src/components/studio/hooks/useProjectHistory.ts) owns the active project and selection across mode changes. Route song mutations through `updateSong`. Supply a stable field identifier for typing and mark continuous pointer controls with `data-history-drag`. The [history functions](../apps/web/src/lib/projectHistory.ts) group input on the same field within 600 ms. Blur, Enter, a new selection or another edit ends the group. Drag previews skip autosave until release. Cancellation restores the starting snapshot.
+
+Undo and redo share 100 steps and an estimated 8 MiB budget. Each entry counts twice the JSON string length of the song and selection, including shared records. The estimate excludes the active project, transient drag state, engine memory and JavaScript object overhead. Distant steps expire first. An individual snapshot larger than the budget cannot be kept. Zoom, playhead, session mute, decoded buffers, reference files and file handles stay outside history.
+
+[useProject](../apps/web/src/components/studio/hooks/useProject.ts) resets the stacks on project replacement. [Cue render bindings](../apps/web/src/lib/cueRenders.ts) match generated audio by cue ID and normalized speech inputs. A late render cannot replace the song. History traversal invalidates pending render and file operations. The current song alone goes through `cleanProject` for autosave and portable files.
+
 ### Content changes
 
 Add UI messages to the matching file in [content/i18n](../apps/web/src/content/i18n). English defines the keys. Supply the Indonesian translations with the same placeholder sequence. The shared translation helper is in [lib/i18n.ts](../apps/web/src/lib/i18n.ts).

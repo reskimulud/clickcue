@@ -66,6 +66,10 @@ Follow the [Live Mode checklist](live-preflight.md) for silent checks, sound tes
 
 Playback tests inspect the running Web Audio graph. For audio changes, also listen on a real device to check timing, latency and output routing. For accessibility changes, check keyboard focus, zoom and screen reader behavior alongside axe results. Mobile emulation cannot verify physical touch or audio hardware.
 
+### Project history
+
+Run `npm run test:e2e -- --project=chromium --project=mobile history.spec.ts` after building. Check a mixed-tempo section deletion and round trip, one-step drags, cancellation, native text undo, delayed speech responses, reference reconnection and autosave after undo. The unit tests in `projectHistory.test.ts` check both history limits with synthetic songs. On physical devices, verify touch target reachability and screen reader announcements of disabled controls in both languages.
+
 ## Reviewing failures and screenshots
 
 Open the local report with `npx playwright show-report apps/web/playwright-report`. CI keeps the HTML report and unit coverage for seven days. Failed browser checks include traces, screenshots and CI video when available. A test that only passes on retry fails CI.
