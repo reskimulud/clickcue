@@ -139,7 +139,7 @@ These sizes were measured with 8 KB of audio per cue, like the demo. [Neon's fre
 | **Whole versions with conflict choice** | Chosen. Songs are small, every state can be restored and the rules are easy to explain. |
 | Last write wins | Simplest, but silently loses an arrangement. |
 | Automatic field merge | Two valid edits can make a wrong song, for example a removed section and a cue moved into it. |
-| CRDT or live co-editing | Needs a new song model and a permanent connection. Compare it in [#39](https://github.com/reskimulud/clickcue/issues/39). |
+| CRDT or live co-editing | Needs a new song model and a permanent connection. Deferred in [#39](https://github.com/reskimulud/clickcue/issues/39). |
 | Object storage for cue audio | A second service and access rule for a few hundred kilobytes per song. Reconsider if audio outgrows the database. |
 | Browser background sync | Not available in every supported browser. The song is already safe on the device. |
 
