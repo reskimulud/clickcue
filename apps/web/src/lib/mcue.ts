@@ -1,4 +1,5 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { TICKS_PER_BEAT } from './types';
 import type { Cue, CueAudio, Project, ReferenceTrack, Section, Song } from './types';
 
 export const MCUE_EXTENSION = '.mcue';
@@ -106,6 +107,12 @@ function sanitizeReference(raw: unknown): ReferenceTrack | null {
   };
 }
 
+function cueTick(tick: unknown) {
+  return typeof tick === 'number' && Number.isInteger(tick) && tick > 0 && tick < TICKS_PER_BEAT
+    ? { tick }
+    : {};
+}
+
 export function sanitizeSong(raw: unknown): Song {
   if (!isRecord(raw)) throw new Error('Invalid song structure.');
   const rawSections = Array.isArray(raw.sections) ? raw.sections : [];
@@ -136,6 +143,7 @@ export function sanitizeSong(raw: unknown): Song {
       sectionId,
       bar: Math.round(safeNumber(item.bar, 1, 1, 999)),
       beat: Math.round(safeNumber(item.beat, 1, 1, 16)),
+      ...cueTick(item.tick),
       text: safeString(item.text).slice(0, 300),
       languageCode: /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(safeString(item.languageCode))
         ? safeString(item.languageCode)
