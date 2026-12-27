@@ -3,6 +3,8 @@ import type { Timeline } from '@/lib/timeline';
 import type { Translate } from '../types';
 import type { EditorState } from '../hooks/useEditor';
 import InfoTooltip from '../InfoTooltip';
+import type { CueCommands } from '../hooks/useCueClipboard';
+import CueSelectionInspector from './CueSelectionInspector';
 import CueInspector from './CueInspector';
 import SectionInspector from './SectionInspector';
 import SectionOrder from './SectionOrder';
@@ -14,6 +16,7 @@ import type { Sections } from '../hooks/useSections';
 import type { References } from '../hooks/useReferences';
 
 export default function Inspector({
+  commands,
   song,
   timeline,
   editor,
@@ -24,6 +27,7 @@ export default function Inspector({
   setReferenceGain,
   tt,
 }: {
+  commands: CueCommands;
   song: Song;
   timeline: Timeline;
   editor: EditorState;
@@ -56,7 +60,9 @@ export default function Inspector({
       <div
         className={`inspector-card${selectedSection ? ` section-detail-card${actions.openSectionCard === 'detail' ? ' open' : ''}` : ''}`}
       >
-        {selectedCue ? (
+        {commands.group.length > 1 ? (
+          <CueSelectionInspector commands={commands} sections={sections} tt={tt} />
+        ) : selectedCue ? (
           <CueInspector
             broken={playback.checks.result.report?.brokenCues.includes(selectedCue.id) ?? false}
             selectedCue={selectedCue}

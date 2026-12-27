@@ -5,6 +5,7 @@ import { buildTimeline } from '@/lib/timeline';
 import { t } from '@/lib/i18n';
 import { useLocale } from '@/components/hooks/useLocale';
 import { useHistoryControls } from './hooks/useHistoryControls';
+import { useCueClipboard } from './hooks/useCueClipboard';
 import { useEditor } from './hooks/useEditor';
 import PlaybackNotice from './PlaybackNotice';
 import StudioHeader from './StudioHeader';
@@ -46,6 +47,7 @@ function Studio({ state }: { state: StudioProject }) {
   const mixer = useMixer(state);
   const cues = useCues(state, messages, setSelection);
   const playback = usePlayback(state, timeline, mixer.mix, messages, cues.stopPreview);
+  const commands = useCueClipboard(state, timeline, playback, cues, messages);
   const controls = useHistoryControls(state, playback, cues.stopPreview, mixer.clearReferenceMute);
   const pendingFocus = useRef<string | null>(null);
   const fix: FixTarget = (selection) => {
@@ -73,6 +75,7 @@ function Studio({ state }: { state: StudioProject }) {
   const files = useProjectFiles(state, locale, messages, () => {
     playback.resetPlayback();
     mixer.resetMute();
+    commands.reset();
     setSelection(null);
   });
 
@@ -121,6 +124,7 @@ function Studio({ state }: { state: StudioProject }) {
           />
           <div className="editor-workspace">
             <Arrangement
+              commands={commands}
               song={song}
               timeline={timeline}
               editor={editor}
@@ -132,6 +136,7 @@ function Studio({ state }: { state: StudioProject }) {
               tt={tt}
             />
             <Inspector
+              commands={commands}
               song={song}
               timeline={timeline}
               editor={editor}
