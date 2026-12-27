@@ -114,10 +114,10 @@ Announce state changes to screen readers without moving focus. Never open the co
 | --- | --- | --- |
 | Turn off sync | Stays | Stays |
 | Sign out | Stays, with unsent edits kept for that account | Stays |
-| Delete the cloud copy | Stays on every device, which stop syncing it | Song, versions and cue audio are deleted at once |
+| Delete the cloud copy | Stays on every device, which stop syncing it | Song, versions, cue audio and [share links](sharing.md) are deleted at once |
 | Delete the account | Stays | Everything is deleted at once |
 
-The server keeps the newest 50 versions. Both sides of a conflict stay for at least 30 days, and cue audio stays while a kept version uses it. Backups follow the [account rules](accounts.md#data-map). After a restore, devices can hold versions the server no longer knows. A device with unsent edits then reports a conflict. A device without them is offered the restored version as an update, although it is older. The update prompt must therefore show when that version was saved.
+The server keeps the newest 50 versions. Both sides of a conflict stay for at least 30 days, a [shared version](sharing.md#links-and-versions) stays until its link ends, and cue audio stays while a kept version uses it. Backups follow the [account rules](accounts.md#data-map). After a restore, devices can hold versions the server no longer knows. A device with unsent edits then reports a conflict. A device without them is offered the restored version as an update, although it is older. The update prompt must therefore show when that version was saved.
 
 Anyone who uses the same browser profile can still read a synced song after sign-out. See [shared devices](accounts.md#shared-devices).
 

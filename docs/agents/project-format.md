@@ -14,6 +14,6 @@ Validate optional cue ticks as integers from 1 to 959. Omission means zero. Pres
 
 Project history stays in memory. Keep selection, undo stacks and render bindings out of autosave and archives. Check content-addressed cue keys against the speech inputs on load and preserve legacy opaque clip IDs on their original snapshots. A failed import must leave history intact. See [Editor history](../architecture.md#editor-history).
 
-When a song field is added, `apps/prototype` stops type-checking until [songPayload.ts](../../apps/prototype/src/songPayload.ts) says whether [project sync](../cloud/sync.md#versions) sends it. Raise `SONG_SCHEMA` there in the same change.
+When a song field is added, `apps/prototype` stops type-checking until [songPayload.ts](../../apps/prototype/src/songPayload.ts) says whether [project sync](../cloud/sync.md#versions) sends it. Raise `SONG_SCHEMA` there in the same change. If it is sent, show it in the [share preview](../cloud/sharing.md#what-a-link-shows).
 
 For a proposed schema change, document examples before and after, old-reader behavior, migration, validation, recovery and rollback. Discuss breaking changes before editing the writer. Keep old fixtures and add tests before changing defaults. See the [project skill](../../.agents/skills/clickcue-project-format/SKILL.md).
