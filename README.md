@@ -127,6 +127,8 @@ flowchart TD
 7. **Play** plays click + cue + all connected references from the playhead without count-in. **Save .mcue** exports a ZIP containing `project.json` + `audio/*.mp3`.
 8. **Live Mode**: `Space` starts/stops, `←`/`→` jump sections (restarts that section with count-in), `Esc` stops; the same reference offsets and mix are used, and missing reference files are flagged before starting.
 
+For hands-free control, use **Connect MIDI** in Live Mode, select an input and choose **Learn** beside a transport action. See the [footswitch setup and compatibility matrix](docs/midi-controller.md).
+
 Choose **Routing** above the mixer or in Live Mode’s preflight panel. Keep **Stereo** for normal playback. For a split feed, send Click and Cue to **L · Left** and each backing track to **R · Right**. These settings last for the open project in this session. **Reset routing** restores stereo without changing mute or volume.
 
 Before a performance, open **Preflight check** in Live Mode. Choose **Check audio** to test decoding silently. Lower your monitor volume before **Sound check** and listen for left, right and both channels. **Prepare offline** checks the Studio files, autosave and stored cue audio. See the [preflight and recovery guide](docs/live-preflight.md) for local diagnostics, screen wake lock and offline rehearsal.
@@ -348,13 +350,12 @@ docker compose up -d --build
 - Level meters are RMS dBFS without LUFS calibration or peak hold; lane mute is session-only (resets on reload/project open).
 - Global server TTS audio cache is deferred; reuse goes through the client IndexedDB cache + `.mcue` embed.
 - The service worker runs in production builds on HTTPS or localhost. Browser storage can be cleared and local tracks can require reconnection after a reload.
-- Web MIDI is not implemented yet; live control is keyboard-only.
+- MIDI requires a compatible browser, site permission and a controller with Note or CC press and release messages. Keyboard and touch controls remain available.
 
 ## Roadmap / ideas
 
 - Accounts and cross-device projects (prerequisite for any server-side features).
 - Remote MCP server so AI agents can help draft click tracks and cues for a song after login.
-- Live stereo routing and MIDI control.
 - Explore Cloudflare R2 for self-hosting tutorial videos, captions, and thumbnails as an alternative to YouTube.
 
 ## Contributing

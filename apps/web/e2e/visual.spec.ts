@@ -52,3 +52,48 @@ for (const [width, height] of sizes) {
     await check('live');
   });
 }
+
+test('@visual Live transport stays centered beside the sidebar and scrolls in a stacked layout', async ({
+  page,
+}) => {
+  await studio(page);
+  await enterLive(page);
+  await page.evaluate(() => document.fonts.ready);
+  const panel = page.locator('.live-panel');
+  const measure = () =>
+    panel.evaluate((element) => {
+      const { top, bottom } = element.getBoundingClientRect();
+      const header = document.querySelector('.studio-header')!.getBoundingClientRect();
+      const sidebar = document.querySelector('.live-sidebar')!.getBoundingClientRect();
+      return {
+        top,
+        gapAbove: top - header.bottom,
+        gapBelow: innerHeight - bottom,
+        sidebarTop: sidebar.top,
+      };
+    });
+  for (const [width, height] of [
+    [1440, 900],
+    [1025, 480],
+    [1024, 768],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    const before = await measure();
+    await page.evaluate(() =>
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }),
+    );
+    const after = await measure();
+    expect(after.sidebarTop).toBeLessThan(before.sidebarTop);
+    if (width > 1024) {
+      expect(before.gapAbove).toBeGreaterThan(0);
+      expect(before.gapAbove).toBeCloseTo(before.gapBelow, 0);
+      expect(after.top).toBeCloseTo(before.top, 0);
+      await expect(page.locator('.live-main')).toBeInViewport();
+    } else {
+      expect(before.sidebarTop).toBeGreaterThan(before.top);
+      expect(after.top).toBeLessThan(before.top);
+    }
+  }
+});

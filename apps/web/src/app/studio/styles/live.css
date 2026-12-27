@@ -21,6 +21,30 @@
   box-shadow: var(--card-shadow);
 }
 
+@media (width > 1024px) {
+  .live {
+    padding-block: 0;
+  }
+
+  .live-stage {
+    position: sticky;
+    top: var(--studio-header-height);
+    height: calc(100dvh - var(--studio-header-height));
+    display: flex;
+    flex-direction: column;
+    padding-block: 22px;
+  }
+
+  .live-panel {
+    margin-block: auto;
+    overflow-y: auto;
+  }
+
+  .live-sidebar {
+    padding-block: 22px 64px;
+  }
+}
+
 .live-top {
   display: flex;
   align-items: flex-start;

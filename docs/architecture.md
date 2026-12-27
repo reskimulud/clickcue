@@ -76,6 +76,7 @@ Undo and redo share 100 steps and an estimated 8 MiB budget. Each entry counts t
 ## Audio and storage boundaries
 
 - `lib/timeline.ts` calculates positions and event timing. `lib/audio.ts` schedules Web Audio sources and manages their lifecycle. `lib/mix.ts` calculates gains, mute targets and meter levels for Studio and the demo.
+- In Live Mode, `useMidiController` owns MIDI permission, input selection and cleanup. `useMidiMapping` reads per-input preferences, learns controls and forwards presses to `usePlayback`. [MIDI helpers](../apps/web/src/lib/midi.ts) validate saved mappings and track held switches. No MIDI state enters the project or audio graph.
 - Live Mode uses `usePreflight` for inventory and offline status. `useSoundCheck` owns the temporary test context and shares the playback decoder cache. `useWakeLock` owns a screen lock for the lifetime of the Live view.
 - `public/sw.js` handles shell caching. `lib/offlineReadiness.ts` asks the controlling worker to verify or prepare Studio assets and checks project storage independently. See [Live Mode preflight](live-preflight.md).
 - IndexedDB stores project recovery data, rendered cue audio and local file handles. The `.mcue` file includes rendered cues and reference metadata. Reference recordings stay on the device.
