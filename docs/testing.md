@@ -98,9 +98,9 @@ After building, run `npm run test:e2e -- --project=chromium --project=mobile cue
 
 Run `npm run test:e2e -- --project=chromium --project=mobile history.spec.ts` after building. Check a mixed-tempo section deletion and round trip, one-step drags, cancellation, native text undo, delayed speech responses, reference reconnection and autosave after undo. The unit tests in `projectHistory.test.ts` check both history limits with synthetic songs. On physical devices, verify touch target reachability and screen reader announcements of disabled controls in both languages.
 
-### Account prototype
+### Cloud prototype
 
-Run `npm test -w @clickcue/prototype` for the account rules. After `npm run build`, run `npm run test:e2e -w @clickcue/prototype` to load the production Studio beside the account service on `127.0.0.1:3178`. Keep ports 3177 and 3178 free and do not run it together with the main browser suite. The tests use an in-memory database and a stand-in for Google, so they need no credentials. They run on desktop Chromium only.
+Run `npm test -w @clickcue/prototype` for the account and sync rules. After `npm run build`, run `npm run test:e2e -w @clickcue/prototype` to load the production Studio beside the account and sync service on `127.0.0.1:3178`. Keep ports 3177 and 3178 free and do not run it together with the main browser suite. The tests use an in-memory database and a stand-in for Google, so they need no credentials. They run on desktop Chromium only.
 
 ### Benchmark and Live Mode
 

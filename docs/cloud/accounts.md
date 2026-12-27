@@ -6,7 +6,7 @@ Design decision for [#36](https://github.com/reskimulud/clickcue/issues/36), par
 
 **Approach.** Use [Better Auth](https://better-auth.com) with PostgreSQL and Google sign-in, served from the web origin under `/account`.
 
-**Activation is deferred.** No sign-in ships until [project sync](https://github.com/reskimulud/clickcue/issues/37) has an approved design. An account without sync gives a musician nothing and leaves us holding personal data.
+**Activation is deferred.** No sign-in ships before [project sync](sync.md). An account without sync gives a musician nothing and leaves us holding personal data.
 
 The [prototype](../../apps/prototype/src/accounts.ts) runs the real library with an in-memory database and a stand-in for Google. It is never deployed. Move the parts that ship into the web app and delete the rest when phase 6 ends.
 
@@ -68,7 +68,7 @@ Sign-in leaves the page. Studio saves 400 ms after the last change, so the sign-
 
 Anyone using the same browser profile can open the local project, cached cue audio and remembered file handles, whoever is signed in. This is how Studio works today. The interface must say so and suggest separate browser profiles.
 
-[Project sync](https://github.com/reskimulud/clickcue/issues/37) must store downloaded cloud copies per account, apart from the device project. It must also define what sign-out does with copies that have unsent changes.
+[Project sync](sync.md) keeps its records per account and apart from the open song. Edits that were not sent before sign-out stay on the device until that account signs in again.
 
 ## Data map
 
@@ -79,6 +79,7 @@ Anyone using the same browser profile can open the local project, cached cue aud
 | Google subject and email | Database | Recognize the account and show which one is active | Account deletion |
 | Session token and dates | Database | Keep a browser signed in | Sign-out, expiry or deletion |
 | Project ID, local ID and owner | Database | Authorize access | Project or account deletion |
+| Synced songs | Database | [Project sync](sync.md#what-is-sent), if turned on | Project or account deletion |
 | IP address and cue length | Voice API logs, as today | Limits and abuse | Hosting log retention |
 
 Name, photo, Google tokens, IP address and user agent are discarded before storage. Sign-in asks Google only for `openid email`. Accounts are never linked to voice requests.
@@ -110,7 +111,7 @@ Deletion removes live records immediately. Backups expire within 7 days, and a r
 The same configuration ran in a throwaway copy of the web app as a Next.js route handler, where `/studio` stayed static. It also completed sign-in, project ownership and deletion on PostgreSQL through PGlite. Neither copy is committed. A hosted database, real Google credentials and a Vercel deployment remain untested.
 
 1. Approve `better-auth` and a PostgreSQL driver as runtime dependencies of `apps/web`.
-2. Move `accounts.ts` and `projects.ts` into the web app and add one route handler for `/account`.
+2. Move `accounts.ts` into the web app and add one route handler for `/account`.
 3. Create the Google client with the callback `<web origin>/account/callback/google` and set the server settings.
 4. Run database migrations as a deployment step instead of on startup.
 5. Share rate limits across instances and delete expired sessions daily.
@@ -136,6 +137,6 @@ Remove the settings to turn accounts off. Studio keeps working because no local 
 
 ## Evidence
 
-[Account tests](../../apps/prototype/tests/accounts.test.ts) cover the redirect, stored fields, revocation, expiry, account separation, cross-site requests, deletion and a failed database. [Browser tests](../../apps/prototype/e2e/accounts.spec.ts) load the production Studio beside the account service. They compare local data across two accounts and check offline playback, cached files and an unavailable service. See [how to run them](../testing.md#account-prototype).
+[Account tests](../../apps/prototype/tests/accounts.test.ts) cover the redirect, stored fields, revocation, expiry, account separation, cross-site requests, deletion and a failed database. [Browser tests](../../apps/prototype/e2e/accounts.spec.ts) load the production Studio beside the account service. They compare local data across two accounts and check offline playback, cached files and an unavailable service. See [how to run them](../testing.md#cloud-prototype).
 
 Studio makes no account requests yet. The browser tests prove that a session does not disturb it and will guard the real controls once they exist.
