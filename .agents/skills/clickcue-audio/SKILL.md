@@ -1,6 +1,6 @@
 ---
 name: clickcue-audio
-description: Investigate Web Audio timing, reference synchronization, mute, playback lifecycle or Sound Check regressions.
+description: Use when changing or debugging Web Audio timing, reference synchronization, gain or mute, playback lifecycle or Sound Check. Not for styling audio controls or voice API requests.
 ---
 
 # Trace a playback regression

@@ -4,7 +4,9 @@
 
 For **each new contribution**, including a planning-only request, check the contributor's message for an issue number, URL, attachment or explicit continuation of the same issue. A matching search result, branch name or issue mentioned as an unrelated example does not count.
 
-**If no issue is supplied, ask first, then stop and wait for a reply.** Ask in the contributor's language. Do this before repository investigation, planning, branching, coding or publishing. A non-interactive worker must return the question to the requester and pause. Never infer a reply from silence.
+Questions, explanations and reviews that change no files and publish nothing are not contributions. Answer them directly. Start this intake as soon as the request turns into a plan or a change.
+
+**If no issue is supplied for a contribution, ask first, then stop and wait for a reply.** Ask in the contributor's language. Do this before repository investigation, planning, branching, coding or publishing. A non-interactive worker must return the question to the requester and pause. Never infer a reply from silence.
 
 > Is there an open GitHub issue for this change? Please share the link or number, or tell me if there isn't one yet.
 
@@ -17,10 +19,10 @@ For **each new contribution**, including a planning-only request, check the cont
 
 ## Read the issue before proposing work
 
-Target the upstream repository even on a fork. Use the GitHub UI or the following read-only commands, replacing the example number and search terms.
+Target the upstream repository even on a fork. Use the GitHub UI or the following read-only commands, replacing the example number and search terms. Without `gh`, use the [public API](tools.md#github-without-gh).
 
 ```sh
-gh issue view 13 -R reskimulud/clickcue --comments --json number,url,title,state,body,labels,assignees,comments
+gh issue view 13 -R reskimulud/clickcue --json number,url,title,state,body,labels,assignees,comments
 gh issue list -R reskimulud/clickcue --state open --search 'agent guardrails'
 gh pr list -R reskimulud/clickcue --state open --search '13 in:body'
 gh api repos/reskimulud/clickcue/issues/13/dependencies/blocked_by --jq '.[].html_url'

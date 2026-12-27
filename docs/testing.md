@@ -28,11 +28,23 @@ On Linux, install `fonts-dejavu-core` for the arrow symbols missing from the bun
 | `npm run typecheck` | Next.js route types and both workspaces, including tests |
 | `npm run check:structure` | File size limits for code, catalogs and styles |
 | `npm test` | Node unit tests for web and API |
+| `npm run test:quick` | The same unit tests with one dot per pass and full details for each failure |
 | `npm run audit:ci` | High and critical production dependency advisories |
 
 Use `npm run lint:fix` or `npm run format` to apply automated fixes, then review the diff. ESLint fails on any error or warning. The root TypeScript dependency supports the lint parser. Each workspace uses its own compiler for type checking and builds.
 
 Run `npm run test:coverage` separately to check the same minimum as CI. Node measures line coverage independently for `apps/api/src` and `apps/web/src/lib`, including unloaded files. Each workspace must reach **80%**. The web figure covers library code only. Playwright checks React components and browser behavior separately. API tests use Fastify injection and mocked outbound calls, so they need no live server or credentials.
+
+### Run less while working
+
+Run one unit test file from its workspace. Add `--test-name-pattern="<text>"` to select a single test.
+
+```sh
+cd apps/web
+node --import tsx --test tests/mcue.test.ts
+```
+
+Use `npm run test:quick` from the root for every unit test with short output. Run the full checks before opening a pull request.
 
 ## File size guidelines
 
