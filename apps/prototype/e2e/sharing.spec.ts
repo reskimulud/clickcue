@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test';
 import { parseMcue } from '../../web/src/lib/mcue';
 import { button, demo, drums, expect, pick, test } from '../../web/e2e/fixtures';
 import { bundle } from './bundle';
-import { connect, reload, rename, secondDevice, sync, title } from './devices';
+import { connect, rename, replaceSong, secondDevice, sync, title } from './devices';
 import { cloudSongs, localData, newAccount, openSavedDemo, signIn } from './helpers';
 
 const [script, styles] = bundle('shareDialogPage.tsx');
@@ -102,8 +102,7 @@ test('a band member opens a copy without an account and cannot change the origin
   await rename(laptop, 'Owner’s copy');
   await connect(laptop);
   expect(await cloudSongs(laptop)).toEqual(cloud);
-  await sync(laptop, 'open', song);
-  await reload(laptop);
+  await replaceSong(laptop, 'open', song);
   await expect(title(laptop)).toHaveValue(song);
   expect(await sync(laptop, 'run')).toBe('synced');
   await phone.context().close();

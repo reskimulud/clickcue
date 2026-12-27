@@ -32,8 +32,18 @@ export function sync<K extends keyof SyncPage>(
   );
 }
 
-/** Loads the song that the engine saved, as Studio's own `loadProject` would. */
-export async function reload(page: Page) {
+/**
+ * Lets the engine replace the saved song, as Studio's own `loadProject` would.
+ * Studio is closed meanwhile, because its delayed autosave would undo that.
+ */
+export async function replaceSong<K extends 'open' | 'resolve'>(
+  page: Page,
+  name: K,
+  ...args: Parameters<SyncPage[K]>
+) {
+  await page.goto('/');
+  await connect(page);
+  await sync(page, name, ...args);
   await page.goto('/studio');
   await connect(page);
 }

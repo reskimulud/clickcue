@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { button, demo, drums, expect, pick, pulse, test } from '../../web/e2e/fixtures';
 import { cloudSongs, localData, newAccount, openSavedDemo, signIn, signOut } from './helpers';
-import { connect, reload, rename, secondDevice, sync, title } from './devices';
+import { connect, rename, replaceSong, secondDevice, sync, title } from './devices';
 
 function names(value: unknown): string[] {
   if (Array.isArray(value)) return value.flatMap(names);
@@ -37,9 +37,7 @@ test('two devices edit the same song offline and both versions survive', async (
 
   // The tablet receives the song and its speech, but needs the recording itself.
   await signIn(tablet, account);
-  await connect(tablet);
-  await sync(tablet, 'open', demo.project.song.title);
-  await reload(tablet);
+  await replaceSong(tablet, 'open', demo.project.song.title);
   await expect(title(tablet)).toHaveValue(demo.project.song.title);
   await expect(tablet.locator('.cue-block')).toHaveCount(2);
   await tablet.locator('.ref-lane .lane-empty-btn').click();
@@ -66,12 +64,10 @@ test('two devices edit the same song offline and both versions survive', async (
   expect(await sync(tablet, 'run')).toBe('conflict');
   await expect(title(tablet)).toHaveValue('Tablet edit');
 
-  await sync(tablet, 'resolve', 'both');
-  await reload(tablet);
+  await replaceSong(tablet, 'resolve', 'both');
   await expect(title(tablet)).toHaveValue('Tablet edit (2)');
   expect(await sync(tablet, 'run')).toBe('synced');
-  await sync(tablet, 'open', 'Laptop edit');
-  await reload(tablet);
+  await replaceSong(tablet, 'open', 'Laptop edit');
   await expect(title(tablet)).toHaveValue('Laptop edit');
   await expect(tablet.locator('.cue-block')).toHaveCount(2);
 
