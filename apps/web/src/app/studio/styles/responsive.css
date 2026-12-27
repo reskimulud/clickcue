@@ -141,6 +141,12 @@
 }
 
 @media (pointer: coarse) {
+  .cue-toolbar .btn,
+  .cue-group-info .btn,
+  .cue-clear {
+    min-height: 44px;
+    min-width: 44px;
+  }
   .history-controls .btn {
     width: 44px;
     min-height: 44px;

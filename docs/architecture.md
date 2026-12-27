@@ -39,6 +39,12 @@ apps/web/src/
 
 Language and reading progress use separate local storage keys. The preferences helper listens for updates from other tabs and signals changes in the current tab. When storage is blocked, changes survive client navigation until a full reload.
 
+### Cue selection and clipboard
+
+[useCueClipboard](../apps/web/src/components/studio/hooks/useCueClipboard.ts) keeps the selection mode and clipboard in memory for one project session. History snapshots include the selected cue IDs and range anchor. Selection and copy leave the song unchanged. Cut, paste, duplicate and delete each call `updateSong` once.
+
+[Clipboard entries](../apps/web/src/lib/cueClipboard.ts) hold speech settings, mix settings, available audio keys and offsets in [musical beats](../apps/web/src/lib/cuePlacement.ts). Paste and duplicate validate all destinations before assigning new IDs. Equal positions retain their order. No clipboard data, selection state or reference files are added to the project format.
+
 ### Editor history
 
 [useProjectHistory](../apps/web/src/components/studio/hooks/useProjectHistory.ts) owns the active project and selection across mode changes. Route song mutations through `updateSong`. Supply a stable field identifier for typing and mark continuous pointer controls with `data-history-drag`. The [history functions](../apps/web/src/lib/projectHistory.ts) group input on the same field within 600 ms. Blur, Enter, a new selection or another edit ends the group. Drag previews skip autosave until release. Cancellation restores the starting snapshot.

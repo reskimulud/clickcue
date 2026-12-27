@@ -1,3 +1,4 @@
+import * as cueEditing from '../content/i18n/cueEditing';
 import * as preflight from '../content/i18n/preflight';
 import * as shared from '../content/i18n/shared';
 import * as landing from '../content/i18n/landing';
@@ -20,6 +21,7 @@ const LANGUAGE_NAMES: Record<Locale, string> = {
 export const translations = {
   en: {
     ...preflight.en,
+    ...cueEditing.en,
     ...shared.en,
     ...landing.en,
     ...studio.en,
@@ -28,6 +30,7 @@ export const translations = {
   },
   id: {
     ...preflight.id,
+    ...cueEditing.id,
     ...shared.id,
     ...landing.id,
     ...studio.id,

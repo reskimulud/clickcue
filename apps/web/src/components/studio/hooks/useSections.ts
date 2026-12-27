@@ -1,3 +1,4 @@
+import { selectCues } from '@/lib/cueSelection';
 import { useState } from 'react';
 import { newId, type Section } from '@/lib/types';
 import { duplicateSection, moveSection } from '@/lib/sections';
@@ -81,6 +82,15 @@ export function useSections(
     }));
     setSelection((prev) => {
       if (!prev) return prev;
+      if (prev.kind === 'cues') {
+        const removed = new Set(
+          project.song.cues.filter((c) => c.sectionId === id).map((c) => c.id),
+        );
+        return selectCues(
+          prev.ids.filter((key) => !removed.has(key)),
+          prev.anchor,
+        );
+      }
       if (prev.kind === 'section' && prev.id === id) return null;
       if (
         prev.kind === 'cue' &&

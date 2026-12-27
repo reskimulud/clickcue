@@ -1,0 +1,83 @@
+.arrange-panel:has(.cue-toolbar) {
+  overflow-y: auto;
+}
+.cue-toolbar,
+.cue-actions,
+.cue-selection-status,
+.cue-selection-hint {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cue-toolbar {
+  padding-top: 8px;
+  border-top: 1px solid var(--card-border);
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.cue-toolbar .btn,
+.cue-group-info .btn,
+.cue-clear {
+  min-height: 34px;
+  font-size: 12px;
+  padding: 6px 10px;
+}
+
+.cue-selection-status,
+.cue-selection-hint {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cue-selection-status .btn[aria-pressed='true'] {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.cue-selection-hint {
+  flex-basis: 100%;
+}
+
+.cue-clear {
+  background: transparent;
+  border: none;
+  color: var(--fg);
+  border-radius: 50%;
+  min-width: 34px;
+  font-size: 18px;
+}
+
+.cue-clear:disabled {
+  opacity: 0.45;
+}
+
+.cue-group-info {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.cue-group-info p {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.cue-lane.selecting .cue-block {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.cue-lane .cue-block.active::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+}

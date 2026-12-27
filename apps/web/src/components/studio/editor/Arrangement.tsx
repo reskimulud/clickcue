@@ -11,6 +11,8 @@ import {
   getTrackLayout,
 } from './trackLayout';
 import LevelMeter from './LevelMeter';
+import type { CueCommands } from '../hooks/useCueClipboard';
+import CueSelectionToolbar from './CueSelectionToolbar';
 import Transport from './Transport';
 import TrackHeads from './TrackHeads';
 import Ruler from './Ruler';
@@ -23,6 +25,7 @@ import type { References } from '../hooks/useReferences';
 import { useTrackDrag } from '../hooks/useTrackDrag';
 
 export default function Arrangement({
+  commands,
   song,
   timeline,
   editor,
@@ -33,6 +36,7 @@ export default function Arrangement({
   addSection,
   tt,
 }: {
+  commands: CueCommands;
   song: Song;
   timeline: Timeline;
   editor: EditorState;
@@ -83,6 +87,9 @@ export default function Arrangement({
         setPxPerSecond={setPxPerSecond}
         tt={tt}
       />
+      {(song.cues.length > 0 || commands.canPaste || commands.selecting) && (
+        <CueSelectionToolbar commands={commands} tt={tt} />
+      )}
       <div
         className="arrange-grid"
         style={
@@ -115,8 +122,7 @@ export default function Arrangement({
             <CueLane
               sections={song.sections}
               layout={layout}
-              selection={selection}
-              setSelection={setSelection}
+              commands={commands}
               hasAudio={cues.hasAudio}
               drag={drag}
               tt={tt}
