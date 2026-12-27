@@ -1,70 +1,182 @@
-import type { BetterAuthPlugin } from 'better-auth';
-import { APIError, createAuthEndpoint, sessionMiddleware } from 'better-auth/api';
+import type { BetterAuthPlugin, DBAdapter } from 'better-auth';
+import { createAuthEndpoint, sessionMiddleware } from 'better-auth/api';
+import { sha256Hex } from '../../web/src/lib/mcue';
+import {
+  listRevisions,
+  missingProject,
+  problem,
+  rowId,
+  saveRevision,
+  type Clip,
+  type Project,
+  type Revision,
+} from './revisions';
+import { clipHash, MAX_CLIP_BYTES } from './songPayload';
 
-type Ownership = { id: string; userId: string; localId: string };
+const MAX_PROJECTS = 50;
+
+type Context = {
+  headers?: Headers;
+  body?: unknown;
+  context: { session: { user: { id: string } }; adapter: DBAdapter };
+};
 
 /**
- * Records who owns a cloud project. The owner always comes from the session and
- * the id from the server. A .mcue file keeps its project id when it is shared,
- * so `localId` identifies nothing on its own.
+ * Another tab can switch accounts between two requests. Every request names the
+ * account it is meant for, so a song never lands in someone else's.
  */
-export function projectOwnership() {
+function owner(ctx: Context) {
+  const { id } = ctx.context.session.user;
+  if (ctx.headers?.get('x-clickcue-account') !== id) throw problem('CONFLICT', 'ACCOUNT_CHANGED');
+  return id;
+}
+
+async function owned(ctx: Context, id: string) {
+  const project = await ctx.context.adapter.findOne<Project>({
+    model: 'project',
+    where: [
+      { field: 'id', value: id },
+      { field: 'userId', value: owner(ctx) },
+    ],
+  });
+  // Someone else's project looks the same as one that does not exist.
+  if (!project) throw missingProject();
+  return project;
+}
+
+const fields = (ctx: Context) => (ctx.body ?? {}) as Record<string, unknown>;
+const read = { method: 'GET' as const, use: [sessionMiddleware] };
+const write = { method: 'POST' as const, use: [sessionMiddleware] };
+const belongsTo = (model: string) =>
+  ({
+    type: 'string',
+    required: true,
+    index: true,
+    references: { model, field: 'id', onDelete: 'cascade' },
+  }) as const;
+const text = { type: 'string', required: true } as const;
+const number = { type: 'number', required: true } as const;
+const date = { type: 'date', required: true } as const;
+
+/** Stores the versions of songs whose owner turned on sync. */
+export function cloudProjects() {
   return {
-    id: 'project-ownership',
+    id: 'cloud-projects',
     schema: {
       project: {
         fields: {
-          userId: {
-            type: 'string',
-            required: true,
-            references: { model: 'user', field: 'id', onDelete: 'cascade' },
-          },
-          localId: { type: 'string', required: true },
+          userId: belongsTo('user'),
+          localId: text,
+          title: text,
+          head: text,
+          schema: number,
+          version: number,
+          updatedAt: date,
         },
       },
+      revision: {
+        fields: {
+          projectId: belongsTo('project'),
+          schema: number,
+          content: text,
+          createdAt: date,
+          conflict: { type: 'boolean', required: true },
+          keptUntil: { type: 'date', required: false },
+        },
+      },
+      clip: { fields: { projectId: belongsTo('project'), size: number, base64: text } },
     },
     endpoints: {
-      createProject: createAuthEndpoint(
-        '/projects',
-        { method: 'POST', use: [sessionMiddleware] },
-        async (ctx) => {
-          const { localId } = (ctx.body ?? {}) as { localId?: unknown };
-          if (typeof localId !== 'string' || !localId || localId.length > 128)
-            throw new APIError('BAD_REQUEST', { message: 'Invalid project id.' });
-          const { id } = await ctx.context.adapter.create<Omit<Ownership, 'id'>, Ownership>({
+      createProject: createAuthEndpoint('/projects', write, async (ctx) => {
+        const userId = owner(ctx);
+        const { localId } = fields(ctx);
+        if (typeof localId !== 'string' || !localId || localId.length > 128)
+          throw problem('UNPROCESSABLE_ENTITY', 'INVALID_SONG');
+        // One account has one cloud copy of a song, however often this repeats.
+        const id = await sha256Hex(`${userId}:${localId}`);
+        const { adapter } = ctx.context;
+        const find = () =>
+          adapter.findOne<Project>({ model: 'project', where: [{ field: 'id', value: id }] });
+        if (await find()) return ctx.json({ id });
+        const songs = [{ field: 'userId', value: userId }];
+        if ((await adapter.count({ model: 'project', where: songs })) >= MAX_PROJECTS)
+          throw problem('FORBIDDEN', 'TOO_MANY_SONGS');
+        const empty = { title: '', head: '', schema: 0, version: 0, updatedAt: new Date() };
+        await adapter
+          .create({
             model: 'project',
-            data: { userId: ctx.context.session.user.id, localId },
+            data: { id, userId, localId, ...empty },
+            forceAllowId: true,
+          })
+          .catch(async (error: unknown) => {
+            if (!(await find())) throw error;
           });
-          return ctx.json({ id });
-        },
-      ),
-      listProjects: createAuthEndpoint(
-        '/projects',
-        { method: 'GET', use: [sessionMiddleware] },
-        async (ctx) => {
-          const owned = await ctx.context.adapter.findMany<Ownership>({
-            model: 'project',
-            where: [{ field: 'userId', value: ctx.context.session.user.id }],
-          });
-          return ctx.json(owned.map(({ id, localId }) => ({ id, localId })));
-        },
-      ),
-      readProject: createAuthEndpoint(
-        '/projects/:id',
-        { method: 'GET', use: [sessionMiddleware] },
-        async (ctx) => {
-          const project = await ctx.context.adapter.findOne<Ownership>({
-            model: 'project',
-            where: [
-              { field: 'id', value: ctx.params.id },
-              { field: 'userId', value: ctx.context.session.user.id },
-            ],
-          });
-          // Someone else's project looks the same as one that does not exist.
-          if (!project) throw new APIError('NOT_FOUND', { message: 'Project not found.' });
-          return ctx.json({ id: project.id, localId: project.localId });
-        },
-      ),
+        return ctx.json({ id });
+      }),
+      listProjects: createAuthEndpoint('/projects', read, async (ctx) => {
+        const projects = await ctx.context.adapter.findMany<Project>({
+          model: 'project',
+          where: [
+            { field: 'userId', value: owner(ctx) },
+            { field: 'head', operator: 'ne', value: '' },
+          ],
+          sortBy: { field: 'updatedAt', direction: 'desc' },
+        });
+        return ctx.json(
+          projects.map(({ id, localId, title, updatedAt }) => ({ id, localId, title, updatedAt })),
+        );
+      }),
+      readProject: createAuthEndpoint('/projects/:id', read, async (ctx) => {
+        const { id, head, schema } = await owned(ctx, ctx.params.id);
+        const revisions = await listRevisions(ctx.context.adapter, id);
+        return ctx.json({ id, head, schema, revisions });
+      }),
+      deleteProject: createAuthEndpoint('/projects/:id/delete', write, async (ctx) => {
+        const { id } = await owned(ctx, ctx.params.id);
+        await ctx.context.adapter.delete({ model: 'project', where: [{ field: 'id', value: id }] });
+        return ctx.json({ success: true });
+      }),
+      saveRevision: createAuthEndpoint('/projects/:id/revisions', write, async (ctx) => {
+        const project = await owned(ctx, ctx.params.id);
+        return ctx.json(await saveRevision(ctx.context.adapter, project, fields(ctx)));
+      }),
+      readRevision: createAuthEndpoint('/projects/:id/revisions/:revision', read, async (ctx) => {
+        const { id } = await owned(ctx, ctx.params.id);
+        const revision = await ctx.context.adapter.findOne<Revision>({
+          model: 'revision',
+          where: [{ field: 'id', value: rowId(id, ctx.params.revision) }],
+        });
+        if (!revision) throw problem('NOT_FOUND', 'REVISION_NOT_FOUND');
+        const { schema, createdAt, content } = revision;
+        return ctx.json({ schema, createdAt, content: JSON.parse(content) as unknown });
+      }),
+      saveClip: createAuthEndpoint('/projects/:id/clips', write, async (ctx) => {
+        const { id } = await owned(ctx, ctx.params.id);
+        const { base64 } = fields(ctx);
+        const hash = typeof base64 === 'string' ? await clipHash(base64) : undefined;
+        if (typeof base64 !== 'string' || !hash)
+          throw problem('UNPROCESSABLE_ENTITY', 'INVALID_CLIP', { limit: MAX_CLIP_BYTES });
+        const { adapter } = ctx.context;
+        const row = {
+          id: rowId(id, hash),
+          projectId: id,
+          size: Math.ceil((base64.length * 3) / 4),
+          base64,
+        };
+        const where = [{ field: 'id', value: row.id }];
+        if (!(await adapter.findOne<Clip>({ model: 'clip', where, select: ['id'] })))
+          await adapter.create({ model: 'clip', data: row, forceAllowId: true });
+        return ctx.json({ hash });
+      }),
+      readClip: createAuthEndpoint('/projects/:id/clips/:hash', read, async (ctx) => {
+        const { id } = await owned(ctx, ctx.params.id);
+        const clip = await ctx.context.adapter.findOne<Clip>({
+          model: 'clip',
+          where: [{ field: 'id', value: rowId(id, ctx.params.hash) }],
+        });
+        if (!clip) throw problem('NOT_FOUND', 'CLIP_NOT_FOUND');
+        return ctx.json({ base64: clip.base64 });
+      }),
     },
   } satisfies BetterAuthPlugin;
 }

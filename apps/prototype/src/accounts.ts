@@ -1,6 +1,6 @@
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { getMigrations } from 'better-auth/db/migration';
-import { projectOwnership } from './projects';
+import { cloudProjects } from './projects';
 
 const MINUTE = 60;
 const DAY = 24 * 60 * MINUTE;
@@ -54,7 +54,7 @@ export function accountOptions({ database, baseURL, secret, google }: AccountSet
       },
       account: { create: { before: withoutTokens }, update: { before: withoutTokens } },
     },
-    plugins: [projectOwnership()],
+    plugins: [cloudProjects()],
   } satisfies BetterAuthOptions;
 }
 
@@ -62,5 +62,11 @@ export async function createAccounts(settings: AccountSettings) {
   const options = accountOptions(settings);
   const { runMigrations } = await getMigrations(options);
   await runMigrations();
-  return betterAuth(options);
+  const auth = betterAuth(options);
+  // Without a transaction, a failed save could make a version current that was
+  // never stored. A database given as `{ dialect, type }` leaves them off.
+  const { adapter } = await auth.$context;
+  if (!adapter.options?.adapterConfig.transaction)
+    throw new Error('Turn on transactions for the account database.');
+  return auth;
 }
