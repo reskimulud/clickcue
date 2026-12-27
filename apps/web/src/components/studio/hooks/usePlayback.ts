@@ -171,6 +171,7 @@ export function usePlayback(
   }
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (document.querySelector('dialog[open],[aria-modal="true"]')) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       stopPlayback();

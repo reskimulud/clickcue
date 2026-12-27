@@ -10,6 +10,7 @@ Run this check with the browser, project, interface and monitor mix you plan to 
 4. Choose **Prepare offline** while connected. Look at **Reopen offline** and expand **Local diagnostics** to see the Studio assets, autosave and stored audio separately.
 5. Rehearse with the network disabled. Reload Studio, verify the project and play a section with a voice cue and a local track. The browser may ask you to reconnect local files after a reload.
 6. Optionally select **Keep screen awake**. Check the status when returning to the app. If the request fails or the browser lacks support, adjust device sleep settings before playing.
+7. If you use a pedal, follow the [MIDI controller checks](midi-controller.md#physical-controller-smoke-test) and rehearse manual Stop.
 
 ## Split a stereo feed
 
@@ -21,7 +22,7 @@ Use **Routing** above the Editor mixer or in **Preflight check**. Choose a side 
 
 ### Physical mixer check
 
-Hardware verification is pending. Browser tests cannot confirm cabling, hardware latency or whether a device folds stereo to mono.
+Repeat this check for each rig. Browser tests cannot confirm cabling, hardware latency or whether a device folds stereo to mono.
 
 1. Turn down both mixer inputs and mute the house feed. Use one stereo output with a proper left/right breakout to two separate mono inputs. Disable mono audio and spatial processing on the device.
 2. With playback stopped, unmute Click at a low level. **Test left** and **Test right** each send one quiet pulse directly to the selected side, independent of track assignments. Check each input in isolation, then use **Sound check** for left, right and both. Stop if either side leaks.

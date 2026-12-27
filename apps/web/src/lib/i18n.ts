@@ -1,3 +1,4 @@
+import * as midi from '../content/i18n/midi';
 import * as rehearsal from '../content/i18n/rehearsal';
 import * as editorCommands from '../content/i18n/editorCommands';
 import * as cueEditing from '../content/i18n/cueEditing';
@@ -23,6 +24,7 @@ const LANGUAGE_NAMES: Record<Locale, string> = {
 export const translations = {
   en: {
     ...preflight.en,
+    ...midi.en,
     ...cueEditing.en,
     ...editorCommands.en,
     ...rehearsal.en,
@@ -34,6 +36,7 @@ export const translations = {
   },
   id: {
     ...preflight.id,
+    ...midi.id,
     ...cueEditing.id,
     ...editorCommands.id,
     ...rehearsal.id,

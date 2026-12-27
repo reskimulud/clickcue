@@ -1,3 +1,4 @@
+import MidiSettings from './MidiSettings';
 import { formatBeat } from '@/lib/timeline';
 import { useEffect } from 'react';
 import LiveWarnings, { type FixTarget } from './LiveWarnings';
@@ -249,6 +250,7 @@ export default function LiveMode({
           <h2 className="output-title">{tt('output.title')}</h2>
           <OutputRouting mixer={mixer} references={references} tt={tt} />
         </PreflightPanel>
+        <MidiSettings playback={playback} sectionCount={sections.length} tt={tt} />
         <aside className="panel live-notes" aria-label={tt('aria.stage-notes')}>
           <h2>{tt('inspector.stage-notes-title')}</h2>
           <ul>
