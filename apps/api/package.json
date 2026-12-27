@@ -9,6 +9,7 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "test": "node --import tsx --test tests/*.test.ts",
+    "test:quick": "node --import tsx --test --test-reporter=dot tests/*.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.check.json",
     "test:coverage": "node --enable-source-maps --import tsx --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-include-all --test-coverage-include=\"src/**/*.ts\" tests/*.test.ts"
   },
