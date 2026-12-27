@@ -78,6 +78,7 @@ test('loop from a section or playhead, stop, disable, clear, switch mode and ope
   await button(page, 'Section actions').click();
   await page.getByRole('menuitem', { name: 'Loop this section' }).click();
   await expect(range).toHaveCSS('width', '640px');
+  await expect(on).toHaveAccessibleDescription('A · Start (s) 0 · B · End (s) 16');
   await on.click();
   await page.keyboard.press('Escape');
   await expect(on).toBeFocused();
@@ -170,13 +171,11 @@ test('edits stop a loop, invalid anchors clear and failed imports preserve the r
   await expect(page.locator('.loop-range')).toHaveCount(0);
   await button(page, 'Loop · Off').click();
   await button(page, 'Loop this section').click();
-  await page
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: 'broken.mcue',
-      mimeType: 'application/zip',
-      buffer: Buffer.from('broken'),
-    });
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'broken.mcue',
+    mimeType: 'application/zip',
+    buffer: Buffer.from('broken'),
+  });
   await expect(page.locator('.notice.err')).toBeVisible();
   await expect(button(page, 'Loop · On')).toBeVisible();
   page.once('dialog', (dialog) => dialog.accept());

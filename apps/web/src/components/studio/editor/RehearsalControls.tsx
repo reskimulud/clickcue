@@ -59,10 +59,15 @@ export default function RehearsalControls({
         disabled={!duration}
         onClick={open}
         title={description}
-        aria-description={description}
+        aria-describedby={bounds ? 'loop-bounds' : undefined}
       >
         {label} · {status}
       </button>
+      {bounds && (
+        <span hidden id="loop-bounds">
+          {description}
+        </span>
+      )}
       <dialog
         ref={dialog}
         className="command-menu loop-dialog"
