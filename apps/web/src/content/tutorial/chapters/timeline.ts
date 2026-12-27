@@ -22,6 +22,10 @@ export const timeline: Chapter = {
           'timeline',
         ),
         step(
+          'Choose **⋯** for timeline actions. Select a cue or section for its own menu. With a keyboard, focus the item and press **Shift+F10**. Press **?** outside a text field to see the shortcuts.',
+          'Pilih **⋯** untuk aksi timeline. Pilih cue atau bagian untuk membuka menunya. Dengan keyboard, fokuskan item lalu tekan **Shift+F10**. Tekan **?** di luar kolom teks untuk melihat pintasan.',
+        ),
+        step(
           'To see lower references, scroll vertically over their labels or waveforms. The ruler and click lane stay above the list.',
           'Untuk melihat referensi di bawah, gulir vertikal di label atau waveform. Ruler dan lajur click tetap di atas daftar.',
         ),

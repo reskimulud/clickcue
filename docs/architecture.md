@@ -39,6 +39,10 @@ apps/web/src/
 
 Language and reading progress use separate local storage keys. The preferences helper listens for updates from other tabs and signals changes in the current tab. When storage is blocked, changes survive client navigation until a full reload.
 
+### Editor commands
+
+[EditorCommands](../apps/web/src/components/studio/editor/EditorCommands.tsx) mounts only in the Editor. Its [command hook](../apps/web/src/components/studio/hooks/useEditorCommands.ts) routes buttons, shortcuts and context menus to existing history, clipboard and section operations. Keep labels, menu order and shortcut mappings in [editorCommands.ts](../apps/web/src/lib/editorCommands.ts). The keyboard listener defers to native text editing, composition, drags and open dialogs. Menus use a modal dialog and return focus to the opener, a neighboring item or the timeline actions button. Live Mode owns its own transport shortcuts.
+
 ### Cue selection and clipboard
 
 [useCueClipboard](../apps/web/src/components/studio/hooks/useCueClipboard.ts) keeps the selection mode and clipboard in memory for one project session. History snapshots include the selected cue IDs and range anchor. Selection and copy leave the song unchanged. Cut, paste, duplicate and delete each call `updateSong` once.

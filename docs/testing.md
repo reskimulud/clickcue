@@ -66,6 +66,10 @@ Follow the [Live Mode checklist](live-preflight.md) for silent checks, sound tes
 
 Playback tests inspect the running Web Audio graph. For audio changes, also listen on a real device to check timing, latency and output routing. For accessibility changes, check keyboard focus, zoom and screen reader behavior alongside axe results. Mobile emulation cannot verify physical touch or audio hardware.
 
+### Editor commands
+
+After building, run `npm run test:e2e -- --project=chromium --project=mobile editor-commands.spec.ts`. Exercise all three menus, keyboard help, disabled actions, cancellation, touch edits, focus return and viewport bounds. Check the clipboard, history and Live Mode specs for conflicts. Verify shortcut labels and focus announcements manually on macOS and with screen readers. The Mac hint test simulates the platform in the browser.
+
 ### Cue selection and clipboard
 
 After building, run `npm run test:e2e -- --project=chromium --project=mobile cue-clipboard.spec.ts`. Check selection, shortcuts, touch, single-step history, mixed meters, rejected placements, offline audio reuse and saved projects. The speech test uses a mock. On a touch device, verify that tapping cues in **Select cues** mode never drags them, **Done** preserves the count and the selected group plays at the new beats. Check both languages with a screen reader.
