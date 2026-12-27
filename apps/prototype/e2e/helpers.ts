@@ -1,7 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { demo, expect, openDemo } from '../../web/e2e/fixtures';
 
 type Session = { user: { id: string; email: string } } | null;
+
+// Tests share one server, also when one is repeated.
+export const newAccount = () => `citra-${randomUUID().slice(0, 8)}`;
 
 // Stand in for the account chooser. The rest of the redirect is real.
 export async function signIn(page: Page, identity: string) {

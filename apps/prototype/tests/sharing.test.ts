@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import * as messages from '../src/share/messages';
 import { copyShared, prepareShare, readShared, shareLink } from '../src/sharing';
 import { startAccounts } from './browser';
 import { Device, mp3, twoDevices } from './device';
@@ -110,4 +111,10 @@ test('a bad connection or an old app is not a dead link', async (t) => {
   guest.network = 'online';
   database.exec('update revision set schema = 2');
   await assert.rejects(readShared(guest.shared(code)), { reason: 'outdated' });
+});
+
+test('both languages fill in the same values in the same order', () => {
+  const values = (text: string) => text.match(/%[sd]/g);
+  for (const [key, text] of Object.entries(messages.en))
+    assert.deepEqual(values(messages.id[key as keyof typeof messages.en]), values(text), key);
 });

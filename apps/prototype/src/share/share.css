@@ -1,0 +1,110 @@
+.share-dialog,
+.shared-page {
+  color: var(--fg);
+}
+.share-dialog {
+  width: min(560px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--card-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.share-dialog::backdrop {
+  background: rgba(2, 6, 23, 0.6);
+}
+.shared-page {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 20px 16px 48px;
+}
+.share-dialog > *,
+.shared-page > *,
+.shared-page [role='alert'] > * {
+  margin-bottom: 14px;
+}
+.share-dialog header,
+.shared-page header,
+.share-row,
+.share-links li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.shared-page header a {
+  text-decoration: underline;
+}
+.shared-page h1 {
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.shared-page .eyebrow {
+  margin-bottom: 0;
+  color: var(--primary-text);
+}
+.share-dialog button,
+.shared-page button {
+  min-height: 40px;
+  padding: 8px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+.share-dialog button.primary,
+.shared-page button.primary {
+  color: var(--on-primary);
+  font-weight: 600;
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.shared-page .share-row {
+  justify-content: flex-start;
+}
+.share-row input {
+  flex: 1 1 220px;
+}
+.share-preview,
+.shared-warning {
+  padding: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.share-preview {
+  max-height: 260px;
+  overflow-y: auto;
+}
+.shared-warning {
+  border-color: var(--warn);
+}
+.shared-warning button {
+  margin-top: 10px;
+}
+.share-links {
+  margin-top: 0;
+  padding: 0;
+  list-style: none;
+}
+.share-links li + li {
+  margin-top: 8px;
+}
+.song-summary {
+  overflow-wrap: anywhere;
+}
+.song-summary h3 {
+  margin: 14px 0 6px;
+  font-size: 15px;
+}
+.song-summary ol,
+.song-summary ul {
+  margin: 4px 0 8px;
+  padding-left: 22px;
+}
+.song-summary span {
+  color: var(--muted);
+}
