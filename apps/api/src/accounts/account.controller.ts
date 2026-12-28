@@ -1,140 +1,95 @@
-import { All, Controller, Get, Inject, Req, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Headers,
+  HttpCode,
+  Inject,
+  Post,
+  Redirect,
+  Req,
+  Res,
+  UseFilters,
+  UseGuards,
+} from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { AccountDatabase } from './account-database.js';
-import { accountOrigin, googleAuth, type GoogleAuth } from './google.js';
-import { allowed, cleanup, cronAuthorized } from './maintenance.js';
-import { projectRequest } from './projects.js';
+import { AccountExceptionFilter } from './account-exception.filter.js';
+import { GoogleSignInPipe, type GoogleSignInDto } from './account.dto.js';
+import { AccountGuard, CurrentSession, OwnerGuard } from './account.guard.js';
+import type { AccountSession } from './account.model.js';
+import { AccountService } from './account.service.js';
 
-const writes = [
-  '/sign-in/social',
-  '/sign-out',
-  '/revoke-other-sessions',
-  '/delete-user',
-  '/projects',
-];
-const reads = ['/callback/google', '/get-session', '/projects'];
-
-function requestError(req: FastifyRequest, path: string, origin: string) {
-  const post = req.method === 'POST';
-  const read = reads.includes(path) || /^\/projects\/[\w-]{1,128}$/.test(path);
-  if (post ? !writes.includes(path) : req.method !== 'GET' || !read) return 404;
-  if ((post || req.headers.origin) && req.headers.origin !== origin) return 403;
-  if (post && req.headers['content-type']?.split(';')[0] !== 'application/json') return 415;
-}
-
-function forwardCookies(reply: FastifyReply, response: Response) {
-  const cookies = response.headers.getSetCookie();
-  if (cookies.length) reply.header('set-cookie', cookies);
-}
-
-async function googleRequest(
-  auth: GoogleAuth,
-  req: FastifyRequest,
+function sendResult(
   reply: FastifyReply,
-  headers: Headers,
-  url: string,
-  origin: string,
+  result: { status: number; cookies: string[]; body: unknown },
 ) {
-  if (req.method === 'GET') {
-    const query = new URL(req.url, origin).search;
-    const response = await auth.handler(new Request(url + query, { headers }));
-    forwardCookies(reply, response);
-    const location = response.headers.get('location');
-    if (location === '/studio' || location === origin + '/studio')
-      return reply.code(302).redirect('/studio');
-    const cancelled =
-      location && new URL(location, origin).searchParams.get('error') === 'access_denied';
-    return reply
-      .code(302)
-      .redirect(cancelled ? '/studio?account=cancelled' : '/studio?account=error');
-  }
-
-  const input = req.body as { provider?: string; callbackURL?: string } | null;
-  if (input?.provider !== 'google' || input.callbackURL !== '/studio')
-    return reply.code(403).send({ code: 'INVALID_SIGN_IN' });
-  // Never pass through client-supplied scopes, tokens or alternate redirect URLs.
-  const body = JSON.stringify({ provider: 'google', callbackURL: '/studio' });
-  const response = await auth.handler(new Request(url, { method: 'POST', headers, body }));
-  if (!response.ok) return reply.code(503).send({ code: 'ACCOUNT_UNAVAILABLE' });
-  forwardCookies(reply, response);
-  return reply.send(await response.json());
+  if (result.cookies.length) reply.header('set-cookie', result.cookies);
+  reply.code(result.status);
+  return result.body;
 }
 
-@Controller()
+@Controller('account')
+@UseFilters(AccountExceptionFilter)
+@UseGuards(AccountGuard)
 export class AccountController {
-  private auth?: GoogleAuth;
+  constructor(@Inject(AccountService) private readonly accounts: AccountService) {}
 
-  constructor(@Inject(AccountDatabase) private readonly store: AccountDatabase) {}
-
-  @Get('internal/account-cleanup')
-  async expire(@Req() req: FastifyRequest, @Res() reply: FastifyReply) {
-    reply.header('cache-control', 'private, no-store');
-    if (!cronAuthorized(req.headers.authorization)) return reply.code(404).send();
-    const store = this.store.options;
-    if (!store) return reply.code(204).send();
-    try {
-      await cleanup(store.client);
-      return reply.code(204).send();
-    } catch {
-      return reply.code(503).send();
-    }
+  @Post('sign-in/social')
+  @HttpCode(200)
+  async signIn(
+    @Body(GoogleSignInPipe) input: GoogleSignInDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Headers('cookie') cookie = '',
+  ) {
+    return sendResult(reply, await this.accounts.signIn(cookie, input));
   }
 
-  @All('account/*')
-  async account(@Req() req: FastifyRequest, @Res() reply: FastifyReply) {
-    reply.header('cache-control', 'private, no-store').header('referrer-policy', 'no-referrer');
-    const origin = accountOrigin();
-    const store = this.store.options;
-    if (!origin || !store) return reply.code(404).send();
-    const [pathname] = req.url.split('?');
-    const path = pathname.slice('/account'.length);
-    const post = req.method === 'POST';
-    const error = requestError(req, path, origin);
-    if (error) return reply.code(error).send();
+  @Get('callback/google')
+  @Redirect()
+  async callback(@Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+    const query = new URL(req.url, this.accounts.origin).search;
+    const result = await this.accounts.callback(req.headers.cookie ?? '', query);
+    if (result.cookies.length) reply.header('set-cookie', result.cookies);
+    return { url: result.url };
+  }
 
-    try {
-      if (!(await allowed(store.client, store.secret, req.ip)))
-        return reply.header('retry-after', '60').code(429).send({ code: 'RATE_LIMIT' });
+  @Get('get-session')
+  @Header('content-type', 'application/json')
+  async session(@Headers('cookie') cookie = '') {
+    const current = await this.accounts.session(cookie);
+    return current ? { user: current.user } : 'null';
+  }
 
-      const auth = (this.auth ??= googleAuth(origin, store));
-      const headers = new Headers({ cookie: req.headers.cookie ?? '' });
-      if (post) {
-        headers.set('origin', origin);
-        headers.set('content-type', 'application/json');
-      }
-      const url = origin + '/account' + path;
-      if (path === '/callback/google' || path === '/sign-in/social')
-        return await googleRequest(auth, req, reply, headers, url, origin);
+  @Post('sign-out')
+  @HttpCode(200)
+  @UseGuards(OwnerGuard)
+  async signOut(
+    @CurrentSession() session: AccountSession,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const name = await this.accounts.signOut(session);
+    reply.header('set-cookie', `${name}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax`);
+    return { success: true };
+  }
 
-      const session = await auth.api.getSession({ headers });
-      if (path === '/get-session') {
-        const user = session && { id: session.user.id, email: session.user.email };
-        return reply.type('application/json').send(user ? { user } : 'null');
-      }
-      if (!session) return reply.code(401).send({ code: 'UNAUTHORIZED' });
-      const userId = session.user.id;
-      if (req.headers['x-clickcue-account'] !== userId)
-        return reply.code(409).send({ code: 'ACCOUNT_CHANGED' });
-      if (path.startsWith('/projects'))
-        return await projectRequest(store.client, userId, path, req.method, req.body, reply);
+  @Post('revoke-other-sessions')
+  @HttpCode(200)
+  @UseGuards(OwnerGuard)
+  async revokeOthers(
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Headers('cookie') cookie = '',
+  ) {
+    return sendResult(reply, await this.accounts.revokeOtherSessions(cookie));
+  }
 
-      if (path === '/sign-out') {
-        // Better Auth's signOut clears the cookie even if its database delete failed.
-        await store.client.session.deleteMany({ where: { id: session.session.id, userId } });
-        const { name } = (await auth.$context).authCookies.sessionToken;
-        reply.header('set-cookie', `${name}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax`);
-        return reply.send({ success: true });
-      }
-      // Only delete-user and revoke-other-sessions reach this point.
-      const response = await auth.handler(
-        new Request(url, { method: 'POST', headers, body: '{}' }),
-      );
-      if (response.status >= 500) return reply.code(503).send({ code: 'ACCOUNT_UNAVAILABLE' });
-      forwardCookies(reply, response);
-      return reply.code(response.status).send(await response.json());
-    } catch {
-      // Do not log the OAuth code, session cookie or database error details.
-      return reply.code(503).send({ code: 'ACCOUNT_UNAVAILABLE' });
-    }
+  @Post('delete-user')
+  @HttpCode(200)
+  @UseGuards(OwnerGuard)
+  async deleteUser(
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Headers('cookie') cookie = '',
+  ) {
+    return sendResult(reply, await this.accounts.deleteUser(cookie));
   }
 }

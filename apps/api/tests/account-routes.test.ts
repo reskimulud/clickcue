@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 import { memoryAdapter } from 'better-auth/adapters/memory';
 import { AccountDatabase } from '../src/accounts/account-database.js';
+import { ProjectService } from '../src/accounts/project.service.js';
 import { Browser, fakeGoogle, settings, start } from './account-fixture.js';
 
 async function setup(t: TestContext) {
@@ -89,4 +90,41 @@ test('throttling or unavailable storage preserves the browser cookie', async (t)
   assert.equal(failed.statusCode, 503);
   assert.deepEqual(failed.json(), { code: 'ACCOUNT_UNAVAILABLE' });
   assert.equal(failed.cookies.length, 0);
+});
+
+test('guards and pipes pass only the session owner and validated project DTO to the service', async (t) => {
+  const { app, browser } = await setup(t);
+  const a = browser();
+  const create = t.mock.method(app.get(ProjectService), 'create', async () => ({
+    id: 'server-id',
+    localId: 'song',
+  }));
+  const payload = { id: 'client-id', localId: 'song', userId: 'other', title: 'private' };
+  assert.equal((await a.send('/projects', payload)).statusCode, 401);
+  await a.login('active');
+  const owner = a.account;
+  a.account = 'stale';
+  const rejected = await a.send('/projects', payload);
+  assert.equal(rejected.statusCode, 409);
+  assert.deepEqual(rejected.json(), { code: 'ACCOUNT_CHANGED' });
+  a.account = owner;
+  const invalid = await a.send('/projects', { localId: '   ' });
+  assert.equal(invalid.statusCode, 422);
+  assert.deepEqual(invalid.json(), { code: 'INVALID_SONG' });
+  assert.equal(create.mock.callCount(), 0);
+  const accepted = await a.send('/projects', payload);
+  assert.equal(accepted.statusCode, 200);
+  assert.deepEqual(accepted.json(), { id: 'server-id', localId: 'song' });
+  assert.deepEqual(create.mock.calls[0].arguments, [owner, { localId: 'song' }]);
+});
+
+test('privacy middleware covers rejected requests and leaves other modules alone', async (t) => {
+  const { app } = await setup(t);
+  const unknown = await app.inject({ url: '/account/unregistered' });
+  assert.equal(unknown.statusCode, 404);
+  assert.equal(unknown.headers['cache-control'], 'private, no-store');
+  assert.equal(unknown.headers['referrer-policy'], 'no-referrer');
+  const health = await app.inject({ url: '/health' });
+  assert.equal(health.statusCode, 200);
+  assert.equal(health.headers['referrer-policy'], undefined);
 });
