@@ -71,10 +71,16 @@ model Verification {
 }
 
 model Project {
-  id      String @id
-  userId  String
-  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  localId String
+  id        String     @id
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  localId   String
+  title     String     @default("")
+  head      String     @default("")
+  schema    Int        @default(0)
+  updatedAt DateTime   @default(now()) @db.Timestamptz(3)
+  revisions Revision[]
+  clips     Clip[]
 
   @@unique([userId, localId])
   @@map("project")
@@ -87,4 +93,34 @@ model AccountLimit {
 
   @@index([expiresAt])
   @@map("account_limit")
+}
+
+model Revision {
+  projectId String
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  id        String
+  parent    String
+  schema    Int
+  content   Json
+  conflict  Boolean
+  resolved  Boolean
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  keptUntil DateTime? @db.Timestamptz(3)
+
+  @@id([projectId, id])
+  @@index([projectId, createdAt])
+  @@map("revision")
+}
+
+model Clip {
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  hash         String
+  audio        Bytes
+  size         Int
+  milliseconds Int
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([projectId, hash])
+  @@map("clip")
 }

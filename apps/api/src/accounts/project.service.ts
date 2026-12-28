@@ -4,23 +4,39 @@ import { AccountDatabase } from './account-database.js';
 import type { CreateProjectDto } from './account.dto.js';
 import type { OwnedProject } from './account.model.js';
 
-const select = { id: true, localId: true };
+const select = { id: true, localId: true, title: true, updatedAt: true, head: true, schema: true };
 
 @Injectable()
 export class ProjectService {
   constructor(@Inject(AccountDatabase) private readonly store: AccountDatabase) {}
 
   list(userId: string): Promise<OwnedProject[]> {
-    return this.store.required.client.project.findMany({ where: { userId }, select });
+    return this.store.required.client.project.findMany({
+      where: { userId },
+      orderBy: { updatedAt: 'desc' },
+      select,
+    });
   }
 
-  async find(userId: string, id: string): Promise<OwnedProject> {
+  async find(userId: string, id: string) {
     const row = await this.store.required.client.project.findFirst({
       where: { id, userId },
-      select,
+      select: {
+        ...select,
+        revisions: {
+          select: { id: true, createdAt: true, conflict: true },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        },
+      },
     });
     if (!row) throw new NotFoundException({ code: 'PROJECT_NOT_FOUND' });
     return row;
+  }
+
+  async remove(userId: string, id: string) {
+    const result = await this.store.required.client.project.deleteMany({ where: { userId, id } });
+    if (!result.count) throw new NotFoundException({ code: 'PROJECT_NOT_FOUND' });
+    return { success: true };
   }
 
   create(userId: string, { localId }: CreateProjectDto): Promise<OwnedProject> {

@@ -15,6 +15,15 @@ import { AccountService } from './account.service.js';
 import { MaintenanceService } from './maintenance.service.js';
 
 @Injectable()
+export class SyncGuard implements CanActivate {
+  canActivate() {
+    if (process.env.SYNC_ENABLED !== 'true' || process.env.VERCEL_ENV === 'preview')
+      throw new NotFoundException();
+    return true;
+  }
+}
+
+@Injectable()
 export class AccountGuard implements CanActivate {
   constructor(
     @Inject(AccountService) private readonly accounts: AccountService,

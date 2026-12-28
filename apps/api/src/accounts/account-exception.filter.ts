@@ -8,9 +8,13 @@ export class AccountExceptionFilter implements ExceptionFilter {
     const reply = host.switchToHttp().getResponse<FastifyReply>();
     if (error instanceof HttpException) {
       const body = error.getResponse();
-      return reply
-        .code(error.getStatus())
-        .send(typeof body === 'object' && 'code' in body ? { code: body.code } : undefined);
+      if (typeof body !== 'object' || !('code' in body))
+        return reply.code(error.getStatus()).send();
+      if (body.code === 'VERSION_CONFLICT' && 'head' in body)
+        return reply.code(409).send({ code: body.code, head: body.head });
+      if (body.code === 'MISSING_CLIPS' && 'missing' in body)
+        return reply.code(422).send({ code: body.code, missing: body.missing });
+      return reply.code(error.getStatus()).send({ code: body.code });
     }
     return reply.code(503).send({ code: 'ACCOUNT_UNAVAILABLE' });
   }

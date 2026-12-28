@@ -7,6 +7,7 @@ import { AccountService } from './account.service.js';
 import { MaintenanceController } from './maintenance.controller.js';
 import { MaintenanceService } from './maintenance.service.js';
 import { ProjectController } from './project.controller.js';
+import { RevisionService } from './revision.service.js';
 import { ProjectService } from './project.service.js';
 
 function privateResponse(_req: IncomingMessage, res: ServerResponse, next: () => void) {
@@ -21,6 +22,7 @@ function privateResponse(_req: IncomingMessage, res: ServerResponse, next: () =>
     AccountDatabase,
     AccountService,
     ProjectService,
+    RevisionService,
     MaintenanceService,
     AccountGuard,
     OwnerGuard,
