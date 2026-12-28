@@ -17,6 +17,22 @@ The browser install downloads the versions pinned by Playwright and may require 
 
 On Linux, install `fonts-dejavu-core` for the arrow symbols missing from the bundled Inter subset. Firefox also needs a working audio output for the count-in test. On a headless Ubuntu runner, CI installs `pulseaudio` and starts it with `pulseaudio --start --exit-idle-time=-1`. The visual suite uses full Chromium in headless mode.
 
+## Account database checks
+
+Use a disposable PostgreSQL 17 database with the public schema. Run the following from the root with its direct URL exported as `DATABASE_URL`. The database test writes synthetic data. Never use a production URL.
+
+```sh
+npm run db:generate -w @clickcue/api
+npm run db:migrate -w @clickcue/api
+npm run db:migrate -w @clickcue/api
+npm run db:check -w @clickcue/api
+TEST_DATABASE_URL="$DATABASE_URL" npm run test:database -w @clickcue/api
+```
+
+CI runs the same checks in `verify`. Confirm the second deploy has no pending migrations, the database matches the schema, and Better Auth can persist a test session and roll back a failed transaction. The integration test uses local test credentials only. Regular unit tests cover disabled, partial and preview configuration without a database. Rehearse [rollback](cloud/accounts.md#database-deployment) on disposable data.
+
+With all four account settings absent run `npm run build` and `npm run test:e2e -- --project=chromium offline.spec.ts` to verify static offline Studio.
+
 ## Fast checks
 
 `npm run check` runs the following checks in order. Run an individual command to investigate a failure.

@@ -81,7 +81,7 @@ flowchart LR
   API -- "text:synthesize" --> TTS["Google Cloud<br/>Text-to-Speech API"]
 ```
 
-The browser owns editing, playback, the TTS cache, and `.mcue` files. The API only proxies Google TTS with validation, per-IP rate limiting, and a daily character budget; it does not store projects or audio.
+The browser owns editing, playback, the TTS cache, and `.mcue` files. The NestJS API validates voice requests and enforces usage limits. It also owns the optional PostgreSQL schema. Studio has no account routes or cloud uploads yet.
 
 ## How it works
 
@@ -186,7 +186,7 @@ All packages are pinned exactly and `package-lock.json` is committed. Verified v
 ```text
 apps/
   web/   Next.js app: landing page, /studio, /tutorial, PWA, Web Audio engine, .mcue, IndexedDB
-  api/   NestJS + Fastify API: Google TTS proxy, validation, rate limit, daily budget
+  api/   NestJS + Fastify, Google TTS proxy and optional Prisma account storage
   prototype/   Tested experiments for cloud proposals, never deployed
 docs/
   cloud/    Design decisions for optional cloud services
@@ -235,6 +235,10 @@ Env is split per workspace:
 
 | Variable | File | Default | Purpose |
 | --- | --- | --- | --- |
+| `DATABASE_URL` | API only | — | PostgreSQL runtime URL with host and database. Require certificate verification for remote connections. |
+| `AUTH_SECRET` | API only | — | Independent random signing secret, at least 32 characters. |
+| `GOOGLE_OAUTH_CLIENT_ID` | API only | — | Google web OAuth client for this environment. |
+| `GOOGLE_OAUTH_CLIENT_SECRET` | API only | — | Matching OAuth secret, separate from the voice key. |
 | `GOOGLE_TTS_API_KEY` | `apps/api/.env` | — | Server-only Google Cloud TTS API key. Without it `POST /tts` returns 503. |
 | `WEB_ORIGIN` | `apps/api/.env` | `http://localhost:3000` | Comma-separated allowed web origins (`*` allows all). |
 | `TTS_RATE_LIMIT` | `apps/api/.env` | `30` | Requests per IP per rate window. |
@@ -316,6 +320,15 @@ For local development, set `NEXT_PUBLIC_SITE_URL` in `apps/web/.env.local` to ov
 The 1200 × 630 images live in [apps/web/public/og](apps/web/public/og). Tutorial pages use JPEG exports of the video posters. Lessons without a video share a related poster, as defined in [social.ts](apps/web/src/content/tutorial/social.ts).
 
 GitHub uses a separate [1280 × 640 social preview](docs/assets/github-social-preview.jpg). Upload it under **Settings → General → Social preview** in the repository.
+
+### Optional account database
+
+Only `apps/api` owns Prisma and PostgreSQL. Studio and voice requests still work without account settings. No login endpoint is enabled. Use a separate database, signing secret and Google OAuth client per environment. The planned callback is `<web origin>/account/callback/google`, forwarded to NestJS in #66.
+
+- **Local and Docker Compose** use [apps/api/.env](apps/api/.env.example) for API runtime settings. The API build generates Prisma Client without credentials. Keep all four values out of the web configuration and build arguments.
+- **Vercel** uses the API project's Production environment only. Leave previews without account credentials. Use a separate release job for migrations.
+- **Deployment** uses a trusted checkout with Node 26 and `npm ci`. Export the migration role's direct `DATABASE_URL` there and run `npm run db:migrate -w @clickcue/api`. Stop on failure. See [database deployment](docs/cloud/accounts.md#database-deployment) for permissions, rollback and credential rotation.
+- **Cost** starts at $0 on the proposed free tier. The [estimate](docs/cloud/accounts.md#options-compared) is $1.94/month for 15 CU-hours and 1 GB on the paid plan before backups. Review before exceeding $5/month.
 
 ### Vercel
 

@@ -19,6 +19,7 @@ COPY package.json package-lock.json ./
 COPY apps/web/package.json apps/web/package.json
 COPY apps/api/package.json apps/api/package.json
 RUN npm ci --omit=dev && npm cache clean --force
+COPY --from=builder /app/node_modules/.prisma/client ./node_modules/.prisma/client
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
 USER node
 EXPOSE 3001

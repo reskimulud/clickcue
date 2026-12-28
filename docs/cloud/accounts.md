@@ -8,7 +8,7 @@ Design decision for [#36](https://github.com/reskimulud/clickcue/issues/36), par
 
 **Activation is deferred.** No sign-in ships before [project sync](sync.md). An account without sync gives a musician nothing and leaves us holding personal data.
 
-The [prototype](../../apps/prototype/src/accounts.ts) runs the real library with an in-memory database and a stand-in for Google. It is never deployed. Move the parts that ship into the web app and delete the rest when phase 6 ends.
+The [prototype](../../apps/prototype/src/accounts.ts) runs the real library with an in-memory database and a stand-in for Google. It is never deployed. Port server code into NestJS and keep browser controls in the web app.
 
 ## Rules
 
@@ -30,18 +30,19 @@ flowchart LR
   end
   subgraph Web["Web origin"]
     Pages["Static Studio pages"]
-    Account["/account"]
+    Proxy["/account"]
   end
+  Proxy --> Account["NestJS API · Better Auth and Prisma"]
   Google["Google sign-in"]
   DB[("PostgreSQL<br/>user · account · session · project owner")]
   Pages --> Studio
-  Studio -- "only after a user action" --> Account
-  Cookie --> Account
+  Studio -- "only after a user action" --> Proxy
+  Cookie --> Proxy
   Account <-- "subject and email" --> Google
   Account <--> DB
 ```
 
-The web app and voice API use separate `vercel.app` subdomains. `vercel.app` is on the [Public Suffix List](https://publicsuffix.org/list/public_suffix_list.dat), so browsers treat them as different sites and can block a cookie set by the API. Serving `/account` from the web origin avoids this without buying a domain. `apps/api` stays limited to voice requests.
+The web app and voice API use separate `vercel.app` subdomains. `vercel.app` is on the [Public Suffix List](https://publicsuffix.org/list/public_suffix_list.dat), so browsers treat them as different sites and can block a cookie set by the API. Serving `/account` from the web origin avoids this without buying a domain. The planned same-origin proxy forwards account requests and cookies to NestJS. Only `apps/api` holds credentials and accesses PostgreSQL. The proxy and sign-in routes belong to #66.
 
 `/studio` is prerendered and stored in the offline cache. Never render identity into it on the server. Fetch the session from the page instead.
 
@@ -111,12 +112,24 @@ Deletion removes live records immediately. Backups expire within 7 days, and a r
 - **Leaked `AUTH_SECRET`.** Replace it. Every session ends and users sign in again.
 - **Leaked database URL.** Rotate it, revoke all sessions and follow the breach duties above.
 
+## Database deployment
+
+The [NestJS provider](../../apps/api/src/accounts/account-database.ts) prepares one lazy Prisma client per API instance, with a pool of up to five connections. The [schema](../../apps/api/prisma/schema.prisma) covers users, Google accounts, sessions, verification and project ownership. No handler uses it yet. Better Auth 1.7.32 declares Prisma 5–7 support. Use matching Prisma CLI, client and PostgreSQL adapter versions (7.10.1), with transactions explicitly enabled. The root overrides pin patched versions of the CLI's Effect and MySQL dependencies. Recheck the audit and [integration tests](../testing.md#account-database-checks) before upgrading.
+
+1. Use a dedicated PostgreSQL database per environment with the default public schema. Keep DDL privileges and the Prisma migration ledger with a migration role. Grant the runtime role schema usage and required operations on the five application tables. Budget connections across API instances.
+2. Take a restorable backup. From a trusted release checkout run `npm ci` and inject a direct migration URL as `DATABASE_URL`. The Prisma config reads the release environment separately from the API's runtime `.env`. Google credentials are unnecessary for this step.
+3. Run `npm run db:migrate -w @clickcue/api` before deploying. Prisma Migrate serializes deploys and records versions in `_prisma_migrations`. The initial SQL runs in a transaction. Stop on failure and inspect the migration status. Never edit an applied migration. Run `npm run db:check -w @clickcue/api` to compare the resulting schema with Prisma.
+4. Supply the runtime URL and auth settings to the API only. See the [README](../../README.md#optional-account-database). Leave them out of previews. A missing setting disables the runtime provider. Client generation needs no database and never runs migrations.
+5. Rotate database or OAuth credentials by issuing replacements, updating the API environment, restarting instances and revoking old credentials. Rotating `AUTH_SECRET` requires a coordinated restart and fresh sign-in. Follow the incident guidance above for leaks.
+
+**Rollback.** Stop writers and revert the API release. The previous voice-only API ignores the additive tables. Preserve data and use a forward migration for corrections. If a failed migration rolled back fully, verify the database before marking it rolled back with Prisma Migrate resolve. For an unused installation, restore the pre-deploy snapshot into a separate database and validate before switching. Never reset a populated production database.
+
 ## Turning on sign-in later
 
 The same configuration ran in a throwaway copy of the web app as a Next.js route handler, where `/studio` stayed static. It also completed sign-in, project ownership and deletion on PostgreSQL through PGlite. Neither copy is committed. A hosted database, real Google credentials and a Vercel deployment remain untested.
 
-1. Approve `better-auth` and a PostgreSQL driver as runtime dependencies of `apps/web`.
-2. Move `accounts.ts` into the web app and add one route handler for `/account`.
+1. Reuse the API account provider and verify the deployed schema.
+2. Add Better Auth handlers in NestJS and forward `/account` from the web origin, preserving cookies, callback URLs and origin checks.
 3. Create the Google client with the callback `<web origin>/account/callback/google` and set the server settings.
 4. Run database migrations as a deployment step instead of on startup.
 5. Share rate limits across instances and delete expired sessions daily.

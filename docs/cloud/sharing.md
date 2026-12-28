@@ -27,7 +27,7 @@ flowchart LR
   subgraph Owner["Owner's browser"]
     Dialog["Preview and share dialog"]
   end
-  subgraph Web["Web origin"]
+  subgraph APIService["NestJS API via the web origin"]
     Shares["/account/projects/:id/shares"]
     Read["/account/shared"]
   end
@@ -139,7 +139,7 @@ Links add no service. The [$5 review limit](accounts.md#options-compared) covers
 ## Turning on sharing later
 
 1. Complete the [sync steps](sync.md#turning-on-sync-later).
-2. Move `src/share` and the modules it imports into the web app, and its texts into `content/i18n`.
+2. Move the sharing UI and client into the web app, its texts into `content/i18n` and storage and link endpoints into NestJS.
 3. Serve `/shared` as a static route with `noindex` and the `no-referrer` policy.
 4. Add a share button to Studio for synced songs. It opens the dialog.
 5. Exclude `/shared` from the page fallback in `sw.js`. Offline, it would open Studio at that address.
