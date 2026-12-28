@@ -85,7 +85,7 @@ export class AccountService {
     await this.store.required.client.session.deleteMany({
       where: { id: session.id, userId: session.user.id },
     });
-    return (await this.auth.$context).authCookies.sessionToken.name;
+    return (await this.auth.$context).authCookies.sessionToken;
   }
 
   revokeOtherSessions(cookie: string) {

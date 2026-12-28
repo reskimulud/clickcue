@@ -68,8 +68,9 @@ export class AccountController {
     @CurrentSession() session: AccountSession,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    const name = await this.accounts.signOut(session);
-    reply.header('set-cookie', `${name}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax`);
+    const { name, attributes } = await this.accounts.signOut(session);
+    const secure = attributes.secure ? '; Secure' : '';
+    reply.header('set-cookie', `${name}=; Path=/; Max-Age=0${secure}; HttpOnly; SameSite=Lax`);
     return { success: true };
   }
 

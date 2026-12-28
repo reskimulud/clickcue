@@ -4,6 +4,13 @@ import type { NextConfig } from 'next';
 function accountApiOrigin() {
   const api = URL.parse(process.env.ACCOUNT_API_ORIGIN?.trim() ?? '');
   if (
+    process.env.NODE_ENV === 'development' &&
+    !process.env.VERCEL_ENV &&
+    !process.env.VERCEL &&
+    api?.href === 'http://localhost:3001/'
+  )
+    return api.origin;
+  if (
     process.env.VERCEL_ENV !== 'preview' &&
     api?.protocol === 'https:' &&
     api.href === api.origin + '/'

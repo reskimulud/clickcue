@@ -44,11 +44,25 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run check:structure
-      - name: Deploy twice and compare PostgreSQL to the Prisma schema
+      - name: Start local development on empty PostgreSQL
+        shell: bash
+        run: |
+          cat > apps/api/.env <<'ENV'
+          DATABASE_URL=postgresql://postgres:fixture@127.0.0.1:5432/postgres
+          AUTH_SECRET=local-fixture-only-0123456789abcdef
+          GOOGLE_OAUTH_CLIENT_ID=fixture
+          GOOGLE_OAUTH_CLIENT_SECRET=fixture
+          ENV
+          setsid npm run dev &
+          dev=$!
+          trap 'kill -TERM -- "-$dev" 2>/dev/null || true; rm -f apps/api/.env' EXIT
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://localhost:3001/health
+          curl -fsS --retry 15 --retry-delay 1 --retry-connrefused http://localhost:3000/studio -o /dev/null
+          test "$(curl -fsS http://localhost:3000/account/get-session)" = null
+      - name: Deploy again and compare PostgreSQL to the Prisma schema
         env:
           DATABASE_URL: postgresql://postgres:fixture@127.0.0.1:5432/postgres
         run: |
-          npm run db:migrate -w @clickcue/api
           npm run db:migrate -w @clickcue/api
           npm run db:check -w @clickcue/api
       - name: Better Auth with Prisma and PostgreSQL

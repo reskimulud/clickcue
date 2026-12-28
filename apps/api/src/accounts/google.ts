@@ -1,9 +1,19 @@
 import { betterAuth } from 'better-auth';
 import type { AccountDatabase } from './account-database.js';
 
+function isLocalStudio(origin: string | undefined) {
+  return (
+    process.env.NODE_ENV === 'development' &&
+    !process.env.VERCEL_ENV &&
+    !process.env.VERCEL &&
+    origin === 'http://localhost:3000'
+  );
+}
+
 export function accountOrigin() {
   const url = URL.parse(process.env.ACCOUNT_ORIGIN?.trim() ?? '');
-  if (url?.protocol === 'https:' && url.href === url.origin + '/') return url.origin;
+  if (!url || url.href !== url.origin + '/') return;
+  if (url.protocol === 'https:' || isLocalStudio(url.origin)) return url.origin;
 }
 
 type Settings = NonNullable<AccountDatabase['options']>;
@@ -23,7 +33,10 @@ export function googleAuth(baseURL: string, { database, google, secret }: Settin
     logger: { disabled: true },
     // The API applies one shared PostgreSQL limit across all account endpoints.
     rateLimit: { enabled: false },
-    advanced: { useSecureCookies: true, ipAddress: { disableIpTracking: true } },
+    advanced: {
+      useSecureCookies: !isLocalStudio(baseURL),
+      ipAddress: { disableIpTracking: true },
+    },
     socialProviders: {
       google: {
         ...google,

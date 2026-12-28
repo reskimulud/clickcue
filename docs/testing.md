@@ -19,7 +19,9 @@ On Linux, install `fonts-dejavu-core` for the arrow symbols missing from the bun
 
 ## Local dev smoke test
 
-Follow [local setup](local-development.md) to trust Caddy once. Run `npm run dev` and verify that Studio on HTTPS port 3443 and API health on 3444 both load without certificate warnings. With test accounts configured, check that the signed-out session request through the Studio origin returns JSON `null`. Press Ctrl+C and verify that ports 2019, 3000, 3001, 3443 and 3444 are free. Run `npm run dev:http` with the same env files and confirm Studio uses HTTP port 3000 without account controls and API health uses 3001.
+Run `npm run dev` with no settings. Check Studio at http://localhost:3000/studio and the API at http://localhost:3001/health. Account controls stay hidden. Follow [local setup](local-development.md) with a disposable database and restart. Confirm migrations apply on first launch, a second launch preserves data and the signed-out session at `/account/get-session` returns JSON `null`. Check that failed migrations stop startup.
+
+For HTTPS, run `npm run dev:https` with the same env file. Trust the local Caddy CA once. Check Studio on 3443 and API health on 3444 without certificate warnings. Press Ctrl+C and verify ports 2019, 3000, 3001, 3443 and 3444 are free.
 
 ## Account database checks
 
@@ -33,7 +35,7 @@ npm run db:check -w @clickcue/api
 TEST_DATABASE_URL="$DATABASE_URL" npm run test:database -w @clickcue/api
 ```
 
-CI runs the same checks in `verify`. Confirm the second deploy has no pending migrations, the database matches the schema, and Better Auth can persist a test session and roll back a failed transaction. The [Fastify tests](../apps/api/tests/handlers.integration.ts) use mocked Google and two API instances against the same database. They cover fixed expiry, cleanup, revocation, account deletion, stored fields, project isolation, concurrent creation and throttling. The cleanup test deletes expired rows. Regular unit tests cover disabled, partial and preview configuration without a database. Rehearse [rollback](cloud/accounts.md#database-deployment) on disposable data.
+CI starts `npm run dev` against empty PostgreSQL in `verify`, checks the account proxy, then runs the second deploy and schema comparison. Confirm the second deploy has no pending migrations, the database matches the schema, and Better Auth can persist a test session and roll back a failed transaction. The [Fastify tests](../apps/api/tests/handlers.integration.ts) use mocked Google and two API instances against the same database. They cover fixed expiry, cleanup, revocation, account deletion, stored fields, project isolation, concurrent creation and throttling. The cleanup test deletes expired rows. Regular unit tests cover disabled, partial and preview configuration without a database. Rehearse [rollback](cloud/accounts.md#database-deployment) on disposable data.
 
 With optional account settings absent run `npm run build` and `npm run test:e2e -- --project=chromium offline.spec.ts` to verify static offline Studio.
 

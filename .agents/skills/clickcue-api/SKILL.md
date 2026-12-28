@@ -20,6 +20,8 @@ Follow the [account module](../../../apps/api/src/accounts/account.module.ts). U
 
 **Example.** For project creation, the owner guard checks the active session and expected account. The input pipe accepts only the local ID. The service assigns the project ID and enforces the owner's quota in one transaction.
 
+Prefer Node.js and installed tools for [`npm run dev`](../../../docs/local-development.md). Keep Caddy optional and auto-migration local. Require HTTPS and separate migrations in production.
+
 ## Verify
 
 1. Test service rules and use Fastify injection for validation, status, headers and error bodies. Verify rejected requests skip protected work. Mock provider calls and use synthetic data.

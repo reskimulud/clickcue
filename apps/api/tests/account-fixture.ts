@@ -30,9 +30,12 @@ export class Browser {
   cookie = '';
   account = '';
 
-  constructor(private app: NestFastifyApplication) {}
+  constructor(
+    private app: NestFastifyApplication,
+    private site = origin,
+  ) {}
 
-  async send(path: string, payload?: Record<string, unknown>, site = origin) {
+  async send(path: string, payload?: Record<string, unknown>, site = this.site) {
     const result = await this.app.inject({
       url: '/account' + path,
       method: payload ? 'POST' : 'GET',
@@ -58,7 +61,7 @@ export class Browser {
     assert.equal(start.statusCode, 200, start.body);
     const url = new URL(start.json().url);
     assert.equal(url.origin, 'https://accounts.google.com');
-    assert.equal(url.searchParams.get('redirect_uri'), origin + '/account/callback/google');
+    assert.equal(url.searchParams.get('redirect_uri'), this.site + '/account/callback/google');
     assert.equal(url.searchParams.get('prompt'), 'select_account');
     assert.equal(url.searchParams.get('scope'), 'openid email');
     this.cookie = start.cookies.map(({ name, value }) => name + '=' + value).join('; ');
@@ -72,7 +75,8 @@ export class Browser {
     const result = await this.callback('code=' + code);
     assert.equal(result.headers.location, '/studio');
     const token = result.cookies.find((c) => c.name.includes('session_token'));
-    assert.ok(token?.secure && token.httpOnly && token.sameSite === 'Lax' && !token.domain);
+    assert.ok(token?.httpOnly && token.sameSite === 'Lax' && !token.domain);
+    assert.equal(Boolean(token.secure), this.site.startsWith('https:'));
     this.cookie = token.name + '=' + token.value;
     const session = (await this.send('/get-session')).json();
     this.account = session.user.id;

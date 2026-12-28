@@ -26,7 +26,8 @@ async function bootstrap(): Promise<void> {
     methods: ['GET', 'POST'],
   });
 
-  await app.listen(Number(process.env.PORT ?? 3001), '0.0.0.0');
+  const host = process.env.NODE_ENV === 'development' ? '127.0.0.1' : '0.0.0.0';
+  await app.listen(Number(process.env.PORT ?? 3001), host);
 }
 
 void bootstrap();

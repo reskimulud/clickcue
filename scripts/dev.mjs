@@ -1,36 +1,45 @@
 import { spawnSync } from 'node:child_process';
 import concurrently from 'concurrently';
+import { prepareLocalApi } from '../apps/api/dev.ts';
 
-const http = process.argv.includes('--http');
-const site = http ? 'http://localhost:3000' : 'https://localhost:3443';
-const api = http ? 'http://localhost:3001' : 'https://localhost:3444';
+const https = process.argv.includes('--https');
+const site = https ? 'https://localhost:3443' : 'http://localhost:3000';
+const api = https ? 'https://localhost:3444' : 'http://localhost:3001';
 
-if (!http && spawnSync('caddy', ['version'], { stdio: 'ignore' }).status !== 0) {
-  console.error('Install Caddy 2 on PATH (see docs/local-development.md) or run npm run dev:http.');
+if (https && spawnSync('caddy', ['version'], { stdio: 'ignore' }).status !== 0) {
+  console.error('Install Caddy 2 on PATH (see docs/local-development.md) or run npm run dev.');
   process.exit(1);
 }
 
+const accounts = prepareLocalApi();
 const commands = [
   {
     name: 'web',
     prefixColor: 'cyan',
     command: 'npm run dev:web',
     env: {
+      NODE_ENV: 'development',
+      ACCOUNT_API_ORIGIN: accounts ? api : '',
       NEXT_PUBLIC_SITE_URL: site,
       NEXT_PUBLIC_API_URL: api,
       // Next proxies /account over TLS. Trust the local CA installed by caddy trust.
-      ...(http ? { ACCOUNT_API_ORIGIN: '' } : { NODE_USE_SYSTEM_CA: '1' }),
+      ...(https && { NODE_USE_SYSTEM_CA: '1' }),
     },
   },
   {
     name: 'api',
     prefixColor: 'green',
     command: 'npm run dev:api',
-    env: { PORT: '3001', WEB_ORIGIN: site, ...(http && { ACCOUNT_ORIGIN: '' }) },
+    env: {
+      NODE_ENV: 'development',
+      PORT: '3001',
+      WEB_ORIGIN: site,
+      ACCOUNT_ORIGIN: accounts ? site : '',
+    },
   },
 ];
 
-if (!http) {
+if (https) {
   commands.push({
     name: 'caddy',
     prefixColor: 'yellow',
