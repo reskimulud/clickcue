@@ -111,11 +111,23 @@ Deletion removes live records immediately. Backups expire within 7 days, and a r
 - **Leaked `AUTH_SECRET`.** Replace it. Every session ends and users sign in again.
 - **Leaked database URL.** Rotate it, revoke all sessions and follow the breach duties above.
 
+## Database deployment
+
+The [web server module](../../apps/web/src/server/accounts.ts) prepares a lazy `pg` pool with up to five connections per process. No handler uses it yet. The [initial migration](../../apps/web/database/001-accounts.sql) matches Better Auth 1.7.32, including its verification table, and adds project ownership. The authentication library stays in the prototype until the route ships. Pass the pool directly to the adapter for transaction support.
+
+1. Use a dedicated PostgreSQL database per environment. Set a consistent search path for the migration and runtime roles. Keep schema ownership and DDL with the migration role. Grant the runtime role schema usage and only the required table operations on the five application tables. Leave the migration ledger private. Budget connections across instances and use a managed pool endpoint for runtime when needed.
+2. Back up the database. From the repository root on a trusted release runner install dependencies with `npm ci`. Inject only the migration role’s direct `DATABASE_URL` from the secret store. The CLI reads the process environment, not Next.js env files. It needs no Google or signing credentials.
+3. Run `npm run db:migrate -w @clickcue/web` before deploying. Concurrent runs take turns on a transaction advisory lock. The schema and version ledger commit together. A failed step rolls back the batch. Check `clickcue_migrations` for version `001-accounts`. Never edit applied SQL. Append a numbered migration, its reverse and a registry entry.
+4. Supply the runtime URL and the three auth settings only to the web server as described in the [README](../../README.md#optional-account-database). Preview deployments refuse the database even if configured. A missing setting disables the account pool. Existing Studio use stays local.
+5. For credential rotation, issue replacement database or OAuth credentials, update the web environment, restart all instances and revoke the old credentials. Rotating `AUTH_SECRET` requires a coordinated restart and fresh sign-in. Follow the incident guidance above for leaks.
+
+**Rollback.** Stop writers and roll back the application first. Preserve a populated database and apply a forward fix. For an unused installation, run `npm run db:rollback -w @clickcue/web` with the migration role. This undoes one version, leaving the ledger. Version 001 locks the tables and refuses to drop any containing data. Check the target database, ledger and server logs on failure. The CLI omits connection details.
+
 ## Turning on sign-in later
 
 The same configuration ran in a throwaway copy of the web app as a Next.js route handler, where `/studio` stayed static. It also completed sign-in, project ownership and deletion on PostgreSQL through PGlite. Neither copy is committed. A hosted database, real Google credentials and a Vercel deployment remain untested.
 
-1. Approve `better-auth` and a PostgreSQL driver as runtime dependencies of `apps/web`.
+1. Review `better-auth` for runtime use in `apps/web` and verify its required schema against the deployed version.
 2. Move `accounts.ts` into the web app and add one route handler for `/account`.
 3. Create the Google client with the callback `<web origin>/account/callback/google` and set the server settings.
 4. Run database migrations as a deployment step instead of on startup.

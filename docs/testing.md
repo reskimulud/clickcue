@@ -17,6 +17,12 @@ The browser install downloads the versions pinned by Playwright and may require 
 
 On Linux, install `fonts-dejavu-core` for the arrow symbols missing from the bundled Inter subset. Firefox also needs a working audio output for the count-in test. On a headless Ubuntu runner, CI installs `pulseaudio` and starts it with `pulseaudio --start --exit-idle-time=-1`. The visual suite uses full Chromium in headless mode.
 
+## Account database checks
+
+Run `npm run test:database -w @clickcue/web` with `TEST_DATABASE_URL` exported for a disposable PostgreSQL 17 database. Use a direct connection with permission to create schemas. The suite creates a unique schema and drops it after the run. It checks incomplete settings, preview isolation, parallel deployment, rollback after failed DDL, version integrity and owner isolation. CI runs it in `verify` with a PostgreSQL service. Normal unit tests need no database.
+
+For the [release commands](cloud/accounts.md#database-deployment), rehearse migration twice and rollback on an empty test database. With all four account settings absent run `npm run build` and `npm run test:e2e -- --project=chromium offline.spec.ts` to verify static offline Studio.
+
 ## Fast checks
 
 `npm run check` runs the following checks in order. Run an individual command to investigate a failure.

@@ -245,6 +245,10 @@ Env is split per workspace:
 | `PORT` | API runtime | `3001` | API listen port (set by Docker Compose/Vercel; not in `.env.example`). |
 | `NEXT_PUBLIC_API_URL` | root `.env` | `http://localhost:3001` (web fallback) | Public API URL baked into the web build (Docker build arg). Local dev falls back to `http://localhost:3001`; override in `apps/web/.env.local` if needed. |
 | `NEXT_PUBLIC_SITE_URL` | Web build, `apps/web/.env.local` or root `.env` for Compose | `http://localhost:3000` (Next.js) | Public web origin for canonical links and social previews. Compose uses `https://${DOMAIN}` when this is empty. |
+| `DATABASE_URL` | Web server | — | PostgreSQL URL including host and database. Use TLS with certificate verification for remote connections. |
+| `AUTH_SECRET` | Web server | — | Independent random signing secret of at least 32 characters. |
+| `GOOGLE_OAUTH_CLIENT_ID` | Web server | — | Google web OAuth client for this environment. |
+| `GOOGLE_OAUTH_CLIENT_SECRET` | Web server | — | Matching OAuth secret, separate from the voice API key. |
 | `DOMAIN` | root `.env` | — | Public web domain for Caddy/Docker Compose. |
 | `API_DOMAIN` | root `.env` | — | Public API domain for Caddy/Docker Compose. |
 
@@ -316,6 +320,16 @@ For local development, set `NEXT_PUBLIC_SITE_URL` in `apps/web/.env.local` to ov
 The 1200 × 630 images live in [apps/web/public/og](apps/web/public/og). Tutorial pages use JPEG exports of the video posters. Lessons without a video share a related poster, as defined in [social.ts](apps/web/src/content/tutorial/social.ts).
 
 GitHub uses a separate [1280 × 640 social preview](docs/assets/github-social-preview.jpg). Upload it under **Settings → General → Social preview** in the repository.
+
+### Optional account database
+
+Studio needs no database. This release prepares storage only. No route signs anyone in or uploads songs. Leave the four account variables blank by default. Use a separate database, secret and Google web client per environment. Register `<web origin>/account/callback/google` for the future sign-in flow.
+
+From a trusted release checkout with Node 26 and `npm ci`, inject the migration role’s `DATABASE_URL` and run `npm run db:migrate -w @clickcue/web` before deploying. Stop on failure. Never run migrations at startup or in a preview. See [deployment and rollback](docs/cloud/accounts.md#database-deployment) for role permissions, rotation and recovery.
+
+- **Docker Compose** reads the four settings from the root `.env` at web runtime. Run the migration on the deployment host with an exported URL. The standalone image contains no migration tool.
+- **Vercel** keeps these settings in the web project’s Production environment only. Use a separate release job for migrations. Leave Preview without cloud credentials. For local Next.js development use `apps/web/.env.local`.
+- **Cost** starts at $0 on the proposed free database tier. The [estimate](docs/cloud/accounts.md#options-compared) is about $1.94/month for 15 CU-hours and 1 GB on the paid plan before backups. Review before exceeding $5/month.
 
 ### Vercel
 

@@ -22,6 +22,16 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -34,6 +44,10 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run check:structure
+      - name: Account configuration and PostgreSQL migrations
+        run: npm run test:database -w @clickcue/web
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:fixture@127.0.0.1:5432/postgres
       - name: Unit tests with coverage
         run: npm run test:coverage | tee coverage.txt
         shell: bash
