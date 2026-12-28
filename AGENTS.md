@@ -18,7 +18,7 @@
 | UI, styles or copy | [web rules](apps/web/AGENTS.md), [frontend skill](.agents/skills/clickcue-frontend/SKILL.md) |
 | Playback, mixer or timing | web rules, [audio skill](.agents/skills/clickcue-audio/SKILL.md) |
 | Saving, import or offline | web rules, [project format skill](.agents/skills/clickcue-project-format/SKILL.md) |
-| Voice API | [API rules](apps/api/AGENTS.md), [API skill](.agents/skills/clickcue-api/SKILL.md) |
+| NestJS API, accounts, Prisma or voice | [API rules](apps/api/AGENTS.md), [API skill](.agents/skills/clickcue-api/SKILL.md) |
 | Tests, CI or docs | [testing skill](.agents/skills/clickcue-testing/SKILL.md) |
 | Branch, commit or PR | [pull request skill](.agents/skills/clickcue-pull-request/SKILL.md) |
 

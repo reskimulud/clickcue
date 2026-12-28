@@ -42,7 +42,7 @@ flowchart LR
   Account <--> DB
 ```
 
-The web app and voice API use separate `vercel.app` subdomains. `vercel.app` is on the [Public Suffix List](https://publicsuffix.org/list/public_suffix_list.dat), so browsers treat them as different sites and can block a cookie set by the API. Serving `/account` from the web origin avoids this without buying a domain. The planned same-origin proxy forwards account requests and cookies to NestJS. Only `apps/api` holds credentials and accesses PostgreSQL. The proxy and sign-in routes belong to #66.
+The web app and voice API use separate `vercel.app` subdomains. `vercel.app` is on the [Public Suffix List](https://publicsuffix.org/list/public_suffix_list.dat), so browsers treat them as different sites and can block a cookie set by the API. Serving `/account` from the web origin avoids this without buying a domain. The [Next.js rewrite](../../apps/web/next.config.ts) forwards account requests and cookies to NestJS. Only `apps/api` holds credentials and accesses PostgreSQL.
 
 `/studio` is prerendered and stored in the offline cache. Never render identity into it on the server. Fetch the session from the page instead.
 
@@ -86,6 +86,7 @@ Anyone using the same browser profile can open the local project, cached cue aud
 | Speech generated for a draft | Database and Google Text-to-Speech | [Place cues precisely](assistants.md#cue-length-and-position) | 7 days, project or account deletion |
 | Draft from an assistant | Database | [Review before accepting](assistants.md#drafts) | The answer, 7 days, project or account deletion |
 | Fingerprint of an answered draft | Database | [Keep it from coming back](assistants.md#drafts) | 7 days, project or account deletion |
+| Per-minute keyed digest of the client address and a counter | PostgreSQL | Shared account request limits | Next daily cleanup after expiry |
 | IP address and cue length | Voice API logs, as today | Limits and abuse | Hosting log retention |
 
 Name, photo, Google tokens, IP address and user agent are discarded before storage. Sign-in asks Google only for `openid email`. Accounts are never linked to voice requests.
@@ -114,9 +115,9 @@ Deletion removes live records immediately. Backups expire within 7 days, and a r
 
 ## Database deployment
 
-The [NestJS provider](../../apps/api/src/accounts/account-database.ts) prepares one lazy Prisma client per API instance, with a pool of up to five connections. The [schema](../../apps/api/prisma/schema.prisma) covers users, Google accounts, sessions, verification and project ownership. No handler uses it yet. Better Auth 1.7.32 declares Prisma 5–7 support. Use matching Prisma CLI, client and PostgreSQL adapter versions (7.10.1), with transactions explicitly enabled. The root overrides pin patched versions of the CLI's Effect and MySQL dependencies. Recheck the audit and [integration tests](../testing.md#account-database-checks) before upgrading.
+The [NestJS provider](../../apps/api/src/accounts/account-database.ts) prepares one lazy Prisma client per API instance, with a pool of up to five connections. The [schema](../../apps/api/prisma/schema.prisma) covers users, Google accounts, sessions, verification, project ownership and request counters. Better Auth 1.7.32 declares Prisma 5–7 support. Use matching Prisma CLI, client and PostgreSQL adapter versions (7.10.1), with transactions explicitly enabled. The root overrides pin patched versions of the CLI's Effect and MySQL dependencies. Recheck the audit and [integration tests](../testing.md#account-database-checks) before upgrading.
 
-1. Use a dedicated PostgreSQL database per environment with the default public schema. Keep DDL privileges and the Prisma migration ledger with a migration role. Grant the runtime role schema usage and required operations on the five application tables. Budget connections across API instances.
+1. Use a dedicated PostgreSQL database per environment with the default public schema. Keep DDL privileges and the Prisma migration ledger with a migration role. Grant the runtime role schema usage and required operations on the six application tables. Budget connections across API instances.
 2. Take a restorable backup. From a trusted release checkout run `npm ci` and inject a direct migration URL as `DATABASE_URL`. The Prisma config reads the release environment separately from the API's runtime `.env`. Google credentials are unnecessary for this step.
 3. Run `npm run db:migrate -w @clickcue/api` before deploying. Prisma Migrate serializes deploys and records versions in `_prisma_migrations`. The initial SQL runs in a transaction. Stop on failure and inspect the migration status. Never edit an applied migration. Run `npm run db:check -w @clickcue/api` to compare the resulting schema with Prisma.
 4. Supply the runtime URL and auth settings to the API only. See the [README](../../README.md#optional-account-database). Leave them out of previews. A missing setting disables the runtime provider. Client generation needs no database and never runs migrations.
@@ -124,17 +125,19 @@ The [NestJS provider](../../apps/api/src/accounts/account-database.ts) prepares 
 
 **Rollback.** Stop writers and revert the API release. The previous voice-only API ignores the additive tables. Preserve data and use a forward migration for corrections. If a failed migration rolled back fully, verify the database before marking it rolled back with Prisma Migrate resolve. For an unused installation, restore the pre-deploy snapshot into a separate database and validate before switching. Never reset a populated production database.
 
-## Turning on sign-in later
+## Account endpoints and cleanup
 
-The same configuration ran in a throwaway copy of the web app as a Next.js route handler, where `/studio` stayed static. It also completed sign-in, project ownership and deletion on PostgreSQL through PGlite. Neither copy is committed. A hosted database, real Google credentials and a Vercel deployment remain untested.
+The [NestJS account module](../../apps/api/src/accounts/account.module.ts) serves [sign-in and sessions](../../apps/api/src/accounts/account.controller.ts) and [project ownership](../../apps/api/src/accounts/project.controller.ts) through the HTTPS Studio origin. The web build forwards `/account/*` only when `ACCOUNT_API_ORIGIN` is set outside previews. Set it only to a trusted API because it receives browser cookies. Keep the API behind an ingress that replaces untrusted forwarding headers with the client address. Exclude cookies, OAuth queries and authorization headers from access logs. Keep the routes out of CDN and service worker caches.
 
-1. Reuse the API account provider and verify the deployed schema.
-2. Add Better Auth handlers in NestJS and forward `/account` from the web origin, preserving cookies, callback URLs and origin checks.
-3. Create the Google client with the callback `<web origin>/account/callback/google` and set the server settings.
-4. Run database migrations as a deployment step instead of on startup.
-5. Share rate limits across instances and delete expired sessions daily.
-6. Add the Studio controls below, the privacy notice and a save before the redirect.
-7. Port the prototype tests and repeat them against the deployed service.
+- Send JSON from `ACCOUNT_ORIGIN`. Start with `POST /account/sign-in/social` and `{"provider":"google","callbackURL":"/studio"}`. Navigate to the returned URL. Register `<web origin>/account/callback/google` with Google. A failed callback returns to Studio with `account=cancelled` or `account=error`.
+- `GET /account/get-session` returns `null` or a user with ID and email. On every project request and authenticated POST send that ID in `X-ClickCue-Account`. On HTTP 409 refresh the active account before allowing another action.
+- Send `{}` to `POST /account/sign-out`, `/account/revoke-other-sessions` or `/account/delete-user`. Deletion requires sign-in within ten minutes. The Better Auth transaction and database cascades remove the user's live records.
+- `POST /account/projects` takes a local ID in `localId`. It returns the same project for repeated requests by one owner, with up to 50 projects per account. `GET /account/projects` and `GET /account/projects/<id>` read only the caller's IDs. No song content is accepted for storage.
+- All API instances share a PostgreSQL limit of 60 requests per address per minute. The counter table stores a keyed digest that changes every minute. It contains no raw address. HTTP 429 includes a retry delay. Storage failures return an error so Studio can preserve the current session.
+
+Set an independent `CRON_SECRET` of at least 32 random characters on the API. [Vercel Cron](../../apps/api/vercel.json) calls `GET /internal/account-cleanup` daily at 03:00 UTC with a bearer token. On Docker or another host, schedule the same HTTPS request daily on the API origin with `Authorization: Bearer <CRON_SECRET>` from a secret store. Check for HTTP 204 and alert on failure. The transaction removes expired sessions, verification records and rate counters. Session checks enforce expiry even if the job is late.
+
+Before activation, complete the Studio controls, privacy notice, save before redirect and project sync. Verify Google, cookie forwarding and scheduled cleanup on the deployed service.
 
 ### Draft copy
 
@@ -155,6 +158,6 @@ Remove the settings to turn accounts off. Studio keeps working because no local 
 
 ## Evidence
 
-[Account tests](../../apps/prototype/tests/accounts.test.ts) cover the redirect, stored fields, revocation, expiry, account separation, cross-site requests, deletion and a failed database. [Browser tests](../../apps/prototype/e2e/accounts.spec.ts) load the production Studio beside the account service. They compare local data across two accounts and check offline playback, cached files and an unavailable service. See [how to run them](../testing.md#cloud-prototype).
+[API tests](../../apps/api/tests/handlers.integration.ts) exercise the production handlers on PostgreSQL with mocked Google. [Prototype account tests](../../apps/prototype/tests/accounts.test.ts) cover the redirect, stored fields, revocation, expiry, account separation, cross-site requests, deletion and a failed database. [Browser tests](../../apps/prototype/e2e/accounts.spec.ts) load the production Studio beside the account service. They compare local data across two accounts and check offline playback, cached files and an unavailable service. See [how to run them](../testing.md#cloud-prototype).
 
 Studio makes no account requests yet. The browser tests prove that a session does not disturb it and will guard the real controls once they exist.

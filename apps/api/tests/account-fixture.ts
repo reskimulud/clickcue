@@ -1,0 +1,106 @@
+import 'reflect-metadata';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import type { TestContext } from 'node:test';
+import { NestFactory } from '@nestjs/core';
+import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
+import { AppModule } from '../src/app.module.js';
+
+export const origin = 'https://studio.example.test';
+export const settings = () => ({
+  ACCOUNT_ORIGIN: origin,
+  DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgresql://localhost/fixture',
+  AUTH_SECRET: randomUUID(),
+  CRON_SECRET: randomUUID(),
+  GOOGLE_OAUTH_CLIENT_ID: 'fixture',
+  GOOGLE_OAUTH_CLIENT_SECRET: 'fixture',
+});
+
+export async function start(t: TestContext) {
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter(), {
+    logger: false,
+    abortOnError: false,
+  });
+  t.after(() => app.close());
+  await app.init();
+  return app;
+}
+
+export class Browser {
+  cookie = '';
+  account = '';
+
+  constructor(private app: NestFastifyApplication) {}
+
+  async send(path: string, payload?: Record<string, unknown>, site = origin) {
+    const result = await this.app.inject({
+      url: '/account' + path,
+      method: payload ? 'POST' : 'GET',
+      remoteAddress: '203.0.113.7',
+      headers: {
+        origin: site,
+        cookie: this.cookie,
+        'user-agent': 'Private Browser',
+        'x-clickcue-account': this.account,
+      },
+      payload,
+    });
+    assert.match(String(result.headers['cache-control']), /no-store/);
+    return result;
+  }
+
+  async callback(query: string) {
+    const start = await this.send('/sign-in/social', {
+      provider: 'google',
+      callbackURL: '/studio',
+      scopes: ['profile'],
+    });
+    assert.equal(start.statusCode, 200, start.body);
+    const url = new URL(start.json().url);
+    assert.equal(url.origin, 'https://accounts.google.com');
+    assert.equal(url.searchParams.get('redirect_uri'), origin + '/account/callback/google');
+    assert.equal(url.searchParams.get('prompt'), 'select_account');
+    assert.equal(url.searchParams.get('scope'), 'openid email');
+    this.cookie = start.cookies.map(({ name, value }) => name + '=' + value).join('; ');
+    const state = url.searchParams.get('state');
+    const result = await this.send('/callback/google?' + query + '&state=' + state);
+    assert.equal(result.statusCode, 302, result.body);
+    return result;
+  }
+
+  async login(code: string) {
+    const result = await this.callback('code=' + code);
+    assert.equal(result.headers.location, '/studio');
+    const token = result.cookies.find((c) => c.name.includes('session_token'));
+    assert.ok(token?.secure && token.httpOnly && token.sameSite === 'Lax' && !token.domain);
+    this.cookie = token.name + '=' + token.value;
+    const session = (await this.send('/get-session')).json();
+    this.account = session.user.id;
+    assert.deepEqual(session, { user: { id: this.account, email: code + '@example.test' } });
+  }
+}
+const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+
+export async function fakeGoogle(
+  input: Request | string | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  const url = input instanceof Request ? input.url : String(input);
+  const code = new URLSearchParams(String(init?.body)).get('code');
+  if (url !== 'https://oauth2.googleapis.com/token' || !code)
+    throw new Error(`Unexpected request to ${url}`);
+  if (code === 'down') throw new Error('Provider unavailable');
+  const claims = {
+    sub: `google-${code}`,
+    email: `${code}@example.test`,
+    email_verified: true,
+    name: 'Private Name',
+    picture: 'https://example.test/private.jpg',
+  };
+  return Response.json({
+    access_token: 'private-access-token',
+    refresh_token: 'private-refresh-token',
+    id_token: [encode({ alg: 'none' }), encode(claims), 'unsigned'].join('.'),
+    token_type: 'Bearer',
+  });
+}

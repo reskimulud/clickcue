@@ -10,7 +10,7 @@ Use [the source tree](../architecture.md#web-source-tree) to place new code and 
 | Styles | Import the route CSS entry in order. Keep responsive overrides last and shared controls scoped. | Global overrides for a single panel or notices that shift the layout. | Compare screenshots and test horizontal timeline scroll and vertical reference scrolling with a fixed inspector. |
 | Language | Edit the matching [catalog](../../apps/web/src/content/i18n). Keep English keys and matching Indonesian placeholders, including ARIA labels. | Hardcoded UI strings or changing an existing tutorial slug for a translation. | Test both locales, language persistence, blocked storage and localized accessible names. |
 | Interaction | Support keyboard, pointer and touch. Restore focus after a dialog and protect typing from transport shortcuts. | Hover-only actions and trapping focus after closing. | Check Tab, Escape, zoom, mobile layout and axe. |
-| API | Use NestJS controllers, typed validation, service logic and the Fastify adapter. Use explicit `.js` relative imports in API TypeScript. | Bypassing rate limits, changing error bodies silently or relying on extensionless ESM resolution. | Run route injection and mocked service tests plus a production build. |
+| API | Follow the [API skill](../../.agents/skills/clickcue-api/SKILL.md) for NestJS feature modules, controllers, DTO validation, models and injectable services. Use explicit `.js` relative imports in API TypeScript. | Bypassing rate limits, changing error bodies silently or relying on extensionless ESM resolution. | Run route injection and mocked service tests plus a production build. |
 
 ## Keep modules focused
 

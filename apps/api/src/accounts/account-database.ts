@@ -1,4 +1,4 @@
-import { Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { Injectable, NotFoundException, type OnModuleDestroy } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
@@ -35,9 +35,16 @@ export class AccountDatabase implements OnModuleDestroy {
     });
     return {
       secret,
+      client: this.client,
       google,
       database: prismaAdapter(this.client, { provider: 'postgresql', transaction: true }),
     };
+  }
+
+  get required() {
+    const options = this.options;
+    if (!options) throw new NotFoundException();
+    return options;
   }
 
   async onModuleDestroy() {

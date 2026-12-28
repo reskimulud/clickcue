@@ -79,3 +79,12 @@ model Project {
   @@unique([userId, localId])
   @@map("project")
 }
+
+model AccountLimit {
+  id        String   @id
+  count     Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("account_limit")
+}

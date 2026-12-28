@@ -29,9 +29,9 @@ npm run db:check -w @clickcue/api
 TEST_DATABASE_URL="$DATABASE_URL" npm run test:database -w @clickcue/api
 ```
 
-CI runs the same checks in `verify`. Confirm the second deploy has no pending migrations, the database matches the schema, and Better Auth can persist a test session and roll back a failed transaction. The integration test uses local test credentials only. Regular unit tests cover disabled, partial and preview configuration without a database. Rehearse [rollback](cloud/accounts.md#database-deployment) on disposable data.
+CI runs the same checks in `verify`. Confirm the second deploy has no pending migrations, the database matches the schema, and Better Auth can persist a test session and roll back a failed transaction. The [Fastify tests](../apps/api/tests/handlers.integration.ts) use mocked Google and two API instances against the same database. They cover fixed expiry, cleanup, revocation, account deletion, stored fields, project isolation, concurrent creation and throttling. The cleanup test deletes expired rows. Regular unit tests cover disabled, partial and preview configuration without a database. Rehearse [rollback](cloud/accounts.md#database-deployment) on disposable data.
 
-With all four account settings absent run `npm run build` and `npm run test:e2e -- --project=chromium offline.spec.ts` to verify static offline Studio.
+With optional account settings absent run `npm run build` and `npm run test:e2e -- --project=chromium offline.spec.ts` to verify static offline Studio.
 
 ## Fast checks
 
