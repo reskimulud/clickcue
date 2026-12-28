@@ -91,7 +91,7 @@ function Studio({ state }: { state: StudioProject }) {
         tt={tt}
       >
         {process.env.CLICKCUE_ACCOUNTS === 'on' && (
-          <AccountControls tt={tt} flushSave={state.flushSave} backup={files.saveMcue} />
+          <AccountControls tt={tt} state={state} backup={files.saveMcue} />
         )}
       </StudioHeader>
       {playback.failure ? (

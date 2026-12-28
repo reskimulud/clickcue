@@ -6,13 +6,13 @@ Design decision for [#37](https://github.com/reskimulud/clickcue/issues/37), par
 
 **Approach.** Sync whole versions of a song. Every version names the version it was edited from, and the server makes it current only if that one still is. Any other version is a conflict that the musician settles. Nothing is merged or overwritten automatically.
 
-**Activation is deferred.** Studio has no sync controls yet. Shipping them together with sign-in needs its own issue.
+**Local testing only.** The [Studio controls](../../apps/web/src/components/studio/account/SyncPanel.tsx) require the account proxy, the local sync switch and a loopback hostname. Public activation waits for conflict recovery and release testing.
 
 The [prototype](../../apps/prototype/src/songSync.ts) remains the reference for the browser queue and conflict controls. The production web client and NestJS storage API are separate from it.
 
 ## Project API
 
-For isolated tests, complete [account setup](../local-development.md), set `SYNC_ENABLED=true` only on the API, and restart. The default, disabled and preview states return 404 for the project routes. Other account endpoints still work. Leave the switch off in production until Studio supports opt-in sync and conflict recovery.
+For isolated tests, complete [account setup](../local-development.md), set `SYNC_ENABLED=true` only on the API, and restart. The default, disabled and preview states return 404 for the project routes. Other account endpoints still work. Leave the switch off in production until Studio supports conflict recovery.
 
 The [web client](../../apps/web/src/lib/cloudApi.ts) calls the [NestJS controller](../../apps/api/src/accounts/project.controller.ts) through the Studio origin. Every request needs the signed-in session and its user ID in `X-ClickCue-Account`. A different signed-in account returns `ACCOUNT_CHANGED` (409). POSTs require JSON and the matching origin. Use the paths below under `/account/projects`.
 
@@ -35,7 +35,7 @@ The [song migration](../../apps/api/prisma/migrations/20261230000000_song_versio
 
 ## Rules
 
-1. Sync is off until the musician turns it on for a song. Signing in sends nothing.
+1. Sync is off until the musician turns it on for a song. Signing in resumes only previously enabled songs for that account.
 2. A connection is never needed to open, edit, play or save the song on the device.
 3. A newer version waits until the musician loads it, so a song never changes during rehearsal.
 4. Neither side of a conflict is lost. The version that was not chosen can be recovered for at least 30 days.
@@ -177,16 +177,13 @@ These sizes were measured with 8 KB of audio per cue, like the demo. [Neon's fre
 
 ## Turning on sync later
 
-1. Complete the [account steps](accounts.md#account-endpoints-and-cleanup) and use the API’s transactional Prisma adapter.
-2. Connect the sync engine and local storage to the web client. Keep endpoints, revisions and database access in NestJS.
-3. In `useProject`, call `resume` after `loadProject`, `edited` with each autosave, and `loadProject` with every song the engine returns. Do this at once and accept no edits in between, because the engine ignores edits after it returned a song.
-4. Call `sendWaiting` after sign-in, so songs closed before their last edit arrived are sent.
-5. Add the switch, state, cloud song list and conflict choice in both languages. Add recovery from the version list.
-6. Before opening a cloud song, offer to save a local song that is not synced. Opening replaces it, as opening a file does today.
-7. After an account is deleted, remove its records from `clickcue-sync` on that device.
-8. Explain how to free space on a quota error and keep the local edit available.
-9. Verify the server switch and test rollback before enabling sync.
-10. Port the tests, then repeat them on real devices against the deployed service.
+Follow [local setup](../local-development.md#optional-song-sync). The launcher derives the web switch from the API configuration. The separate [browser test build](../testing.md#studio-accounts) sets `STUDIO_SYNC=true` with a mock API origin.
+
+[StudioSync](../../apps/web/src/lib/studioSync.ts) journals the latest autosave per account and project in `clickcue-sync`. An offline restart can use the last linked account ID to queue edits. It must confirm the active session before sending them. Sign-out clears this pointer and stops requests. Confirmed account deletion also removes that account’s records. Neither operation deletes the open project or cue cache in `clickcue` version 1.
+
+[SongSync](../../apps/web/src/lib/songSync.ts) persists an attempt before sending it. Only missing cue clips are uploaded. If one has also disappeared from the local cache, the next attempt keeps its cue without the missing audio. A remote change never replaces the open song. The dialog reports newer versions, conflicts, storage limits and failures. It offers retry, local disconnection and separately confirmed deletion of the cloud copy.
+
+Before public activation, add cloud browsing, a local backup prompt, version recovery and conflict choices in both languages. Verify quota handling, cleanup and rollback on the deployed service and repeat offline and playback checks on real devices.
 
 ## Rollback
 

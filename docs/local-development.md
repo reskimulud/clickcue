@@ -70,6 +70,14 @@ Use a dedicated local database on `localhost`, `127.0.0.1` or `[::1]`. The launc
 
 With all four settings present and a signing secret of at least 32 characters, [session lookup](http://localhost:3000/account/get-session) returns `null` when signed out. Open Studio, review consent, sign in and sign out. If the account button is missing, check the four settings and restart. A Google redirect mismatch usually means the callback was registered for a different origin.
 
+## Optional song sync
+
+With accounts configured, set `SYNC_ENABLED=true` in `apps/api/.env` and restart `npm run dev`. The launcher enables both the project API and the Studio controls on localhost. The same setting works with `npm run dev:https`. No additional setup or web variables are needed.
+
+Open **Account → Set up sync** in Studio. Review which data leaves your device, then choose **Sync this song**. Repeat only for songs you want to sync. Look in **Account** for status, retry, stop and cloud deletion. Stopping keeps the cloud copy. Deleting it also deletes its history. Both actions keep the local song.
+
+Use a test account and keep a local `.mcue` backup. Studio reports newer versions and conflicts without loading them. Cloud browsing and conflict recovery are still pending. Keep sync disabled on public deployments. See the [sync design](cloud/sync.md).
+
 ## Optional HTTPS with Caddy
 
 Install [Caddy 2](https://caddyserver.com/download) on PATH. On Windows, put `caddy.exe` in a directory on PATH and reopen PowerShell. Run `npm run dev:https`. On first launch, run `caddy trust` in a second terminal under the same user while Caddy is running. This installs Caddy's local root certificate. Approve the OS prompt on your development machine and restart the browser and dev command.

@@ -144,3 +144,36 @@
     padding: 12px 18px 20px;
   }
 }
+
+.song-sync {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-deep);
+}
+
+.song-sync h3 {
+  color: var(--primary-text);
+  font-size: 13px;
+}
+
+.song-sync > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.song-sync .btn {
+  flex: 1 1 auto;
+}
+
+.account-trigger[data-sync='synced'] svg {
+  color: var(--ok);
+}
+
+.account-trigger[data-sync]:not([data-sync='off'], [data-sync='synced']) svg {
+  color: var(--warn);
+}

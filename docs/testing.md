@@ -109,11 +109,13 @@ Run the checks for the feature you changed.
 Run the regular browser suite with `ACCOUNT_API_ORIGIN` absent. [The account spec](../apps/web/e2e/accounts.spec.ts) checks that Studio shows no account button and sends no account requests. Then build and run a second time with the same dummy HTTPS origin in both commands. Playwright intercepts account and Google traffic. No credentials or running API are needed.
 
 ```sh
-ACCOUNT_API_ORIGIN=https://api.example.test npm run build -w @clickcue/web
-ACCOUNT_API_ORIGIN=https://api.example.test npm run test:e2e -- --project=chromium --project=mobile accounts.spec.ts
+ACCOUNT_API_ORIGIN=https://api.example.test STUDIO_SYNC=true npm run build -w @clickcue/web
+ACCOUNT_API_ORIGIN=https://api.example.test STUDIO_SYNC=true npm run test:e2e -- --project=chromium --project=mobile accounts.spec.ts sync.spec.ts
 ```
 
-Check English and Indonesian consent, focus return, cancellation, switching, revocation and deletion. Verify the last edit survives an immediate redirect, a failed save offers a portable backup, an outage leaves playback running and an offline reload retains the cue cache. CI attaches consent screenshots from the synthetic project in the account Playwright report. Rebuild without the variable before running the normal layout baselines. Verify real Google callbacks, backup retention and device permissions separately before release.
+The [sync tests](../apps/web/e2e/sync.spec.ts) cover per-song consent, missing MP3s, offline edits, restarting with a different account, playback during an outage and deletion. The [queue tests](../apps/web/tests/songSync.test.ts) control time and delay saves and downloads.
+
+Check English and Indonesian consent, focus return, cancellation, switching, revocation and deletion. Verify the last edit survives an immediate redirect, a failed save offers a portable backup, an outage leaves playback running and an offline reload retains the cue cache. CI attaches consent screenshots from the synthetic project in the account Playwright report. Rebuild without either variable before running the normal layout baselines. Verify real Google callbacks, backup retention and device permissions separately before release.
 
 ### Snap and rehearsal
 

@@ -20,7 +20,10 @@ function accountApiOrigin() {
 
 const nextConfig: NextConfig = {
   // Inline only the switch in the static Studio bundle. Identity stays client-side.
-  env: { CLICKCUE_ACCOUNTS: accountApiOrigin() ? 'on' : 'off' },
+  env: {
+    CLICKCUE_ACCOUNTS: accountApiOrigin() ? 'on' : 'off',
+    CLICKCUE_SYNC: accountApiOrigin() && process.env.STUDIO_SYNC === 'true' ? 'on' : 'off',
+  },
   async rewrites() {
     const origin = accountApiOrigin();
     return origin ? [{ source: '/account/:path*', destination: origin + '/account/:path*' }] : [];
