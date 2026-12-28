@@ -1,7 +1,10 @@
-import { randomBytes } from 'node:crypto';
+import assert from 'node:assert/strict';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import type { TestContext } from 'node:test';
+import { createDefaultProject } from '../../web/src/lib/types';
 import { createAccounts } from '../src/accounts';
+import { SONG_SCHEMA } from '../src/songPayload';
 import { fakeGoogle, googleClient } from './google';
 
 export const origin = 'https://clickcue.test';
@@ -12,31 +15,32 @@ export async function startAccounts(t: TestContext) {
   const secret = randomBytes(32).toString('hex');
   const auth = await createAccounts({ database, baseURL: origin, secret, google: googleClient });
   const rows = (table: string) => database.prepare(`select * from "${table}"`).all();
+  t.after(() => database.isOpen && database.close());
   return { database, rows, browser: () => new Browser(auth.handler) };
 }
 
 /** Keeps cookies between requests the way one browser profile does. */
 export class Browser {
   cookies = new Map<string, string>();
+  /** The account this browser believes is signed in. */
+  account = '';
 
   constructor(private readonly handler: (request: Request) => Promise<Response>) {}
 
-  async send(method: string, path: string, body?: unknown, from = origin): Promise<Response> {
-    const headers = new Headers({
-      cookie: [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; '),
-      'user-agent': 'private-user-agent',
-      'x-forwarded-for': '203.0.113.7',
-    });
-    if (method !== 'GET') {
-      headers.set('origin', from);
-      headers.set('content-type', 'application/json');
-    }
+  send(method: string, path: string, body?: unknown, from = origin): Promise<Response> {
+    const headers = { 'content-type': 'application/json', 'x-clickcue-account': this.account };
+    const init = method === 'GET' ? {} : { body: JSON.stringify(body ?? {}) };
+    return this.fetch(`/account${path}`, { method, headers, ...init }, from);
+  }
+
+  fetch = async (path: Parameters<typeof fetch>[0], init: RequestInit = {}, from = origin) => {
+    const headers = new Headers(init.headers);
+    headers.set('cookie', [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; '));
+    headers.set('user-agent', 'private-user-agent');
+    headers.set('x-forwarded-for', '203.0.113.7');
+    if (init.method !== 'GET') headers.set('origin', from);
     const response = await this.handler(
-      new Request(`${origin}/account${path}`, {
-        method,
-        headers,
-        body: method === 'GET' ? undefined : JSON.stringify(body ?? {}),
-      }),
+      new Request(`${origin}${String(path)}`, { ...init, headers }),
     );
     for (const cookie of response.headers.getSetCookie()) {
       const [pair, ...attributes] = cookie.split('; ');
@@ -46,7 +50,7 @@ export class Browser {
       else this.cookies.set(name, pair.slice(split + 1));
     }
     return response;
-  }
+  };
 
   /** Follows the same redirects as a visitor who picks an account at Google. */
   async signIn(identity: string): Promise<Response> {
@@ -56,22 +60,44 @@ export class Browser {
     });
     const { url } = (await start.json()) as { url: string };
     const state = new URL(url).searchParams.get('state')!;
-    return this.send('GET', `/callback/google?code=${identity}&state=${state}`);
+    const callback = await this.send('GET', `/callback/google?code=${identity}&state=${state}`);
+    this.account = (await this.user())!.id;
+    return callback;
+  }
+
+  async user() {
+    const session = (await (await this.send('GET', '/get-session')).json()) as {
+      user: { id: string; email: string };
+    } | null;
+    return session?.user;
   }
 
   async email(): Promise<string | undefined> {
-    const session = (await (await this.send('GET', '/get-session')).json()) as {
-      user: { email: string };
-    } | null;
-    return session?.user.email;
+    return (await this.user())?.email;
   }
 
+  /** Turns on sync for a small song. */
   async createProject(localId: string): Promise<string> {
-    const response = await this.send('POST', '/projects', { localId });
-    return ((await response.json()) as { id: string }).id;
+    const { id } = (await (await this.send('POST', '/projects', { localId })).json()) as {
+      id: string;
+    };
+    assert.equal((await this.save(id, version())).status, 200);
+    return id;
   }
 
-  async projects(): Promise<unknown> {
-    return (await this.send('GET', '/projects')).json();
+  save(project: string, revision: object): Promise<Response> {
+    return this.send('POST', `/projects/${project}/revisions`, revision);
   }
+
+  /** The local ids of the songs this account keeps in the cloud. */
+  async projects(): Promise<string[]> {
+    const response = await this.send('GET', '/projects');
+    return ((await response.json()) as { localId: string }[]).map(({ localId }) => localId);
+  }
+}
+
+/** A revision as a browser sends it. */
+export function version(changes: Record<string, unknown> = {}) {
+  const { song } = createDefaultProject();
+  return { id: randomUUID(), parent: '', schema: SONG_SCHEMA, song, clips: {}, ...changes };
 }

@@ -104,49 +104,16 @@ test('switching accounts in one browser separates their projects', async (t) => 
   assert.equal((await browser.send('GET', `/projects/${project}`)).status, 404);
 });
 
-test('the server decides who owns a project', async (t) => {
-  const { browser, rows } = await startAccounts(t);
-  const [ani, budi, visitor] = [browser(), browser(), browser()];
-  await ani.signIn('ani');
-  await budi.signIn('budi');
-
-  // Both opened the same .mcue file, so both hold the same local id.
-  const first = await ani.createProject('shared-song');
-  const second = await budi.createProject('shared-song');
-  assert.notEqual(first, second);
-  assert.deepEqual(await ani.projects(), [{ id: first, localId: 'shared-song' }]);
-
-  const status = async (who: typeof ani, id: string) =>
-    (await who.send('GET', `/projects/${id}`)).status;
-  assert.equal(await status(ani, first), 200);
-  assert.equal(await status(visitor, first), 401);
-  const foreign = await budi.send('GET', `/projects/${first}`);
-  const missing = await budi.send('GET', '/projects/missing');
-  assert.deepEqual([foreign.status, await foreign.json()], [404, await missing.json()]);
-
-  // An owner or id sent by the client is ignored.
-  const owner = rows('user').find((user) => user.email === 'ani@example.test')!.id;
-  const forged = { localId: 'forged', userId: owner, id: first };
-  assert.equal((await budi.send('POST', '/projects', forged)).status, 200);
-  assert.equal(((await ani.projects()) as unknown[]).length, 1);
-  assert.equal(((await budi.projects()) as unknown[]).length, 2);
-
-  for (const localId of ['', 7, 'x'.repeat(129), undefined])
-    assert.equal((await ani.send('POST', '/projects', { localId })).status, 400);
-  assert.equal((await visitor.send('POST', '/projects', { localId: 'a' })).status, 401);
-});
-
 test('other sites cannot act for a signed-in user or receive the redirect', async (t) => {
   t.mock.method(console, 'error', () => undefined);
   const browser = (await startAccounts(t)).browser();
   await browser.signIn('ani');
   const evil = 'https://evil.test';
-  for (const path of ['/sign-out', '/delete-user', '/projects'])
-    assert.equal((await browser.send('POST', path, { localId: 'a' }, evil)).status, 403, path);
+  for (const path of ['/sign-out', '/delete-user'])
+    assert.equal((await browser.send('POST', path, {}, evil)).status, 403, path);
   const redirect = { provider: 'google', callbackURL: `${evil}/studio` };
   assert.equal((await browser.send('POST', '/sign-in/social', redirect)).status, 403);
   assert.equal(await browser.email(), 'ani@example.test');
-  assert.deepEqual(await browser.projects(), []);
 });
 
 test('deleting an account needs a recent sign-in and leaves other accounts alone', async (t) => {
@@ -167,9 +134,9 @@ test('deleting an account needs a recent sign-in and leaves other accounts alone
   assert.equal((await laptop.send('POST', '/delete-user')).status, 200);
   assert.equal(await laptop.email(), undefined);
   assert.equal(await tablet.email(), undefined);
-  const left = JSON.stringify(['user', 'account', 'session', 'project'].map(rows));
+  const left = JSON.stringify(['user', 'account', 'session', 'project', 'revision'].map(rows));
   assert.doesNotMatch(left, /ani|removed/);
-  assert.equal(((await other.projects()) as unknown[]).length, 1);
+  assert.deepEqual(await other.projects(), ['kept']);
 
   // The same Google account starts from nothing.
   await laptop.signIn('ani');

@@ -16,7 +16,7 @@ ClickCue helps musicians build a click track, hear spoken cues and rehearse with
 
 - **Supported** means existing behavior to protect. Check the [architecture](../architecture.md) and reproduce it before changing it.
 - **Planned** means tracked for discussion or future work. A roadmap entry, assigned issue or passing CI does not grant permission to implement, publish or merge.
-- **Deferred** means a decision is pending. For example, discuss server-side project storage, consent and costs before changing the local storage model. The [account design](../cloud/accounts.md) is agreed and sign-in stays off until project sync is approved.
+- **Deferred** means a decision is pending. For example, discuss server-side project storage, consent and costs before changing the local storage model. The [account](../cloud/accounts.md) and [sync](../cloud/sync.md) designs are proposals, and shipping either needs its own approved issue.
 - **Permanently out of scope** means keep it out of plans, templates, examples of proposed features and roadmap work. An issue requesting WAV export does not change this decision.
 
 If a request conflicts with a documented product decision, identify the conflict and offer an in-scope alternative. Record any explicit maintainer change to product policy in this guide and the README together.

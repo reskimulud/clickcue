@@ -1,83 +1,5 @@
-import type { Page } from '@playwright/test';
-import { button, demo, enterLive, expect, openDemo, test } from '../../web/e2e/fixtures';
-
-type Session = { user: { email: string } } | null;
-
-// Stand in for the account chooser. The rest of the redirect is real.
-async function signIn(page: Page, identity: string) {
-  await page.route('https://accounts.google.com/**', (route) => {
-    const query = new URL(route.request().url()).searchParams;
-    const callback = `${query.get('redirect_uri')}?code=${identity}&state=${query.get('state')}`;
-    return route.fulfill({ status: 302, headers: { location: callback } });
-  });
-  await page.evaluate(async () => {
-    const response = await fetch('/account/sign-in/social', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ provider: 'google', callbackURL: '/studio' }),
-    });
-    const { url } = (await response.json()) as { url: string };
-    window.location.assign(url);
-  });
-  await expect.poll(() => email(page)).toBe(`${identity}@example.test`);
-  await expect(page).toHaveURL('/studio');
-  await page.unroute('https://accounts.google.com/**');
-}
-
-async function get<T>(page: Page, path: string): Promise<T> {
-  return page.evaluate(async (url) => (await fetch(url)).json() as Promise<T>, `/account${path}`);
-}
-
-async function email(page: Page) {
-  // The page can navigate while this runs.
-  const session = await get<Session>(page, '/get-session').catch(() => null);
-  return session?.user.email;
-}
-
-async function signOut(page: Page) {
-  await page.evaluate(() =>
-    fetch('/account/sign-out', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: '{}',
-    }),
-  );
-  expect(await email(page)).toBeUndefined();
-}
-
-/** Everything Studio keeps on this device. Autosave alone refreshes `updatedAt`. */
-async function localData(page: Page) {
-  return page.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('clickcue');
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    const stores = await Promise.all(
-      [...db.objectStoreNames].map(async (name) => {
-        const store = db.transaction(name).objectStore(name);
-        const read = <T>(request: IDBRequest<T>) =>
-          new Promise<T>((resolve, reject) => {
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-          });
-        const [keys, values] = await Promise.all([read(store.getAllKeys()), read(store.getAll())]);
-        return { name, keys, values };
-      }),
-    );
-    db.close();
-    return JSON.stringify([stores, { ...localStorage }], (key, value: unknown) =>
-      key === 'updatedAt' ? undefined : value,
-    );
-  });
-}
-
-// Signing in leaves the page. Studio saves 400 ms after the last change, so a
-// redirect before that would lose it.
-async function openSavedDemo(page: Page) {
-  await openDemo(page);
-  await expect.poll(() => localData(page)).toContain(demo.project.id);
-}
+import { button, enterLive, expect, test } from '../../web/e2e/fixtures';
+import { cloudSongs, email, localData, openSavedDemo, signIn, signOut } from './helpers';
 
 test('signing in, switching accounts and signing out leave the local project alone', async ({
   page,
@@ -96,7 +18,7 @@ test('signing in, switching accounts and signing out leave the local project alo
     await expect(page.getByLabel('Song title')).toHaveValue('Only on this device');
     await expect(page.locator('.cue-block')).toHaveCount(2);
     expect(await localData(page)).toBe(before);
-    expect(await get(page, '/projects')).toEqual([]);
+    expect(await cloudSongs(page)).toEqual([]);
     await signOut(page);
     expect(await localData(page)).toBe(before);
   }

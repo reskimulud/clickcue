@@ -1,0 +1,169 @@
+# Optional project sync
+
+Design decision for [#37](https://github.com/reskimulud/clickcue/issues/37), part of [phase 6](https://github.com/reskimulud/clickcue/issues/35). It builds on the [account design](accounts.md). Prices and provider limits were checked on 27 December 2026.
+
+## Decision
+
+**Approach.** Sync whole versions of a song. Every version names the version it was edited from, and the server makes it current only if that one still is. Any other version is a conflict that the musician settles. Nothing is merged or overwritten automatically.
+
+**Activation is deferred.** Studio has no sync controls yet. Shipping them together with sign-in needs its own issue.
+
+The [prototype](../../apps/prototype/src/songSync.ts) contains the browser and server parts. It is never deployed.
+
+## Rules
+
+1. Sync is off until the musician turns it on for a song. Signing in sends nothing.
+2. A connection is never needed to open, edit, play or save the song on the device.
+3. A newer version waits until the musician loads it, so a song never changes during rehearsal.
+4. Neither side of a conflict is lost. The version that was not chosen can be recovered for at least 30 days.
+5. Turning sync off, signing out or deleting the cloud copy leaves the local song alone.
+6. The `.mcue` file remains the portable backup and does not change.
+
+## Data flow
+
+```mermaid
+flowchart LR
+  subgraph Device["Each browser profile"]
+    Studio["Studio"]
+    Local[("clickcue<br/>open song · cue audio · file handles")]
+    Engine["Sync engine"]
+    Queue[("clickcue-sync<br/>latest version · its origin · unsent attempt")]
+    Studio <--> Local
+    Studio -- "autosave" --> Engine
+    Engine -- "version to load" --> Studio
+    Engine <--> Queue
+  end
+  subgraph Web["Web origin"]
+    API["/account/projects"]
+  end
+  DB[("PostgreSQL<br/>project · version · cue audio")]
+  Engine -- "listed fields only" --> API
+  API --> DB
+```
+
+Sync data has its own IndexedDB database. A new store in `clickcue` would raise that database's version. After a rollback, or in a tab with an older cached Studio, it would then fail to open and the song would seem to be gone.
+
+## What is sent
+
+| Sent | Stays on the device |
+| --- | --- |
+| Title, sections, click and cue levels | Reference recordings and waveforms |
+| Text, position, voice, level and pan of each cue | Language and other preferences |
+| MP3 audio of cues in the song | File handles and folders |
+| Name, size, fingerprint, level and offset of each reference | Mute, solo, selection, zoom and undo history |
+
+[`toCloudSong`](../../apps/prototype/src/songPayload.ts) builds this list field by field. The browser uses it before sending and the server uses it again before storing. Only MP3 clips of up to 1 MB are accepted, so a WAV recording is refused even if a bug sends one.
+
+A reference file name can reveal an unreleased title, and a fingerprint can identify a known recording. The consent text must mention both. The other device reconnects a recording by its fingerprint, the same way an opened `.mcue` file does.
+
+## Versions
+
+```mermaid
+sequenceDiagram
+  participant L as Laptop
+  participant S as Server
+  participant T as Tablet
+  Note over L,T: Both have version A and go offline
+  L->>S: B, edited from A
+  S-->>L: B is current
+  T->>S: C, edited from A
+  Note over S: Keeps C as a conflict
+  S-->>T: Conflict with B
+  Note over T: Musician chooses
+  T->>S: D, edited from B
+  S-->>T: D is current, B and C stay recoverable
+```
+
+- **Repeated requests.** The browser creates the version ID and stores the attempt before sending it. Sending it again after a lost response adds nothing.
+- **Two tabs.** Each tab remembers the version its own song came from. If the open song does not match the sync record, its origin counts as unknown and the server reports a conflict.
+- **Edits during a download.** An edit counts from the moment Studio reports it. If one arrives before a newer version is complete, that version is not loaded and the edit is sent first. The conflict choice also stores such an edit before it loads the other version.
+- **Account changes.** Every request names its account. The server refuses it when another account is signed in, and unsent edits wait until their own account returns.
+- **Same song twice.** One account has one cloud copy per local song ID. Turning on sync for the same `.mcue` file on two devices connects them.
+- **Older apps.** Studio drops song fields it does not know. Each version therefore carries `SONG_SCHEMA`, and an app with a lower number can neither load nor replace a newer song.
+- **Timing.** Changes go out 10 seconds after the last edit and when Studio is hidden. New versions are looked up when Studio opens, returns to the front or comes back online. Failed attempts wait from 5 seconds up to 5 minutes.
+
+Moving the current version and storing its content happen in one transaction. The library leaves transactions off for a database passed as `{ dialect, type }`, and a failed save then pointed to a version that did not exist. Accounts refuse to start in that case.
+
+## States and draft copy
+
+| State | English | Indonesian |
+| --- | --- | --- |
+| Off | Only on this device | Hanya di perangkat ini |
+| `synced` | Synced | Tersinkron |
+| `waiting` | Saved on this device. Syncs when you're back online. | Tersimpan di perangkat ini. Akan disinkronkan saat kamu online lagi. |
+| `update` | A newer version is available. Load it? | Ada versi yang lebih baru. Muat sekarang? |
+| `conflict` | This song was also changed on another device. | Lagu ini juga diubah di perangkat lain. |
+| `signed-out` | Sign in again to sync this song. | Masuk lagi untuk menyinkronkan lagu ini. |
+| `outdated` | Reload ClickCue to sync this song. | Muat ulang ClickCue untuk menyinkronkan lagu ini. |
+| `removed` | The cloud copy was deleted. This song stays here. | Salinan cloud sudah dihapus. Lagu ini tetap di sini. |
+| `rejected` | This song can't be synced. Save it as .mcue instead. | Lagu ini tidak bisa disinkronkan. Simpan sebagai .mcue saja. |
+
+| Choice | English | Indonesian |
+| --- | --- | --- |
+| Turn on | Sync this song? Its arrangement, cue audio and reference file details are stored in your account. Recordings stay on this device. | Sinkronkan lagu ini? Aransemen, audio cue, dan detail file referensinya disimpan di akunmu. Rekaman tetap di perangkat ini. |
+| Conflict, `mine` | Keep this version | Pakai versi ini |
+| Conflict, `theirs` | Use the other version | Pakai versi satunya |
+| Conflict, `both` | Keep both | Simpan keduanya |
+| Turn off | Stop syncing on this device. The cloud copy stays. | Berhenti menyinkronkan di perangkat ini. Salinan cloud tetap ada. |
+| Delete | Delete the cloud copy and its history? The song stays on your devices. | Hapus salinan cloud beserta riwayatnya? Lagu tetap ada di perangkatmu. |
+
+Announce state changes to screen readers without moving focus. Never open the conflict choice over Live Mode or during playback.
+
+## Deletion and retention
+
+| Action | Local song | Cloud copy |
+| --- | --- | --- |
+| Turn off sync | Stays | Stays |
+| Sign out | Stays, with unsent edits kept for that account | Stays |
+| Delete the cloud copy | Stays on every device, which stop syncing it | Song, versions and cue audio are deleted at once |
+| Delete the account | Stays | Everything is deleted at once |
+
+The server keeps the newest 50 versions. Both sides of a conflict stay for at least 30 days, and cue audio stays while a kept version uses it. Backups follow the [account rules](accounts.md#data-map). After a restore, devices can hold versions the server no longer knows. A device with unsent edits then reports a conflict. A device without them is offered the restored version as an update, although it is older. The update prompt must therefore show when that version was saved.
+
+Anyone who uses the same browser profile can still read a synced song after sign-out. See [shared devices](accounts.md#shared-devices).
+
+## Limits and cost
+
+An account can sync 50 songs. A song can have 1 MB of arrangement data and 20 MB of cue audio. Every request fits Vercel's default limit of [4.5 MB](https://vercel.com/docs/functions/limitations). These limits bound a song, not an account. History and uploaded audio of one account could still fill the free database, so activation needs a storage limit per account.
+
+| Song with 50 versions | One version | Stored in PostgreSQL |
+| --- | --- | --- |
+| 10 sections, 30 cues | 14 KB | 0.9 MB |
+| 40 sections, 200 cues | 90 KB | 5 MB |
+
+These sizes were measured with 8 KB of audio per cue, like the demo. [Neon's free plan](https://neon.com/pricing) has 1 GB, which holds about 1,100 typical or 200 large songs. Its 100 CU-hours last about 400 active hours at the smallest size. The database [sleeps after 5 idle minutes](https://neon.com/docs/introduction/scale-to-zero), so that covers about 4,800 separate visits a month. This is why no browser polls it. The [$5 review limit](accounts.md#options-compared) covers accounts and sync together.
+
+## Options compared
+
+| Option | Assessment |
+| --- | --- |
+| **Whole versions with conflict choice** | Chosen. Songs are small, every state can be restored and the rules are easy to explain. |
+| Last write wins | Simplest, but silently loses an arrangement. |
+| Automatic field merge | Two valid edits can make a wrong song, for example a removed section and a cue moved into it. |
+| CRDT or live co-editing | Needs a new song model and a permanent connection. Deferred in [#39](https://github.com/reskimulud/clickcue/issues/39). |
+| Object storage for cue audio | A second service and access rule for a few hundred kilobytes per song. Reconsider if audio outgrows the database. |
+| Browser background sync | Not available in every supported browser. The song is already safe on the device. |
+
+## Turning on sync later
+
+1. Complete the [account steps](accounts.md#turning-on-sign-in-later) and pass the database as a pool, which turns on transactions.
+2. Move the files in `apps/prototype/src` into the web app.
+3. In `useProject`, call `resume` after `loadProject`, `edited` with each autosave, and `loadProject` with every song the engine returns. Do this at once and accept no edits in between, because the engine ignores edits after it returned a song.
+4. Call `sendWaiting` after sign-in, so songs closed before their last edit arrived are sent.
+5. Add the switch, state, cloud song list and conflict choice in both languages. Add recovery from the version list.
+6. Before opening a cloud song, offer to save a local song that is not synced. Opening replaces it, as opening a file does today.
+7. After an account is deleted, remove its records from `clickcue-sync` on that device.
+8. Limit the total storage of an account and the request rate.
+9. Prevent cue audio from being pruned while another device saves a version that uses it. That version cannot be loaded until a device with the audio saves again.
+10. Add a server setting that turns sync off on its own.
+11. Port the tests, then repeat them on real devices against the deployed service.
+
+## Rollback
+
+Turn off the server setting. Devices treat a missing service as `waiting`, keep their songs and try again later. An older Studio ignores `clickcue-sync` and opens the same local song. Before deleting cloud data, announce it and offer `.mcue` downloads.
+
+## Evidence
+
+[Server tests](../../apps/prototype/tests/projects.test.ts) cover ownership, simultaneous versions, a failed save, outdated apps, limits, retention and deletion. [Device tests](../../apps/prototype/tests/sync.test.ts) cover the three conflict choices, lost responses, edits during a download, outages, account changes, two tabs and turning sync off. [Browser tests](../../apps/prototype/e2e/sync.spec.ts) edit one song offline in two copies of the production Studio, recover both versions, reconnect a renamed recording and compare every sent field with the list above. See [how to run them](../testing.md#cloud-prototype). Simultaneous saves, history limits and deletion also passed on PostgreSQL through PGlite in a throwaway script.
+
+**Not tested.** Physical phones and tablets, Safari and Firefox, a hosted database, and simultaneous saves over separate PostgreSQL connections. The browser tests call the engine from a script, because Studio has no controls for it yet.
