@@ -2,7 +2,9 @@ import { randomBytes } from 'node:crypto';
 import { createServer, request } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { toNodeHandler } from 'better-auth/node';
-import { createAccounts } from '../src/accounts';
+import { assistantResource, createAccounts } from '../src/accounts';
+import { assistantHandler } from '../src/assistantTools';
+import { fakeSpeak, fetchClientMetadataResource } from '../tests/assistant';
 import { fakeGoogle, googleClient } from '../tests/google';
 import { bundle } from './bundle';
 
@@ -11,45 +13,73 @@ import { bundle } from './bundle';
 const port = 3178;
 const studioPort = 3177;
 
-// The page behind a share link. The web app would serve it as a static route.
-const [script, styles] = bundle('sharedPage.tsx');
-const sharedPage = `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+const baseURL = `http://127.0.0.1:${port}`;
+
+// Studio would open these in a dialog or as a static route. No other site may
+// put them in a frame, because a hidden click could then allow something.
+const [sharedScript, sharedStyles] = bundle('sharedPage.tsx');
+const [assistantScript, assistantStyles] = bundle('assistantPage.tsx');
+const page = (title: string, name: string) => `<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
-<title>Shared song · ClickCue</title><link rel="stylesheet" href="/shared.css"></head>
-<body><div id="root"></div><script src="/shared.js"></script></body></html>`;
+<title>${title} · ClickCue</title><link rel="stylesheet" href="/${name}.css"></head>
+<body><div id="root"></div><script src="/${name}.js"></script></body></html>`;
 const files: Record<string, [string, string]> = {
-  '/shared': ['text/html', sharedPage],
-  '/shared.js': ['text/javascript', script],
-  '/shared.css': ['text/css', styles],
+  '/shared': ['text/html', page('Shared song', 'shared')],
+  '/shared.js': ['text/javascript', sharedScript],
+  '/shared.css': ['text/css', sharedStyles],
+  '/assistant/connect': ['text/html', page('Connect an assistant', 'assistant')],
+  '/assistant/review': ['text/html', page('Drafts', 'assistant')],
+  '/assistant/connections': ['text/html', page('Connected assistants', 'assistant')],
+  '/assistant.js': ['text/javascript', assistantScript],
+  '/assistant.css': ['text/css', assistantStyles],
 };
+const TABLES = ['project', 'revision', 'clip', 'draft', 'speech', 'assistant'];
 
 async function start() {
   globalThis.fetch = fakeGoogle;
   const database = new DatabaseSync(':memory:');
   const auth = await createAccounts({
     database,
-    baseURL: `http://127.0.0.1:${port}`,
+    baseURL,
     secret: randomBytes(32).toString('hex'),
     google: googleClient,
+    assistants: { fetchClientMetadataResource },
   });
   const accounts = toNodeHandler(auth);
+  const options = { speak: fakeSpeak, log: () => undefined };
+  const tools = toNodeHandler(assistantHandler(auth, assistantResource(baseURL), options));
 
   createServer((incoming, outgoing) => {
-    if (incoming.url?.startsWith('/account/')) {
+    const { pathname } = new URL(incoming.url!, baseURL);
+    if (pathname === '/mcp') {
+      void tools(incoming, outgoing);
+      return;
+    }
+    if (pathname.startsWith('/account/') || pathname.startsWith('/.well-known/oauth-')) {
       void accounts(incoming, outgoing);
       return;
     }
+    // Lets a test compare everything that is stored about songs and drafts.
+    if (pathname === '/test/stored') {
+      const rows = TABLES.map((name) => database.prepare(`select * from "${name}"`).all());
+      outgoing.end(JSON.stringify(rows));
+      return;
+    }
     // Lets a test reach the end of one link without waiting for days.
-    if (incoming.url?.startsWith('/test/expire/')) {
-      const id = incoming.url.split('/').at(-1)!;
+    if (pathname.startsWith('/test/expire/')) {
+      const id = pathname.split('/').at(-1)!;
       database.prepare('update share set expiresAt = ? where id = ?').run('2020-01-01', id);
       outgoing.end();
       return;
     }
-    const file = files[incoming.url ?? ''];
+    const file = files[pathname];
     if (file) {
-      outgoing.writeHead(200, { 'Content-Type': `${file[0]}; charset=utf-8` }).end(file[1]);
+      const headers = {
+        'Content-Type': `${file[0]}; charset=utf-8`,
+        'Content-Security-Policy': "frame-ancestors 'none'",
+      };
+      outgoing.writeHead(200, headers).end(file[1]);
       return;
     }
     const { method, url, headers } = incoming;
