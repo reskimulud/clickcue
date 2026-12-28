@@ -25,9 +25,9 @@ On Linux, install `fonts-dejavu-core` for the arrow symbols missing from the bun
 | --- | --- |
 | `npm run lint` | ESLint, Next.js Core Web Vitals, React Hooks, TypeScript and unhandled promises in application code |
 | `npm run format:check` | Prettier for JS, TS, TSX and CSS |
-| `npm run typecheck` | Next.js route types and both workspaces, including tests |
+| `npm run typecheck` | Next.js route types and every workspace, including tests |
 | `npm run check:structure` | File size limits, plus links and headings in Markdown files |
-| `npm test` | Node unit tests for web and API |
+| `npm test` | Node unit tests for web, API and the cloud prototype |
 | `npm run test:quick` | The same unit tests with one dot per pass and full details for each failure |
 | `npm run audit:ci` | High and critical production dependency advisories |
 
@@ -35,7 +35,7 @@ Use `npm run lint:fix` or `npm run format` to apply automated fixes, then review
 
 Type checking and builds can rewrite `apps/web/next-env.d.ts`. Leave that change out of your commit.
 
-Run `npm run test:coverage` separately to check the same minimum as CI. Node measures line coverage independently for `apps/api/src` and `apps/web/src/lib`, including unloaded files. Each workspace must reach **80%**. The web figure covers library code only. Playwright checks React components and browser behavior separately. API tests use Fastify injection and mocked outbound calls, so they need no live server or credentials.
+Run `npm run test:coverage` separately to check the same minimum as CI. Node measures line coverage independently for `apps/api/src`, `apps/prototype/src` and `apps/web/src/lib`, including unloaded files. Each workspace must reach **80%**. The web figure covers library code only. Playwright checks React components and browser behavior separately. API tests use Fastify injection and mocked outbound calls, so they need no live server or credentials.
 
 ### Run less while working
 
@@ -97,6 +97,10 @@ After building, run `npm run test:e2e -- --project=chromium --project=mobile cue
 ### Project history
 
 Run `npm run test:e2e -- --project=chromium --project=mobile history.spec.ts` after building. Check a mixed-tempo section deletion and round trip, one-step drags, cancellation, native text undo, delayed speech responses, reference reconnection and autosave after undo. The unit tests in `projectHistory.test.ts` check both history limits with synthetic songs. On physical devices, verify touch target reachability and screen reader announcements of disabled controls in both languages.
+
+### Account prototype
+
+Run `npm test -w @clickcue/prototype` for the account rules. After `npm run build`, run `npm run test:e2e -w @clickcue/prototype` to load the production Studio beside the account service on `127.0.0.1:3178`. Keep ports 3177 and 3178 free and do not run it together with the main browser suite. The tests use an in-memory database and a stand-in for Google, so they need no credentials. They run on desktop Chromium only.
 
 ### Benchmark and Live Mode
 

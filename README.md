@@ -187,7 +187,9 @@ All packages are pinned exactly and `package-lock.json` is committed. Verified v
 apps/
   web/   Next.js app: landing page, /studio, /tutorial, PWA, Web Audio engine, .mcue, IndexedDB
   api/   NestJS + Fastify API: Google TTS proxy, validation, rate limit, daily budget
+  prototype/   Tested experiments for cloud proposals, never deployed
 docs/
+  cloud/    Design decisions for optional cloud services
   assets/   Logo, banner, screenshots
 .github/    CI workflow, issue and PR templates
 ```
@@ -345,7 +347,7 @@ docker compose up -d --build
 ## Known limitations
 
 - ClickCue saves projects as `.mcue`. WAV and stem export are permanently out of scope. You can still load local WAV files as references.
-- No login/accounts, server projects, or payments yet.
+- No login/accounts, server projects, or payments yet. See the [account design](docs/cloud/accounts.md).
 - Separate multi-bus output per musician is not supported by browsers; stereo output to a mixer is used.
 - Level meters are RMS dBFS without LUFS calibration or peak hold; lane mute is session-only (resets on reload/project open).
 - Global server TTS audio cache is deferred; reuse goes through the client IndexedDB cache + `.mcue` embed.
@@ -354,7 +356,7 @@ docker compose up -d --build
 
 ## Roadmap / ideas
 
-- Accounts and cross-device projects (prerequisite for any server-side features).
+- Accounts and cross-device projects (prerequisite for any server-side features). The [account approach](docs/cloud/accounts.md) is chosen and waits for the sync design.
 - Remote MCP server so AI agents can help draft click tracks and cues for a song after login.
 - Explore Cloudflare R2 for self-hosting tutorial videos, captions, and thumbnails as an alternative to YouTube.
 
