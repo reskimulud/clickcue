@@ -22,8 +22,6 @@ const song = demo.project.song.title;
 const callback = 'https://assistant.example.com/callback';
 const newAssistant = (baseURL: string) =>
   new Assistant((request) => fetch(request), undefined, undefined, baseURL);
-/** Everything the service stores about songs, their versions and drafts. */
-const stored = async (page: Page) => (await page.request.get('/test/stored')).text();
 const draft = (page: Page) => page.getByRole('region', { name: /^(From|Dari) Assistant/ });
 
 /** Sends the musician to the connect page, where the assistant wants them. */
@@ -53,11 +51,19 @@ async function connected(page: Page, baseURL: string) {
   const { songs } = await app.call('list_songs');
   const [{ id }] = songs as { id: string }[];
   const read = async () => (await app.call('read_song', { song: id })) as unknown as View;
-  return { app, id, read };
+  const stored = async () => {
+    const response = await page.request.get('/test/stored');
+    expect(response.status()).toBe(200);
+    const rows = (await response.json()) as { id: string }[][];
+    // Each test account has exactly one song, even when other workers sync theirs.
+    expect(rows[0].map((project) => project.id)).toEqual([id]);
+    return rows;
+  };
+  return { app, id, read, stored };
 }
 
 test('a musician looks at a draft, accepts it and takes it back', async ({ page, baseURL }) => {
-  const { app, id, read } = await connected(page, baseURL!);
+  const { app, id, read, stored } = await connected(page, baseURL!);
   const { sections, cues } = await read();
   const changes = [
     { action: 'update_section', id: sections[0].id, bpm: 96, name: 'Intro A' },
@@ -80,7 +86,7 @@ test('a musician looks at a draft, accepts it and takes it back', async ({ page,
   );
 
   await page.goto('/');
-  const [service, device] = [await stored(page), await localData(page)];
+  const [service, device] = [await stored(), await localData(page)];
   const requests: string[] = [];
   page.on('request', (request) => requests.push(`${request.method()} ${request.url()}`));
   await page.goto('/assistant/review');
@@ -92,7 +98,7 @@ test('a musician looks at a draft, accepts it and takes it back', async ({ page,
   expect(requests.filter((request) => !request.startsWith('GET '))).toEqual([]);
   const elsewhere = requests.filter((request) => !request.includes(baseURL!));
   expect(elsewhere.filter((request) => !request.includes('fonts.googleapis.com'))).toEqual([]);
-  expect(await stored(page)).toBe(service);
+  expect(await stored()).toEqual(service);
   expect(await localData(page)).toBe(device);
 
   await button(page, 'Accept draft').click();
@@ -138,12 +144,12 @@ test('a musician looks at a draft, accepts it and takes it back', async ({ page,
 });
 
 test('rejected, late and disconnected assistants change nothing', async ({ page, baseURL }) => {
-  const { app, id, read } = await connected(page, baseURL!);
+  const { app, id, read, stored } = await connected(page, baseURL!);
   const { sections } = await read();
   const faster = (bpm: number) => [{ action: 'update_section', id: sections[0].id, bpm }];
   await page.goto('/');
   const device = await localData(page);
-  const songs = async () => (JSON.parse(await stored(page)) as unknown[]).slice(0, 3);
+  const songs = async () => (await stored()).slice(0, 3);
   const before = await songs();
 
   await app.propose(id, faster(150));

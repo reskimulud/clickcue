@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createServer, request } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
-import { toNodeHandler } from 'better-auth/node';
+import { fromNodeHeaders, toNodeHandler } from 'better-auth/node';
 import { assistantResource, createAccounts } from '../src/accounts';
 import { assistantHandler } from '../src/assistantTools';
 import { fakeSpeak, fetchClientMetadataResource } from '../tests/assistant';
@@ -50,7 +50,7 @@ async function start() {
   const options = { speak: fakeSpeak, log: () => undefined };
   const tools = toNodeHandler(assistantHandler(auth, assistantResource(baseURL), options));
 
-  createServer((incoming, outgoing) => {
+  createServer(async (incoming, outgoing) => {
     const { pathname } = new URL(incoming.url!, baseURL);
     if (pathname === '/mcp') {
       void tools(incoming, outgoing);
@@ -60,10 +60,27 @@ async function start() {
       void accounts(incoming, outgoing);
       return;
     }
-    // Lets a test compare everything that is stored about songs and drafts.
+    // Workers share this database. Compare all rows belonging to the signed-in account.
     if (pathname === '/test/stored') {
-      const rows = TABLES.map((name) => database.prepare(`select * from "${name}"`).all());
-      outgoing.end(JSON.stringify(rows));
+      try {
+        const session = await auth.api.getSession({ headers: fromNodeHeaders(incoming.headers) });
+        if (!session) {
+          outgoing.writeHead(401).end();
+          return;
+        }
+        const rows = TABLES.map((name) => {
+          const owner =
+            name === 'project' || name === 'assistant'
+              ? 'userId = ?'
+              : 'projectId IN (SELECT id FROM project WHERE userId = ?)';
+          return database
+            .prepare(`SELECT * FROM "${name}" WHERE ${owner} ORDER BY id`)
+            .all(session.user.id);
+        });
+        outgoing.end(JSON.stringify(rows));
+      } catch {
+        outgoing.writeHead(500).end();
+      }
       return;
     }
     // Lets a test reach the end of one link without waiting for days.
