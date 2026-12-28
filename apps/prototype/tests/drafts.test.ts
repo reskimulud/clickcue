@@ -59,6 +59,43 @@ test('a repeated proposal stays one draft, also after the answer', async (t) => 
   assert.deepEqual(await drafts(), []);
 });
 
+test('repeating an answered draft leaves a newer one alone', async (t) => {
+  const { ani, app, song, tempo, drafts, answer } = await start(t);
+  const waiting = async () => (await drafts()).map(({ id }) => id);
+  const [first, second] = [tempo(91), tempo(92)];
+  const rejected = await app.propose(song, [first]);
+  // Two tabs can answer at once.
+  const answers = await Promise.all([1, 2].map(() => answer(String(rejected.draft))));
+  assert.deepEqual(
+    answers.map(({ status }) => status),
+    [200, 200],
+  );
+  const newer = await app.propose(song, [second]);
+  assert.deepEqual(await app.propose(song, [first]), {
+    draft: rejected.draft,
+    status: 'answered',
+  });
+  assert.deepEqual(await waiting(), [newer.draft]);
+
+  // Every answer counts, not only the last one, also after the song moved on.
+  await answer(String(newer.draft));
+  const { head } = await read(ani, song);
+  assert.equal((await ani.save(song, version({ parent: head }))).status, 200);
+  const { sections } = await app.call('read_song', { song });
+  const { id } = (sections as { id: string }[])[0];
+  const last = await app.propose(song, [{ ...tempo(93), id }]);
+  assert.equal(last.status, 'waiting');
+  for (const [changes, { draft }] of [
+    [first, rejected],
+    [second, newer],
+  ] as const)
+    assert.deepEqual(
+      await app.call('propose_changes', { song, version: head, changes: [changes] }),
+      { draft, status: 'answered' },
+    );
+  assert.deepEqual(await waiting(), [last.draft]);
+});
+
 test('malformed and late proposals leave nothing behind', async (t) => {
   const { ani, app, song, section, tempo, rows } = await start(t);
   const { head } = await read(ani, song);

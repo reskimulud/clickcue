@@ -121,7 +121,7 @@ The usual order is to read the song, generate the new texts, choose positions an
 | Song not chosen, deleted or owned by someone else | `SONG_NOT_FOUND` for all three |
 | Connection without permission for drafts | `READ_ONLY` |
 | Another draft for the same song | It replaces the waiting one of this assistant, never one of another assistant |
-| Same draft sent again after a lost answer | The same draft. One that was answered does not come back. |
+| Same draft sent again after a lost answer | The same draft. One that was answered does not come back for 7 days, and repeating it does not replace a newer draft. |
 | Speech without its permission | `SPEECH_NOT_ALLOWED` |
 | More characters than are left | `SPEECH_LIMIT` with the number left. Nothing is generated. |
 | Voice service fails for some texts | `SPEECH_UNAVAILABLE`. What worked is kept, so the same call only generates the rest. |

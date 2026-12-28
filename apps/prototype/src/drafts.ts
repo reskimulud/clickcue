@@ -8,7 +8,7 @@ import { describeSong } from './songView';
 
 /** Changes that wait for the musician. The song and its versions know nothing of them. */
 export type Draft = {
-  /** One assistant has one draft for a song. A new one takes the place of the last. */
+  /** One waiting draft for each assistant and song. An answered one is kept by its digest. */
   id: string;
   projectId: string;
   /** Names these exact changes, so an answer never ends a draft nobody looked at. */
@@ -55,6 +55,9 @@ export async function readSong(adapter: DBAdapter, project: Project, clientId: s
   };
 }
 
+const answered = (adapter: DBAdapter, digest: string) =>
+  adapter.findOne<Draft>({ model: 'draft', where: [{ field: 'id', value: digest }] });
+
 /** Checks and stores a draft. The same draft sent twice stays one draft. */
 export async function proposeDraft(
   adapter: DBAdapter,
@@ -70,8 +73,7 @@ export async function proposeDraft(
     model: 'draft',
     where: [{ field: 'expiresAt', operator: 'lte', value: new Date() }],
   });
-  const last = await adapter.findOne<Draft>({ model: 'draft', where });
-  if (last?.answered && last.digest === digest) return { draft: digest, status: 'answered' };
+  if (await answered(adapter, digest)) return { draft: digest, status: 'answered' };
   if (project.head !== version) throw problem('CONFLICT', 'SONG_CHANGED');
 
   const { song, clips } = await readVersion(adapter, project);
@@ -126,12 +128,20 @@ export async function proposeDraft(
 
 /** Ends a draft after the musician accepted or rejected it. */
 export async function answerDraft(adapter: DBAdapter, projectId: string, digest: string) {
-  await adapter.updateMany({
-    model: 'draft',
-    where: [
-      { field: 'digest', value: digest },
-      { field: 'projectId', value: projectId },
-    ],
-    update: { answered: true, changes: '' },
-  });
+  const where = [
+    { field: 'digest', value: digest },
+    { field: 'projectId', value: projectId },
+    { field: 'answered', value: false },
+  ];
+  const draft = await adapter.findOne<Draft>({ model: 'draft', where });
+  if (!draft) return;
+  // A row of its own, so that the next draft of this assistant cannot replace the answer.
+  const data = { ...draft, id: digest, answered: true, changes: '' };
+  await adapter
+    .create({ model: 'draft', data, forceAllowId: true })
+    .catch(async (error: unknown) => {
+      // The musician answered in two places at once.
+      if (!(await answered(adapter, digest))) throw error;
+    });
+  await adapter.deleteMany({ model: 'draft', where });
 }
