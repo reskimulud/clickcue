@@ -24,6 +24,8 @@ export class Device {
   readonly sent: string[] = [];
   private readonly lost = new Set<string>();
   network: 'online' | 'offline' | 'response-lost' | 'venue-login' | 'down' | 'withdrawn' = 'online';
+  /** Runs once, just before this device requests a matching address. */
+  meanwhile?: { path: RegExp; work: () => unknown };
   song: Loaded = { project: createDefaultProject(), audio: {} };
   sync?: SongSync;
 
@@ -44,6 +46,11 @@ export class Device {
   }
 
   private fetch = async (path: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    const { meanwhile } = this;
+    if (meanwhile?.path.test(String(path))) {
+      this.meanwhile = undefined;
+      await meanwhile.work();
+    }
     if (this.network === 'offline') throw new TypeError('Failed to fetch');
     if (this.network === 'venue-login') return new Response('<title>Wi-Fi</title>');
     if (this.network === 'down') return new Response('{}', { status: 503 });

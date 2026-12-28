@@ -24,6 +24,18 @@ export type SyncRecord = {
   removed?: boolean;
 };
 
+/** Changes for a record without a known origin, and for one without a conflict. */
+export const unlinked = { base: '', sent: '', attempt: undefined };
+export const settled = { attempt: undefined, theirs: undefined, aside: undefined };
+
+/** Whether this version still has to become the current one in the cloud. */
+export const unsent = ({ attempt, digest, sent }: SyncRecord) =>
+  Boolean(attempt) || digest !== sent;
+
+/** Whether the cloud has this version, as the current one or as a side of a conflict. */
+export const stored = (record: SyncRecord) =>
+  !unsent(record) || (!record.attempt && record.digest === record.aside);
+
 export type SyncStore = {
   get(account: string, localId: string): Promise<SyncRecord | undefined>;
   list(account: string): Promise<SyncRecord[]>;
