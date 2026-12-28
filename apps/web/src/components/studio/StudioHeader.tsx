@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { Locale } from '@/lib/i18n';
 import type { Translate, Mode } from './types';
@@ -5,12 +6,14 @@ import Brand from '@/components/Brand';
 import LanguageToggle from '@/components/LanguageToggle';
 
 export default function StudioHeader({
+  children,
   mode,
   setMode,
   locale,
   setAppLocale,
   tt,
 }: {
+  children?: ReactNode;
   mode: Mode;
   setMode: (mode: Mode) => void;
   locale: Locale;
@@ -53,6 +56,7 @@ export default function StudioHeader({
         >
           ?
         </Link>
+        {children}
         <LanguageToggle locale={locale} onChange={setAppLocale} label={tt('studio.language')} />
       </div>
     </header>

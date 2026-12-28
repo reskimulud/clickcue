@@ -4,11 +4,10 @@ import type { Direction } from '@/lib/projectHistory';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createDefaultProject, type Cue, type CueAudio, type Project } from '@/lib/types';
 import { getLocale } from '@/lib/i18n';
-import { idbGet, idbSet } from '@/lib/storage';
+import { idbGet } from '@/lib/storage';
 import { cleanProject, sanitizeSong } from '@/lib/mcue';
 import { restoreReferences } from '../files';
-
-const SAVE_KEY = 'current';
+import { SAVE_KEY, useProjectSave } from './useProjectSave';
 
 export function useProject() {
   const history = useProjectHistory();
@@ -91,15 +90,7 @@ export function useProject() {
     };
   }, [loadProject]);
 
-  // Autosave project metadata; cue audio stays in its own cache store.
-  useEffect(() => {
-    if (!project || dragging) return;
-    const timer = window.setTimeout(() => {
-      const clean = cleanProject(project, audioMap);
-      idbSet('kv', SAVE_KEY, clean).catch(() => undefined);
-    }, 400);
-    return () => window.clearTimeout(timer);
-  }, [project, audioMap, dragging]);
+  const flushSave = useProjectSave(project, audioMap, dragging);
 
   function saveRender(cue: Cue, key: string, item: CueAudio) {
     setAudioMap((prev) => ({ ...prev, [key]: item }));
@@ -126,6 +117,7 @@ export function useProject() {
         step,
         audioMap,
         saveRender,
+        flushSave,
         refFiles,
         setRefFiles,
         updateSong: history.updateSong,

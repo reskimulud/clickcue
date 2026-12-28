@@ -98,6 +98,17 @@ Playback tests inspect the running Web Audio graph. For audio changes, also list
 
 Run the checks for the feature you changed.
 
+### Studio accounts
+
+Run the regular browser suite with `ACCOUNT_API_ORIGIN` absent. [The account spec](../apps/web/e2e/accounts.spec.ts) checks that Studio shows no account button and sends no account requests. Then build and run a second time with the same dummy HTTPS origin in both commands. Playwright intercepts account and Google traffic. No credentials or running API are needed.
+
+```sh
+ACCOUNT_API_ORIGIN=https://api.example.test npm run build -w @clickcue/web
+ACCOUNT_API_ORIGIN=https://api.example.test npm run test:e2e -- --project=chromium --project=mobile accounts.spec.ts
+```
+
+Check English and Indonesian consent, focus return, cancellation, switching, revocation and deletion. Verify the last edit survives an immediate redirect, a failed save offers a portable backup, an outage leaves playback running and an offline reload retains the cue cache. CI attaches consent screenshots from the synthetic project in the account Playwright report. Rebuild without the variable before running the normal layout baselines. Verify real Google callbacks, backup retention and device permissions separately before release.
+
 ### Snap and rehearsal
 
 Run `npm run test:e2e -- --project=chromium --project=mobile rehearsal.spec.ts` after building. Check the zoom extremes, manual timing, drag undo, paste, both languages, keyboard focus and touch. [The clock test](../apps/web/tests/loop.test.ts) compares 100 passes across a tempo and meter change. On a device, listen for duplicate attacks, reference drift or clicks at B. Stop, disable, clear, open a project and enter Live Mode during playback. Verify silence and confirm that Live count-in still works.

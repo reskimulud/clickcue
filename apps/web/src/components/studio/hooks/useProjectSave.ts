@@ -1,0 +1,51 @@
+import { useCallback, useLayoutEffect, useRef } from 'react';
+import { cleanProject } from '@/lib/mcue';
+import { idbSet, saveForRedirect } from '@/lib/storage';
+import type { CueAudio, Project } from '@/lib/types';
+
+export const SAVE_KEY = 'current';
+
+// Serialize metadata writes so an older autosave cannot finish after a redirect save.
+export function useProjectSave(
+  project: Project | null | undefined,
+  audio: Record<string, CueAudio>,
+  dragging: boolean,
+) {
+  const writes = useRef(Promise.resolve());
+  const current = useRef<{ project: Project; audio: Record<string, CueAudio> } | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+
+  const save = useCallback((redirect: boolean) => {
+    const snapshot = current.current;
+    const write = writes.current.then(async () => {
+      if (!snapshot || typeof indexedDB === 'undefined') throw new Error('Storage unavailable');
+      const clean = cleanProject(snapshot.project, snapshot.audio);
+      if (redirect) await saveForRedirect(SAVE_KEY, clean, snapshot.audio);
+      else await idbSet('kv', SAVE_KEY, clean);
+    });
+    // A failed background write must never prevent the next retry.
+    writes.current = write.catch(() => undefined);
+    return write;
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!project || dragging) return;
+    current.current = { project, audio };
+    timer.current = window.setTimeout(() => void save(false), 400);
+    return () => {
+      window.clearTimeout(timer.current);
+      current.current = null;
+    };
+  }, [project, audio, dragging, save]);
+
+  return useCallback(async () => {
+    // A render or import may finish while the transaction is running.
+    let saved;
+    do {
+      window.clearTimeout(timer.current);
+      saved = current.current;
+      await save(true);
+    } while (saved !== current.current);
+    return () => saved === current.current;
+  }, [save]);
+}

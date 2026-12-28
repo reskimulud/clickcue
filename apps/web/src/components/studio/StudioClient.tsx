@@ -8,6 +8,7 @@ import { useHistoryControls } from './hooks/useHistoryControls';
 import { useCueClipboard } from './hooks/useCueClipboard';
 import { useEditor } from './hooks/useEditor';
 import PlaybackNotice from './PlaybackNotice';
+import AccountControls from './account/AccountControls';
 import StudioHeader from './StudioHeader';
 import EditorCommands from './editor/EditorCommands';
 import ProjectBar from './editor/ProjectBar';
@@ -88,7 +89,11 @@ function Studio({ state }: { state: StudioProject }) {
         locale={locale}
         setAppLocale={changeLocale}
         tt={tt}
-      />
+      >
+        {process.env.CLICKCUE_ACCOUNTS === 'on' && (
+          <AccountControls tt={tt} flushSave={state.flushSave} backup={files.saveMcue} />
+        )}
+      </StudioHeader>
       {playback.failure ? (
         <PlaybackNotice playback={playback} song={song} tt={tt} failure={playback.failure} />
       ) : notice ? (

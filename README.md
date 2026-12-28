@@ -81,7 +81,7 @@ flowchart LR
   API -- "text:synthesize" --> TTS["Google Cloud<br/>Text-to-Speech API"]
 ```
 
-The browser owns editing, playback, the TTS cache, and `.mcue` files. The NestJS API validates voice requests and enforces usage limits. It also owns the optional PostgreSQL schema. Optional account routes stay off by default. Studio makes no account requests or cloud uploads yet.
+The browser owns editing, playback, the TTS cache, and `.mcue` files. The NestJS API validates voice requests and enforces usage limits. It also owns the optional PostgreSQL schema. Account controls and requests stay off by default. Signing in never uploads a song.
 
 ## How it works
 
@@ -235,7 +235,7 @@ Env is split per workspace:
 
 | Variable | File | Default | Purpose |
 | --- | --- | --- | --- |
-| `ACCOUNT_API_ORIGIN` | Web build, root `.env` for Compose | — | Trusted HTTPS API origin for the optional same-origin `/account` proxy. Rebuild after changes. |
+| `ACCOUNT_API_ORIGIN` | Web build, root `.env` for Compose | — | Trusted HTTPS API origin. Enables the Studio account dialog and same-origin `/account` proxy outside previews. Rebuild after changes. |
 | `ACCOUNT_ORIGIN` | API only | — | Single HTTPS Studio origin for OAuth and request checks. |
 | `CRON_SECRET` | API only | — | Independent random bearer secret of at least 32 characters for daily cleanup. |
 | `DATABASE_URL` | API only | — | PostgreSQL runtime URL with host and database. Require certificate verification for remote connections. |
@@ -326,7 +326,9 @@ GitHub uses a separate [1280 × 640 social preview](docs/assets/github-social-pr
 
 ### Optional account database
 
-Only `apps/api` owns Prisma and PostgreSQL. Studio and voice requests still work without account settings. Keep sign-in off until Studio has privacy controls and project sync. For isolated testing use a separate database, signing secret and Google OAuth client per environment. Register `<web origin>/account/callback/google` with Google. Set `ACCOUNT_ORIGIN` on the API and `ACCOUNT_API_ORIGIN` at web build time. Both require HTTPS.
+Only `apps/api` owns Prisma and PostgreSQL. Studio and voice requests still work without account settings. Keep sign-in off in production until privacy review and project sync are complete. For isolated testing use a separate database, signing secret and Google OAuth client per environment. Register `<web origin>/account/callback/google` with Google. Set `ACCOUNT_ORIGIN` on the API and `ACCOUNT_API_ORIGIN` at web build time. Both require HTTPS.
+
+In a configured build, open **Account** in Studio to review the privacy notice and consent before continuing to Google. Studio saves the latest edit and rendered cues locally first. If saving fails, download a `.mcue` backup and retry. Signing out or deleting the account leaves songs and audio on the device. Use separate browser profiles on a shared device. See the [account test guide](docs/testing.md#studio-accounts) to try the flow with synthetic data.
 
 - **Local and Docker Compose** use [apps/api/.env](apps/api/.env.example) for API runtime settings. The API build generates Prisma Client without credentials. Keep credentials out of web configuration and build arguments. Schedule [daily cleanup](docs/cloud/accounts.md#account-endpoints-and-cleanup) on the API host.
 - **Vercel** uses the API project's Production environment only. Leave previews without account credentials. Use a separate release job for migrations.
@@ -363,7 +365,7 @@ docker compose up -d --build
 ## Known limitations
 
 - ClickCue saves projects as `.mcue`. WAV and stem export are permanently out of scope. You can still load local WAV files as references.
-- Studio has no sign-in controls, project sync or payments yet. See the [account](docs/cloud/accounts.md), [sync](docs/cloud/sync.md), [sharing](docs/cloud/sharing.md) and [assistant](docs/cloud/assistants.md) designs.
+- The optional account controls are available for testing. Project sync and payments are unavailable. See the [account](docs/cloud/accounts.md), [sync](docs/cloud/sync.md), [sharing](docs/cloud/sharing.md) and [assistant](docs/cloud/assistants.md) designs.
 - Separate multi-bus output per musician is not supported by browsers; stereo output to a mixer is used.
 - Level meters are RMS dBFS without LUFS calibration or peak hold; lane mute is session-only (resets on reload/project open).
 - Global server TTS audio cache is deferred; reuse goes through the client IndexedDB cache + `.mcue` embed.
