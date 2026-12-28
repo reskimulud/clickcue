@@ -65,7 +65,7 @@ test('real Prisma sessions, privacy, ownership and fresh deletion across devices
   assert.ok(project.id && project.id !== 'forged');
   const other = (await b.send('/projects', payload)).json();
   assert.notEqual(other.id, project.id);
-  assert.deepEqual((await a.send('/projects/' + project.id)).json(), project);
+  assert.deepEqual((await a.send('/projects/' + project.id)).json(), { ...project, revisions: [] });
   assert.equal((await b.send('/projects/' + project.id)).statusCode, 404);
   b.account = userId;
   for (const path of ['/projects', '/delete-user', '/sign-out', '/revoke-other-sessions'])

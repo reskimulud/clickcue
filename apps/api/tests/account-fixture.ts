@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import type { TestContext } from 'node:test';
 import { NestFactory } from '@nestjs/core';
-import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { AppModule } from '../src/app.module.js';
+import { apiAdapter } from '../src/fastify.js';
 
 export const origin = 'https://studio.example.test';
 export const settings = () => ({
   ACCOUNT_ORIGIN: origin,
+  SYNC_ENABLED: 'true',
   DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgresql://localhost/fixture',
   AUTH_SECRET: randomUUID(),
   CRON_SECRET: randomUUID(),
@@ -17,7 +19,7 @@ export const settings = () => ({
 });
 
 export async function start(t: TestContext) {
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter(), {
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule, apiAdapter(), {
     logger: false,
     abortOnError: false,
   });

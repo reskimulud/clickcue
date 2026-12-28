@@ -2,8 +2,9 @@ import 'dotenv/config';
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { AppModule } from './app.module.js';
+import { apiAdapter } from './fastify.js';
 
 // dotenv/config loads local env for the API workspace; Docker/Vercel inject env directly.
 const logger = new Logger('Bootstrap');
@@ -12,10 +13,7 @@ if (!process.env.GOOGLE_TTS_API_KEY) {
 }
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create<NestFastifyApplication>(
-    AppModule,
-    new FastifyAdapter({ trustProxy: true }),
-  );
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule, apiAdapter());
 
   const origins = (process.env.WEB_ORIGIN ?? 'http://localhost:3000')
     .split(',')

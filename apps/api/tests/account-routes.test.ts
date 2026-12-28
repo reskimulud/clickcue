@@ -171,3 +171,25 @@ test('HTTPS logout still clears the secure session cookie', async (t) => {
   assert.ok(response.cookies[0].secure && response.cookies[0].httpOnly);
   assert.equal(response.cookies[0].maxAge, 0);
 });
+
+test('sync can be disabled independently of Google sign-in, sessions and sign-out', async (t) => {
+  const { browser } = await setup(t);
+  delete process.env.SYNC_ENABLED;
+  const a = browser();
+  await a.login('without-sync');
+  for (const path of [
+    '/projects',
+    '/projects/id',
+    '/projects/id/revisions/revision',
+    '/projects/id/clips/hash',
+  ])
+    assert.equal((await a.send(path)).statusCode, 404);
+  for (const path of [
+    '/projects',
+    '/projects/id/revisions',
+    '/projects/id/clips',
+    '/projects/id/delete',
+  ])
+    assert.equal((await a.send(path, {})).statusCode, 404);
+  assert.equal((await a.send('/sign-out', {})).statusCode, 200);
+});

@@ -226,6 +226,7 @@ For accounts, create a local PostgreSQL database and set the four values in [loc
 | Variable | File | Default | Purpose |
 | --- | --- | --- | --- |
 | `ACCOUNT_API_ORIGIN` | Web build, root `.env` for Compose | — | Trusted HTTPS API origin. Enables the Studio account dialog and same-origin `/account` proxy outside previews. Rebuild after changes. |
+| `SYNC_ENABLED` | API only | `false` | Enables the [owner-only project API](docs/cloud/sync.md#project-api) for isolated testing. Keep off in production. |
 | `ACCOUNT_ORIGIN` | API only | — | Single HTTPS Studio origin for deployment. The dev launcher selects the local origin. |
 | `CRON_SECRET` | API only | — | Independent random bearer secret of at least 32 characters for daily cleanup. |
 | `DATABASE_URL` | API only | — | PostgreSQL runtime URL with host and database. Require certificate verification for remote connections. |
@@ -357,7 +358,7 @@ docker compose up -d --build
 ## Known limitations
 
 - ClickCue saves projects as `.mcue`. WAV and stem export are permanently out of scope. You can still load local WAV files as references.
-- The optional account controls are available for testing. Project sync and payments are unavailable. See the [account](docs/cloud/accounts.md), [sync](docs/cloud/sync.md), [sharing](docs/cloud/sharing.md) and [assistant](docs/cloud/assistants.md) designs.
+- The optional account controls are available for testing. The project API is off by default. Studio sync controls and payments are unavailable. See the [account](docs/cloud/accounts.md), [sync](docs/cloud/sync.md), [sharing](docs/cloud/sharing.md) and [assistant](docs/cloud/assistants.md) designs.
 - Separate multi-bus output per musician is not supported by browsers; stereo output to a mixer is used.
 - Level meters are RMS dBFS without LUFS calibration or peak hold; lane mute is session-only (resets on reload/project open).
 - Global server TTS audio cache is deferred; reuse goes through the client IndexedDB cache + `.mcue` embed.

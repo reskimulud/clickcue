@@ -12,15 +12,25 @@ import {
 } from '@nestjs/common';
 import { AccountExceptionFilter } from './account-exception.filter.js';
 import { CreateProjectPipe, type CreateProjectDto } from './account.dto.js';
-import { AccountGuard, CurrentSession, OwnerGuard } from './account.guard.js';
+import { AccountGuard, CurrentSession, OwnerGuard, SyncGuard } from './account.guard.js';
 import type { AccountSession } from './account.model.js';
 import { ProjectService } from './project.service.js';
+import {
+  ClipPipe,
+  RevisionPipe,
+  type UploadClipDto,
+  type SaveRevisionDto,
+} from './revision.dto.js';
+import { RevisionService } from './revision.service.js';
 
 @Controller('account/projects')
 @UseFilters(AccountExceptionFilter)
-@UseGuards(AccountGuard, OwnerGuard)
+@UseGuards(SyncGuard, AccountGuard, OwnerGuard)
 export class ProjectController {
-  constructor(@Inject(ProjectService) private readonly projects: ProjectService) {}
+  constructor(
+    @Inject(ProjectService) private readonly projects: ProjectService,
+    @Inject(RevisionService) private readonly revisions: RevisionService,
+  ) {}
 
   @Get()
   list(@CurrentSession() session: AccountSession) {
@@ -40,5 +50,49 @@ export class ProjectController {
     @Body(CreateProjectPipe) input: CreateProjectDto,
   ) {
     return this.projects.create(session.user.id, input);
+  }
+
+  @Post(':id/delete')
+  @HttpCode(200)
+  remove(@CurrentSession() session: AccountSession, @Param('id') id: string) {
+    return this.projects.remove(session.user.id, id);
+  }
+
+  @Post(':id/revisions')
+  @HttpCode(200)
+  save(
+    @CurrentSession() session: AccountSession,
+    @Param('id') id: string,
+    @Body(RevisionPipe) input: SaveRevisionDto,
+  ) {
+    return this.revisions.save(session.user.id, id, input);
+  }
+
+  @Get(':id/revisions/:revision')
+  revision(
+    @CurrentSession() session: AccountSession,
+    @Param('id') id: string,
+    @Param('revision') revision: string,
+  ) {
+    return this.revisions.read(session.user.id, id, revision);
+  }
+
+  @Post(':id/clips')
+  @HttpCode(200)
+  upload(
+    @CurrentSession() session: AccountSession,
+    @Param('id') id: string,
+    @Body(ClipPipe) clip: UploadClipDto,
+  ) {
+    return this.revisions.upload(session.user.id, id, clip);
+  }
+
+  @Get(':id/clips/:hash')
+  clip(
+    @CurrentSession() session: AccountSession,
+    @Param('id') id: string,
+    @Param('hash') hash: string,
+  ) {
+    return this.revisions.clip(session.user.id, id, hash);
   }
 }
