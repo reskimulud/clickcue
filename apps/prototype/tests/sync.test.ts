@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { createDefaultProject } from '../../web/src/lib/types';
 import { SongSync } from '../src/songSync';
 import { startAccounts } from './browser';
@@ -200,6 +201,75 @@ test('a late autosave cannot undo a version that was just loaded', async (t) => 
   await tablet.load(loaded);
   assert.equal(await tablet.sync!.run(), 'synced');
   assert.equal(tablet.title, 'Newer');
+});
+
+test('an edit made while a new version downloads stays and wins over it', async (t) => {
+  const { laptop, tablet } = await twoDevices((await startAccounts(t)).browser);
+  await laptop.speak('Bridge', 2);
+  await laptop.sync!.run();
+  const edit = () => tablet.edit({ title: 'Meanwhile' });
+  tablet.meanwhile = { path: /revisions/, work: edit };
+  assert.equal(await tablet.sync!.update(), undefined);
+  assert.equal(tablet.sync!.record.local.song.title, 'Meanwhile');
+
+  // On a slow disk the next edit still waits for an autosave when the version is complete.
+  await tablet.edit({ title: 'Opening' });
+  const { store } = tablet.sync!['options'];
+  const { put } = store;
+  store.put = async (record) => {
+    await delay(100);
+    await put(record);
+  };
+  let slow: Promise<void> | undefined;
+  const begin = () => {
+    void tablet.sync!.edited(tablet.song);
+    slow = tablet.edit({ title: 'Still typing' });
+  };
+  tablet.meanwhile = { path: /clips/, work: begin };
+  assert.equal(await tablet.sync!.update(), undefined);
+  await slow;
+  assert.equal(tablet.sync!.record.local.song.title, 'Still typing');
+  assert.equal(await tablet.sync!.run(), 'conflict');
+});
+
+test('an edit made while a conflict is settled is kept as well', async (t) => {
+  const { browser } = await startAccounts(t);
+  for (const choice of ['theirs', 'both'] as const) {
+    const { laptop, tablet } = await conflict(browser);
+    const edit = () => tablet.edit({ title: 'Tablet, later' });
+    tablet.meanwhile = { path: /revisions/, work: edit };
+    await tablet.load(await tablet.sync!.resolve(choice));
+    assert.equal(tablet.title, choice === 'theirs' ? 'Laptop' : 'Tablet, later (2)');
+    const stored = ['Laptop', 'Opening', 'Tablet', 'Tablet, later'];
+    assert.deepEqual(await versions(laptop), stored, choice);
+    await laptop.sync!.removeFromCloud();
+  }
+
+  // Both devices agree at first, so the conflict is gone when the edit arrives.
+  const { tablet } = await conflict(browser);
+  await tablet.edit({ title: 'Laptop' });
+  const path = /revisions\/./;
+  const edit = () => tablet.edit({ title: 'Tablet, later' });
+  tablet.meanwhile = { path, work: () => (tablet.meanwhile = { path, work: edit }) };
+  await tablet.load(await tablet.sync!.resolve('theirs'));
+  assert.equal(tablet.title, 'Tablet, later');
+  assert.equal(await tablet.sync!.run(), 'synced');
+});
+
+test('an edit made while a missing recording is dropped is not replaced', async (t) => {
+  const { tablet } = await twoDevices((await startAccounts(t)).browser);
+  await tablet.speak('Outro', 3);
+  let edit: Promise<void> | undefined;
+  const { store } = tablet.sync!['options'];
+  store.audio = async () => {
+    edit ??= tablet.edit({ title: 'Meanwhile' });
+    // The edit is being fingerprinted when the engine starts to do the same.
+    for (let i = 0; i < 20; i++) await undefined;
+    return undefined;
+  };
+  await tablet.sync!.run();
+  await edit;
+  assert.equal(tablet.sync!.record.local.song.title, 'Meanwhile');
 });
 
 test('deleting the cloud copy or turning sync off leaves every local song alone', async (t) => {

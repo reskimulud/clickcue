@@ -2,14 +2,10 @@ import { newId } from '../../web/src/lib/types';
 import { SyncError, type Attempt, type CloudApi, type Failure } from './cloudApi';
 import { describe, hashOf, restore, withDigest, type Loaded } from './songContent';
 import { SONG_SCHEMA, songDigest, toCloudSong } from './songPayload';
-import type { SyncRecord, SyncStore } from './syncStore';
+import { settled, stored, unlinked, unsent, type SyncRecord, type SyncStore } from './syncStore';
 
 export type SyncStatus = 'synced' | 'update' | 'conflict' | Failure;
 export type SyncOptions = { account: string; api: CloudApi; store: SyncStore };
-
-const unsent = ({ attempt, digest, sent }: SyncRecord) => Boolean(attempt) || digest !== sent;
-const unlinked = { base: '', sent: '', attempt: undefined };
-const settled = { attempt: undefined, theirs: undefined, aside: undefined };
 
 /**
  * Keeps the open song in step with its cloud copy. It never changes the song in
@@ -56,7 +52,7 @@ export class SongSync {
     const { head } = await options.api.project(cloud.id);
     const id = { account: options.account, localId: cloud.localId, project: cloud.id };
     const empty = { local: toCloudSong({}, {}), digest: '' };
-    return new SongSync(options, { ...id, ...unlinked, ...empty }).adopt(head);
+    return (await new SongSync(options, { ...id, ...unlinked, ...empty }).adopt(head))!;
   }
 
   /** Sends songs that were closed before their last changes arrived. */
@@ -107,17 +103,19 @@ export class SongSync {
   resolve(choice: 'mine' | 'theirs' | 'both'): Promise<Loaded | undefined> {
     return this.exclusive(async () => {
       const { record, options } = this;
-      const { theirs } = record;
-      if (!theirs) throw new Error('There is no conflict to resolve.');
+      if (!record.theirs) throw new Error('There is no conflict to resolve.');
       if (choice === 'mine') {
-        const attempt = this.attempt({ parent: theirs, resolved: true });
-        await this.save({ base: theirs, ...settled, attempt });
+        const attempt = this.attempt({ parent: record.theirs, resolved: true });
+        await this.save({ base: record.theirs, ...settled, attempt });
         return;
       }
-      // The server kept the version that met the conflict. Send later edits too.
-      while (record.theirs && record.aside !== record.digest) await this.push();
-      const mine = await restore(options, record, record.local);
-      const song = await this.adopt(record.theirs ?? record.base);
+      let mine: Loaded, song: Loaded | undefined;
+      do {
+        // The server kept the version that met the conflict. Send later edits too.
+        while (!stored(record)) await this.push();
+        mine = await restore(options, record, record.local);
+        song = await this.adopt(record.theirs ?? record.base);
+      } while (!song);
       if (choice === 'theirs') return song;
       mine.project.id = newId();
       mine.project.song.title = `${mine.project.song.title.slice(0, 116)} (2)`;
@@ -158,14 +156,14 @@ export class SongSync {
   }
 
   private async step(): Promise<SyncStatus> {
-    const { api } = this.options;
-    const { record } = this;
+    const { options, record } = this;
     if (record.removed) return 'removed';
-    if (!record.project) await this.save({ project: (await api.create(record.localId)).id });
+    if (!record.project)
+      await this.save({ project: (await options.api.create(record.localId)).id });
     let head: string;
     if (unsent(record) && !record.theirs) head = await this.push();
     else {
-      const project = await api.project(record.project);
+      const project = await options.api.project(record.project);
       if (project.schema > SONG_SCHEMA) throw new SyncError('outdated');
       ({ head } = project);
     }
@@ -184,14 +182,13 @@ export class SongSync {
 
   /** Sends one version and returns the version that is current afterwards. */
   private async push(tries = 0): Promise<string> {
-    const { api } = this.options;
-    const { record } = this;
+    const { options, record } = this;
     const attempt = record.attempt ?? this.attempt();
     // Remember it first. After a crash the same version goes out again.
     await this.save({ attempt });
     const { digest, ...revision } = attempt;
     try {
-      const { head } = await api.save(record.project, revision);
+      const { head } = await options.api.save(record.project, revision);
       await this.save({ base: attempt.id, sent: digest, attempt: undefined });
       return head;
     } catch (error) {
@@ -223,9 +220,11 @@ export class SongSync {
     }
     if (!gone.size) return;
     // A recording changed or left the cache. Send its cue without audio.
-    const { song, clips } = this.record.local;
-    const left = Object.entries(clips).filter(([key]) => !gone.has(key));
-    await this.save(await withDigest(toCloudSong(song, Object.fromEntries(left))));
+    const { local } = this.record;
+    const left = Object.entries(local.clips).filter(([key]) => !gone.has(key));
+    const silent = await withDigest(toCloudSong(local.song, Object.fromEntries(left)));
+    // An edit may have arrived meanwhile. The next try then drops the recording from it.
+    if (this.record.local === local) await this.save(silent);
     const { parent, resolved } = attempt;
     await this.save({ attempt: this.attempt({ parent, resolved }) });
   }
@@ -236,11 +235,14 @@ export class SongSync {
     return revision;
   }
 
-  /** Makes a cloud version the local one, once all of it has arrived. */
-  private async adopt(id: string): Promise<Loaded> {
+  /** Makes a cloud version the local one, unless an edit came first while it arrived. */
+  private async adopt(id: string): Promise<Loaded | undefined> {
     const { content, createdAt } = await this.revision(id);
     const song = await restore(this.options, this.record, content, createdAt);
     const version = await withDigest(toCloudSong(content.song, content.clips));
+    // `edited` replaces this promise at once, so an unfinished edit counts too.
+    for (let last; last !== this.edits; await last) last = this.edits;
+    if (!stored(this.record)) return;
     this.ended = true;
     await this.save({ ...version, base: id, sent: version.digest, ...settled });
     return song;
