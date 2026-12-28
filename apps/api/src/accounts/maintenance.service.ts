@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { AccountDatabase } from './account-database.js';
+import { StorageService } from './storage.service.js';
 
 function cronAuthorized(authorization?: string) {
   const secret = process.env.CRON_SECRET;
@@ -12,13 +13,16 @@ function cronAuthorized(authorization?: string) {
 
 @Injectable()
 export class MaintenanceService {
-  constructor(@Inject(AccountDatabase) private readonly store: AccountDatabase) {}
+  constructor(
+    @Inject(AccountDatabase) private readonly store: AccountDatabase,
+    @Inject(StorageService) private readonly storage: StorageService,
+  ) {}
 
-  async allowed(address: string) {
+  async allowed(scope: 'account' | 'sync', key: string) {
     const { client: db, secret } = this.store.required;
     const minute = Math.floor(Date.now() / 60_000);
-    // Rotate the bucket ID each minute and keep the raw address out of storage.
-    const id = createHmac('sha256', secret).update(`account:${minute}:${address}`).digest('hex');
+    // Rotate the bucket ID each minute and keep the address and user ID out of storage.
+    const id = createHmac('sha256', secret).update(`${scope}:${minute}:${key}`).digest('hex');
     const bucket = await db.accountLimit.upsert({
       where: { id },
       create: { id, count: 1, expiresAt: new Date((minute + 1) * 60_000) },
@@ -37,5 +41,6 @@ export class MaintenanceService {
       db.verification.deleteMany({ where }),
       db.accountLimit.deleteMany({ where }),
     ]);
+    await this.storage.cleanup();
   }
 }

@@ -1,31 +1,10 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
-import test, { type TestContext } from 'node:test';
-import { AccountDatabase } from '../src/accounts/account-database.js';
-import { Browser, fakeGoogle, settings, start } from './account-fixture.js';
+import test from 'node:test';
+import { setupProject } from './account-fixture.js';
 import { attempt, mp3 } from './song-fixture.js';
 
-async function setup(t: TestContext) {
-  assert.ok(process.env.TEST_DATABASE_URL, 'Use a migrated disposable PostgreSQL database');
-  t.mock.property(process, 'env', settings());
-  t.mock.method(globalThis, 'fetch', fakeGoogle);
-  const app = await start(t);
-  const db = app.get(AccountDatabase).options!.client;
-  const a = new Browser(app);
-  const b = new Browser(await start(t));
-  const names = [randomUUID(), randomUUID()];
-  t.after(async () => {
-    await db.user.deleteMany({ where: { email: { in: names.map((id) => id + '@example.test') } } });
-    await db.$disconnect();
-  });
-  await a.login(names[0]);
-  const { id } = (await a.send('/projects', { localId: 'local' })).json();
-  assert.ok(id);
-  return { a, b, db, id, path: '/projects/' + id, other: names[1] };
-}
-
 test('separate API pools serialize saves, retain the conflict and acknowledge exact retries', async (t) => {
-  const { a, b, db, id, path } = await setup(t);
+  const { a, b, db, id, path } = await setupProject(t);
   b.cookie = a.cookie;
   b.account = a.account;
   const save = path + '/revisions';
@@ -65,7 +44,7 @@ test('separate API pools serialize saves, retain the conflict and acknowledge ex
 });
 
 test('a failed revision insert rolls back the preceding head and title update', async (t) => {
-  const { a, db, path } = await setup(t);
+  const { a, db, path } = await setupProject(t);
   const save = path + '/revisions';
   const base = attempt();
   await a.send(save, base);
@@ -86,7 +65,7 @@ test('a failed revision insert rolls back the preceding head and title update', 
 });
 
 test('clips and versions are private, sanitized, deduplicated and deleted with their owner', async (t) => {
-  const { a, b, other, db, path, id } = await setup(t);
+  const { a, b, other, db, path, id } = await setupProject(t);
   await b.login(other);
   const data = { base64: mp3(1024 * 1024) };
   const clipPath = path + '/clips';
@@ -145,7 +124,7 @@ test('clips and versions are private, sanitized, deduplicated and deleted with t
 });
 
 test('twenty full clips fit one version, an additional byte budget violation leaves its head intact', async (t) => {
-  const { a, db, path, id } = await setup(t);
+  const { a, db, path, id } = await setupProject(t);
   const clips: Record<string, string> = {};
   for (let i = 0; i < 20; i++) {
     const upload = await a.send(path + '/clips', { base64: mp3(1024 * 1024, i) });

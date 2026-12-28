@@ -4,6 +4,7 @@ import { HttpException } from '@nestjs/common';
 import type { AccountDatabase } from '../src/accounts/account-database.js';
 import { ClipPipe, RevisionPipe } from '../src/accounts/revision.dto.js';
 import { RevisionService } from '../src/accounts/revision.service.js';
+import { StorageService } from '../src/accounts/storage.service.js';
 import { attempt, cue, mp3 } from './song-fixture.js';
 
 const MB = 1024 * 1024;
@@ -71,7 +72,8 @@ test('the 20 MiB budget counts each distinct MP3 once before moving the head', a
   const update = t.mock.fn();
   const create = t.mock.fn();
   const tx = {
-    $queryRaw: () => [{ head: '', schema: 0 }],
+    $queryRaw: () => [{ head: '', schema: 0, bytes: 0n }],
+    $executeRaw: t.mock.fn(),
     revision: { findUnique: () => null, create },
     project: { update },
     clip: {
@@ -80,7 +82,8 @@ test('the 20 MiB budget counts each distinct MP3 once before moving the head', a
     },
   };
   const client = { $transaction: (run: (db: typeof tx) => unknown) => run(tx) };
-  const service = new RevisionService({ required: { client } } as unknown as AccountDatabase);
+  const store = { required: { client } } as unknown as AccountDatabase;
+  const service = new RevisionService(store, new StorageService(store));
   const clips = Object.fromEntries(hashes.map((hash, i) => ['key' + i, hash]));
   const save = () =>
     service.save('owner', 'song', new RevisionPipe().transform(attempt('', clips)));
@@ -91,4 +94,26 @@ test('the 20 MiB budget counts each distinct MP3 once before moving the head', a
   await save();
   assert.equal(update.mock.callCount(), 1);
   assert.equal(create.mock.callCount(), 1);
+});
+
+test('an upload is charged once and a duplicate refreshes its grace period at the limit', async () => {
+  const clip = new ClipPipe().transform({ base64: mp3() });
+  let stored = false;
+  let bytes = 32n * 1024n * 1024n;
+  const tx = {
+    $queryRaw: () => [{ head: '', schema: 0, bytes }],
+    clip: {
+      updateMany: () => ({ count: stored ? 1 : 0 }),
+      create: () => ({ hash: clip.hash }),
+    },
+  };
+  const client = { $transaction: (run: (db: typeof tx) => unknown) => run(tx) };
+  const store = { required: { client } } as unknown as AccountDatabase;
+  const service = new RevisionService(store, new StorageService(store));
+  const upload = () => service.upload('owner', 'song', clip);
+  assert.deepEqual(await upload(), { hash: clip.hash });
+  bytes += 1n;
+  await assert.rejects(upload(), invalid('STORAGE_QUOTA_EXCEEDED'));
+  stored = true;
+  assert.deepEqual(await upload(), { hash: clip.hash });
 });

@@ -12,7 +12,13 @@ import {
 } from '@nestjs/common';
 import { AccountExceptionFilter } from './account-exception.filter.js';
 import { CreateProjectPipe, type CreateProjectDto } from './account.dto.js';
-import { AccountGuard, CurrentSession, OwnerGuard, SyncGuard } from './account.guard.js';
+import {
+  AccountGuard,
+  CurrentSession,
+  OwnerGuard,
+  ProjectRateGuard,
+  SyncGuard,
+} from './account.guard.js';
 import type { AccountSession } from './account.model.js';
 import { ProjectService } from './project.service.js';
 import {
@@ -25,7 +31,7 @@ import { RevisionService } from './revision.service.js';
 
 @Controller('account/projects')
 @UseFilters(AccountExceptionFilter)
-@UseGuards(SyncGuard, AccountGuard, OwnerGuard)
+@UseGuards(SyncGuard, AccountGuard, OwnerGuard, ProjectRateGuard)
 export class ProjectController {
   constructor(
     @Inject(ProjectService) private readonly projects: ProjectService,

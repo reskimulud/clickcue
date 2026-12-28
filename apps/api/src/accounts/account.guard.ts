@@ -23,6 +23,11 @@ export class SyncGuard implements CanActivate {
   }
 }
 
+function rateLimited(context: ExecutionContext): never {
+  context.switchToHttp().getResponse<FastifyReply>().header('retry-after', '60');
+  throw new HttpException({ code: 'RATE_LIMIT' }, 429);
+}
+
 @Injectable()
 export class AccountGuard implements CanActivate {
   constructor(
@@ -41,10 +46,7 @@ export class AccountGuard implements CanActivate {
     if (post && req.headers['content-type']?.split(';')[0] !== 'application/json')
       throw new UnsupportedMediaTypeException();
 
-    if (!(await this.maintenance.allowed(req.ip))) {
-      http.getResponse<FastifyReply>().header('retry-after', '60');
-      throw new HttpException({ code: 'RATE_LIMIT' }, 429);
-    }
+    if (!(await this.maintenance.allowed('account', req.ip))) rateLimited(context);
     return true;
   }
 }
@@ -62,6 +64,17 @@ export class OwnerGuard implements CanActivate {
       request.headers.cookie ?? '',
       typeof expected === 'string' ? expected : undefined,
     );
+    return true;
+  }
+}
+
+@Injectable()
+export class ProjectRateGuard implements CanActivate {
+  constructor(@Inject(MaintenanceService) private readonly maintenance: MaintenanceService) {}
+
+  async canActivate(context: ExecutionContext) {
+    const { accountSession } = context.switchToHttp().getRequest<OwnerRequest>();
+    if (!(await this.maintenance.allowed('sync', accountSession.user.id))) rateLimited(context);
     return true;
   }
 }
