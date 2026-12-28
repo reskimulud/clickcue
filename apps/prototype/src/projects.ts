@@ -1,10 +1,22 @@
 import type { BetterAuthPlugin, DBAdapter } from 'better-auth';
-import { createAuthEndpoint, sessionMiddleware } from 'better-auth/api';
+import { createAuthEndpoint } from 'better-auth/api';
 import { sha256Hex } from '../../web/src/lib/mcue';
+import {
+  belongsTo,
+  date,
+  fields,
+  number,
+  owned,
+  owner,
+  read,
+  text,
+  write,
+  type Context,
+} from './endpoints';
+import { mp3Milliseconds } from './mp3';
 import {
   activeShares,
   listRevisions,
-  missingProject,
   problem,
   rowId,
   saveRevision,
@@ -16,35 +28,6 @@ import { createShare, openShare } from './shares';
 import { clipHash, MAX_CLIP_BYTES } from './songPayload';
 
 const MAX_PROJECTS = 50;
-
-type Context = {
-  headers?: Headers;
-  body?: unknown;
-  context: { session: { user: { id: string } }; adapter: DBAdapter };
-};
-
-/**
- * Another tab can switch accounts between two requests. Every request names the
- * account it is meant for, so a song never lands in someone else's.
- */
-function owner(ctx: Context) {
-  const { id } = ctx.context.session.user;
-  if (ctx.headers?.get('x-clickcue-account') !== id) throw problem('CONFLICT', 'ACCOUNT_CHANGED');
-  return id;
-}
-
-async function owned(ctx: Context, id: string) {
-  const project = await ctx.context.adapter.findOne<Project>({
-    model: 'project',
-    where: [
-      { field: 'id', value: id },
-      { field: 'userId', value: owner(ctx) },
-    ],
-  });
-  // Someone else's project looks the same as one that does not exist.
-  if (!project) throw missingProject();
-  return project;
-}
 
 async function readClip(adapter: DBAdapter, project: string, hash: string) {
   const clip = await adapter.findOne<Clip>({
@@ -59,20 +42,6 @@ async function readClip(adapter: DBAdapter, project: string, hash: string) {
 function shared(ctx: Omit<Context, 'context'> & { context: { adapter: DBAdapter } }) {
   return openShare(ctx.context.adapter, ctx.headers?.get('x-clickcue-share') ?? '');
 }
-
-const fields = (ctx: Context) => (ctx.body ?? {}) as Record<string, unknown>;
-const read = { method: 'GET' as const, use: [sessionMiddleware] };
-const write = { method: 'POST' as const, use: [sessionMiddleware] };
-const belongsTo = (model: string) =>
-  ({
-    type: 'string',
-    required: true,
-    index: true,
-    references: { model, field: 'id', onDelete: 'cascade' },
-  }) as const;
-const text = { type: 'string', required: true } as const;
-const number = { type: 'number', required: true } as const;
-const date = { type: 'date', required: true } as const;
 
 /** Stores the versions of songs whose owner turned on sync. */
 export function cloudProjects() {
@@ -100,7 +69,15 @@ export function cloudProjects() {
           keptUntil: { type: 'date', required: false },
         },
       },
-      clip: { fields: { projectId: belongsTo('project'), size: number, base64: text } },
+      clip: {
+        fields: {
+          projectId: belongsTo('project'),
+          size: number,
+          // Tells an assistant when a cue stops speaking.
+          milliseconds: number,
+          base64: text,
+        },
+      },
       share: {
         fields: {
           projectId: belongsTo('project'),
@@ -185,6 +162,7 @@ export function cloudProjects() {
           id: rowId(id, hash),
           projectId: id,
           size: Math.ceil((base64.length * 3) / 4),
+          milliseconds: mp3Milliseconds(base64),
           base64,
         };
         const where = [{ field: 'id', value: row.id }];

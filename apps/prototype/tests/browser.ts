@@ -3,20 +3,36 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import type { TestContext } from 'node:test';
 import { createDefaultProject, defaultCue } from '../../web/src/lib/types';
-import { createAccounts } from '../src/accounts';
+import { assistantResource, createAccounts, type AccountSettings } from '../src/accounts';
+import { assistantHandler, type AssistantLog } from '../src/assistantTools';
+import type { Speak } from '../src/speech';
 import { SONG_SCHEMA } from '../src/songPayload';
 import { fakeGoogle, googleClient } from './google';
 
 export const origin = 'https://clickcue.test';
 
-export async function startAccounts(t: TestContext) {
+const silent: Speak = () => Promise.reject(new Error('No voice service.'));
+
+export async function startAccounts(
+  t: TestContext,
+  assistants?: AccountSettings['assistants'],
+  speak = silent,
+) {
   t.mock.method(globalThis, 'fetch', fakeGoogle);
   const database = new DatabaseSync(':memory:');
   const secret = randomBytes(32).toString('hex');
-  const auth = await createAccounts({ database, baseURL: origin, secret, google: googleClient });
+  const settings = { database, baseURL: origin, secret, google: googleClient, assistants };
+  const auth = await createAccounts(settings);
+  const log: Parameters<AssistantLog>[0][] = [];
+  const tools = assistantHandler(auth, assistantResource(origin), {
+    speak,
+    log: (entry) => log.push(entry),
+  });
+  const serve = (request: Request) =>
+    assistants && new URL(request.url).pathname === '/mcp' ? tools(request) : auth.handler(request);
   const rows = (table: string) => database.prepare(`select * from "${table}"`).all();
   t.after(() => database.isOpen && database.close());
-  return { database, rows, browser: () => new Browser(auth.handler) };
+  return { database, rows, log, serve, browser: () => new Browser(serve) };
 }
 
 /** Keeps cookies between requests the way one browser profile does. */

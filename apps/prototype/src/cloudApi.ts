@@ -38,13 +38,13 @@ const REASONS: Record<string, Failure> = {
   OUTDATED: 'outdated',
 };
 
-type Send = typeof fetch;
-const browserFetch: Send = (...args) => fetch(...args);
+export type Send = typeof fetch;
+export const browserFetch: Send = (...args) => fetch(...args);
 
-function client(root: string, identity: Record<string, string>, send: Send) {
+export function client(root: string, identity: Record<string, string>, send: Send) {
   return async function call<T>(path: string, body?: object): Promise<T> {
     let response: Response;
-    let data: { code?: string; head?: string; missing?: string[] };
+    let data: { code?: string; error?: unknown; head?: string; missing?: string[] };
     try {
       response = await send(`/account${root}${path}`, {
         method: body ? 'POST' : 'GET',
@@ -61,8 +61,10 @@ function client(root: string, identity: Record<string, string>, send: Send) {
     }
     if (response.ok) return data as T;
     if (response.status === 401) throw new SyncError('signed-out');
-    // Only the project service names a reason. Anything else is an outage.
-    const code = response.status < 500 && response.status !== 429 ? data?.code : undefined;
+    // Only our own endpoints name a reason, and sign-in for assistants names this
+    // one. Anything else is an outage.
+    const named = data?.error === 'invalid_signature' ? 'INVALID_REQUEST' : data?.code;
+    const code = response.status < 500 && response.status !== 429 ? named : undefined;
     throw new SyncError(code ? (REASONS[code] ?? 'rejected') : 'waiting', code, data);
   };
 }
