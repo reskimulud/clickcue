@@ -13,7 +13,10 @@ async function setup(t: TestContext) {
   const options = store.options!;
   const database = memoryAdapter({ user: [], account: [], session: [], verification: [] });
   const upsert = t.mock.fn(async () => ({ count: 1 }));
-  const client = { accountLimit: { upsert } } as unknown as typeof options.client;
+  const client = {
+    accountLimit: { upsert },
+    session: { deleteMany: async () => ({ count: 1 }) },
+  } as unknown as typeof options.client;
   t.mock.getter(store, 'options', () => ({ ...options, client, database }));
   return { app, upsert, browser: () => new Browser(app) };
 }
@@ -127,4 +130,44 @@ test('privacy middleware covers rejected requests and leaves other modules alone
   const health = await app.inject({ url: '/health' });
   assert.equal(health.statusCode, 200);
   assert.equal(health.headers['referrer-policy'], undefined);
+});
+
+test('HTTP sign-in and cookie expiry work only on the local development origin', async (t) => {
+  const { app } = await setup(t);
+  const local = 'http://localhost:3000';
+  const browser = new Browser(app, local);
+  process.env.ACCOUNT_ORIGIN = local;
+  for (const mode of ['production', 'test']) {
+    process.env.NODE_ENV = mode;
+    assert.equal((await browser.send('/get-session')).statusCode, 404);
+  }
+  process.env.NODE_ENV = 'development';
+  process.env.VERCEL_ENV = 'production';
+  assert.equal((await browser.send('/get-session')).statusCode, 404);
+  delete process.env.VERCEL_ENV;
+  for (const origin of [
+    'http://localhost:3001',
+    'http://localhost:3000/path',
+    'http://elsewhere.test',
+  ]) {
+    process.env.ACCOUNT_ORIGIN = origin;
+    assert.equal((await browser.send('/get-session')).statusCode, 404);
+  }
+  process.env.ACCOUNT_ORIGIN = local;
+  await browser.login('localhost');
+  const logout = await browser.send('/sign-out', {});
+  assert.equal(logout.statusCode, 200);
+  assert.equal(logout.cookies[0].name, browser.cookie.split('=')[0]);
+  assert.equal(logout.cookies[0].maxAge, 0);
+  assert.ok(logout.cookies[0].httpOnly && !logout.cookies[0].secure);
+});
+
+test('HTTPS logout still clears the secure session cookie', async (t) => {
+  const { browser } = await setup(t);
+  const a = browser();
+  await a.login('secure');
+  const response = await a.send('/sign-out', {});
+  assert.equal(response.statusCode, 200);
+  assert.ok(response.cookies[0].secure && response.cookies[0].httpOnly);
+  assert.equal(response.cookies[0].maxAge, 0);
 });

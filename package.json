@@ -16,7 +16,9 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "concurrently -n web,api -c cyan,green \"npm run dev:web\" \"npm run dev:api\"",
+    "dev": "node scripts/dev.mjs",
+    "dev:https": "node scripts/dev.mjs --https",
+    "dev:http": "node scripts/dev.mjs",
     "dev:web": "npm run dev -w @clickcue/web",
     "dev:api": "npm run dev -w @clickcue/api",
     "build": "npm run build -w @clickcue/api && npm run build -w @clickcue/web",

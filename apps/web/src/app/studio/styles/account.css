@@ -1,0 +1,146 @@
+.account-trigger[data-active='true'] svg {
+  color: var(--ok);
+}
+
+.account-dialog {
+  width: min(440px, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 18px 24px 24px;
+  color: var(--fg);
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+
+.account-dialog::backdrop {
+  background: rgb(2 6 23 / 72%);
+}
+
+.account-dialog header,
+.account-dialog h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.account-dialog header {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.account-dialog h2 svg,
+.account-dialog summary {
+  color: var(--primary-text);
+}
+
+.account-close {
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 24px;
+}
+
+.account-close:hover {
+  color: var(--fg);
+  background: var(--surface);
+}
+
+.account-dialog fieldset {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.account-dialog p,
+.account-dialog h3 {
+  margin: 0;
+}
+
+.account-dialog .btn {
+  min-height: 44px;
+  white-space: normal;
+}
+
+.account-dialog summary,
+.account-consent {
+  cursor: pointer;
+  padding-block: 8px;
+  font-weight: 600;
+}
+
+.account-dialog details p {
+  margin-top: 8px;
+}
+
+.account-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.account-consent input {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  margin: 2px 0 0;
+  accent-color: var(--primary);
+}
+
+.account-identity span,
+.account-dialog footer {
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.account-identity strong {
+  display: block;
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+
+.account-dialog footer {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-strong);
+}
+
+.account-dialog footer strong {
+  color: var(--fg);
+}
+
+.account-status:not(:empty) {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+  background: var(--bg-deep);
+}
+
+.account-dialog > .btn {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 720px) {
+  .studio-top-actions:has(.account-trigger) .lang-toggle > span {
+    display: none;
+  }
+  .account-trigger.btn {
+    min-height: 44px;
+  }
+  .account-dialog {
+    padding: 12px 18px 20px;
+  }
+}

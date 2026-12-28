@@ -6,9 +6,9 @@ Design decision for [#36](https://github.com/reskimulud/clickcue/issues/36), par
 
 **Approach.** Use [Better Auth](https://better-auth.com) with PostgreSQL and Google sign-in, served from the web origin under `/account`.
 
-**Activation is deferred.** No sign-in ships before [project sync](sync.md). An account without sync gives a musician nothing and leaves us holding personal data.
+**Production activation is deferred.** Keep the optional Studio controls off until [project sync](sync.md) ships. An account without sync gives a musician nothing and leaves us holding personal data.
 
-The [prototype](../../apps/prototype/src/accounts.ts) runs the real library with an in-memory database and a stand-in for Google. It is never deployed. Port server code into NestJS and keep browser controls in the web app.
+The [prototype](../../apps/prototype/src/accounts.ts) runs the real library with an in-memory database and a stand-in for Google. It is never deployed. The production account code runs in NestJS with browser controls in the web app.
 
 ## Rules
 
@@ -63,7 +63,9 @@ The web app and voice API use separate `vercel.app` subdomains. `vercel.app` is 
 
 Better Auth keeps the session token readable in the database. The cookie also needs a signature made with `AUTH_SECRET`, so a leaked table alone cannot be used to sign in.
 
-Sign-in leaves the page. Studio saves 400 ms after the last change, so the sign-in control must finish saving before it redirects. The prototype lost a new project without this.
+Sign-in leaves the page. Studio normally saves 400 ms after the last change. After consent, [the save hook](../../apps/web/src/components/studio/hooks/useProjectSave.ts) cancels that timer, waits for older writes and commits the current project and rendered cue audio together. If a write fails or the song changes while waiting for Google, Studio stays open and offers a `.mcue` backup. Switching accounts also requires consent and a successful save before signing out the previous account.
+
+[The Studio dialog](../../apps/web/src/components/studio/account/AccountControls.tsx) offers the privacy notice in both languages. It requests a session asynchronously on startup, on opening the dialog and on return to the tab or network. The API returns `null` for both absent and expired sessions. A per-tab flag in session storage remembers a previous session without storing a user ID or email. An explicit sign-out or deletion clears it. With session storage blocked, that distinction lasts until reload. A service error shows retry and leaves the cookie alone.
 
 ## Shared devices
 
@@ -127,7 +129,7 @@ The [NestJS provider](../../apps/api/src/accounts/account-database.ts) prepares 
 
 ## Account endpoints and cleanup
 
-The [NestJS account module](../../apps/api/src/accounts/account.module.ts) serves [sign-in and sessions](../../apps/api/src/accounts/account.controller.ts) and [project ownership](../../apps/api/src/accounts/project.controller.ts) through the HTTPS Studio origin. The web build forwards `/account/*` only when `ACCOUNT_API_ORIGIN` is set outside previews. Set it only to a trusted API because it receives browser cookies. Keep the API behind an ingress that replaces untrusted forwarding headers with the client address. Exclude cookies, OAuth queries and authorization headers from access logs. Keep the routes out of CDN and service worker caches.
+The [NestJS account module](../../apps/api/src/accounts/account.module.ts) serves [sign-in and sessions](../../apps/api/src/accounts/account.controller.ts) and [project ownership](../../apps/api/src/accounts/project.controller.ts) through the HTTPS Studio origin in production. [Local development](../local-development.md) also supports HTTP on localhost with Studio on port 3000 and the API on 3001. The web build forwards `/account/*` only when `ACCOUNT_API_ORIGIN` is set outside previews. Set it only to a trusted API because it receives browser cookies. Keep the API behind an ingress that replaces untrusted forwarding headers with the client address. Exclude cookies, OAuth queries and authorization headers from access logs. Keep the routes out of CDN and service worker caches.
 
 - Send JSON from `ACCOUNT_ORIGIN`. Start with `POST /account/sign-in/social` and `{"provider":"google","callbackURL":"/studio"}`. Navigate to the returned URL. Register `<web origin>/account/callback/google` with Google. A failed callback returns to Studio with `account=cancelled` or `account=error`.
 - `GET /account/get-session` returns `null` or a user with ID and email. On every project request and authenticated POST send that ID in `X-ClickCue-Account`. On HTTP 409 refresh the active account before allowing another action.
@@ -137,7 +139,7 @@ The [NestJS account module](../../apps/api/src/accounts/account.module.ts) serve
 
 Set an independent `CRON_SECRET` of at least 32 random characters on the API. [Vercel Cron](../../apps/api/vercel.json) calls `GET /internal/account-cleanup` daily at 03:00 UTC with a bearer token. On Docker or another host, schedule the same HTTPS request daily on the API origin with `Authorization: Bearer <CRON_SECRET>` from a secret store. Check for HTTP 204 and alert on failure. The transaction removes expired sessions, verification records and rate counters. Session checks enforce expiry even if the job is late.
 
-Before activation, complete the Studio controls, privacy notice, save before redirect and project sync. Verify Google, cookie forwarding and scheduled cleanup on the deployed service.
+Before activation, review the privacy notice and complete project sync. Verify Google, cookie forwarding and scheduled cleanup on the deployed service.
 
 ### Draft copy
 
@@ -160,4 +162,4 @@ Remove the settings to turn accounts off. Studio keeps working because no local 
 
 [API tests](../../apps/api/tests/handlers.integration.ts) exercise the production handlers on PostgreSQL with mocked Google. [Prototype account tests](../../apps/prototype/tests/accounts.test.ts) cover the redirect, stored fields, revocation, expiry, account separation, cross-site requests, deletion and a failed database. [Browser tests](../../apps/prototype/e2e/accounts.spec.ts) load the production Studio beside the account service. They compare local data across two accounts and check offline playback, cached files and an unavailable service. See [how to run them](../testing.md#cloud-prototype).
 
-Studio makes no account requests yet. The browser tests prove that a session does not disturb it and will guard the real controls once they exist.
+The [Studio account checks](../testing.md#studio-accounts) cover a default build with no requests and an opt-in build with mocked accounts. They also test offline startup, local recovery and playback through an outage.

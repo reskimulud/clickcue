@@ -10,6 +10,8 @@ Read [the format overview](../../README.md#mcue-format) and the [parser and writ
 | Device state | Keep autosave in `kv`, speech in `tts` and handles in `handles` in [IndexedDB](../../apps/web/src/lib/storage.ts). | Treating local storage as a portable backup or assuming file permission persists. | Reload offline, deny handle access and test manual reconnection. |
 | Voice cache | Use [cueCacheKey](../../apps/web/src/lib/tts.ts) with normalized text, language, voice and speaking rate. | Reusing stale speech after a settings change or silently regenerating missing audio. | Reopen a rendered cue without a network request. Change the voice and recheck its validity. |
 
+Before leaving Studio for Google, await [the redirect save](../../apps/web/src/components/studio/hooks/useProjectSave.ts). Keep the current project and its rendered clips in the same IndexedDB transaction. On failure stay in Studio and offer a `.mcue` backup. Account operations must leave reference files and handles on the device. Exercise [the account checks](../testing.md#studio-accounts) when changing autosave or redirect behavior.
+
 Validate optional cue ticks as integers from 1 to 959. Omission means zero. Preserve ticks across autosave, clipboard and archive round trips. Timing changes keep the same speech key. Snap and loop controls stay in memory. See the [rollback example](../../README.md#mcue-format).
 
 Project history stays in memory. Keep selection, undo stacks and render bindings out of autosave and archives. Check content-addressed cue keys against the speech inputs on load and preserve legacy opaque clip IDs on their original snapshots. A failed import must leave history intact. See [Editor history](../architecture.md#editor-history).

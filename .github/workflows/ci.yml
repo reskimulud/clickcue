@@ -44,11 +44,25 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run check:structure
-      - name: Deploy twice and compare PostgreSQL to the Prisma schema
+      - name: Start local development on empty PostgreSQL
+        shell: bash
+        run: |
+          cat > apps/api/.env <<'ENV'
+          DATABASE_URL=postgresql://postgres:fixture@127.0.0.1:5432/postgres
+          AUTH_SECRET=local-fixture-only-0123456789abcdef
+          GOOGLE_OAUTH_CLIENT_ID=fixture
+          GOOGLE_OAUTH_CLIENT_SECRET=fixture
+          ENV
+          setsid npm run dev &
+          dev=$!
+          trap 'kill -TERM -- "-$dev" 2>/dev/null || true; rm -f apps/api/.env' EXIT
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://localhost:3001/health
+          curl -fsS --retry 15 --retry-delay 1 --retry-connrefused http://localhost:3000/studio -o /dev/null
+          test "$(curl -fsS http://localhost:3000/account/get-session)" = null
+      - name: Deploy again and compare PostgreSQL to the Prisma schema
         env:
           DATABASE_URL: postgresql://postgres:fixture@127.0.0.1:5432/postgres
         run: |
-          npm run db:migrate -w @clickcue/api
           npm run db:migrate -w @clickcue/api
           npm run db:check -w @clickcue/api
       - name: Better Auth with Prisma and PostgreSQL
@@ -87,11 +101,18 @@ jobs:
         run: npm run test:e2e
       - name: Account prototype with the production Studio
         run: npm run test:e2e -w @clickcue/prototype
+      - name: Studio account controls with mocked Google and account routes
+        env:
+          ACCOUNT_API_ORIGIN: https://api.example.test
+          PLAYWRIGHT_HTML_OUTPUT_DIR: ${{ github.workspace }}/apps/web/playwright-report-accounts
+        run: |
+          npm run build -w @clickcue/web
+          npm run test:e2e -- --project=chromium --project=mobile accounts.spec.ts
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: playwright-report
-          path: apps/web/playwright-report/
+          path: apps/web/playwright-report*/
           retention-days: 7
       - uses: actions/upload-artifact@v7
         if: failure()

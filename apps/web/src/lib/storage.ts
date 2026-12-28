@@ -1,3 +1,5 @@
+import type { CueAudio, Project } from './types';
+
 const DB_NAME = 'clickcue';
 const DB_VERSION = 1;
 
@@ -60,6 +62,33 @@ export async function idbDel(store: StoreName, key: string): Promise<void> {
       tx.objectStore(store).delete(key);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+// Commit the song and its referenced cues together before leaving Studio.
+// Unlike best-effort background saves, missing IndexedDB must reject this operation.
+export async function saveForRedirect(
+  key: string,
+  project: Project,
+  audio: Record<string, CueAudio>,
+) {
+  const db = await openDb();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(['kv', 'tts'], 'readwrite');
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+      try {
+        tx.objectStore('kv').put(project, key);
+        const clips = tx.objectStore('tts');
+        for (const id of Object.keys(project.audio)) clips.put(audio[id], id);
+      } catch (error) {
+        tx.abort();
+        reject(error);
+      }
     });
   } finally {
     db.close();

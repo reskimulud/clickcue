@@ -17,6 +17,12 @@ The browser install downloads the versions pinned by Playwright and may require 
 
 On Linux, install `fonts-dejavu-core` for the arrow symbols missing from the bundled Inter subset. Firefox also needs a working audio output for the count-in test. On a headless Ubuntu runner, CI installs `pulseaudio` and starts it with `pulseaudio --start --exit-idle-time=-1`. The visual suite uses full Chromium in headless mode.
 
+## Local dev smoke test
+
+Run `npm run dev` with no settings. Check Studio at http://localhost:3000/studio and the API at http://localhost:3001/health. Account controls stay hidden. Follow [local setup](local-development.md) with a disposable database and restart. Confirm migrations apply on first launch, a second launch preserves data and the signed-out session at `/account/get-session` returns JSON `null`. Check that failed migrations stop startup.
+
+For HTTPS, run `npm run dev:https` with the same env file. Trust the local Caddy CA once. Check Studio on 3443 and API health on 3444 without certificate warnings. Press Ctrl+C and verify ports 2019, 3000, 3001, 3443 and 3444 are free.
+
 ## Account database checks
 
 Use a disposable PostgreSQL 17 database with the public schema. Run the following from the root with its direct URL exported as `DATABASE_URL`. The database test writes synthetic data. Never use a production URL.
@@ -29,7 +35,7 @@ npm run db:check -w @clickcue/api
 TEST_DATABASE_URL="$DATABASE_URL" npm run test:database -w @clickcue/api
 ```
 
-CI runs the same checks in `verify`. Confirm the second deploy has no pending migrations, the database matches the schema, and Better Auth can persist a test session and roll back a failed transaction. The [Fastify tests](../apps/api/tests/handlers.integration.ts) use mocked Google and two API instances against the same database. They cover fixed expiry, cleanup, revocation, account deletion, stored fields, project isolation, concurrent creation and throttling. The cleanup test deletes expired rows. Regular unit tests cover disabled, partial and preview configuration without a database. Rehearse [rollback](cloud/accounts.md#database-deployment) on disposable data.
+CI starts `npm run dev` against empty PostgreSQL in `verify`, checks the account proxy, then runs the second deploy and schema comparison. Confirm the second deploy has no pending migrations, the database matches the schema, and Better Auth can persist a test session and roll back a failed transaction. The [Fastify tests](../apps/api/tests/handlers.integration.ts) use mocked Google and two API instances against the same database. They cover fixed expiry, cleanup, revocation, account deletion, stored fields, project isolation, concurrent creation and throttling. The cleanup test deletes expired rows. Regular unit tests cover disabled, partial and preview configuration without a database. Rehearse [rollback](cloud/accounts.md#database-deployment) on disposable data.
 
 With optional account settings absent run `npm run build` and `npm run test:e2e -- --project=chromium offline.spec.ts` to verify static offline Studio.
 
@@ -97,6 +103,17 @@ Playback tests inspect the running Web Audio graph. For audio changes, also list
 ## Feature checks
 
 Run the checks for the feature you changed.
+
+### Studio accounts
+
+Run the regular browser suite with `ACCOUNT_API_ORIGIN` absent. [The account spec](../apps/web/e2e/accounts.spec.ts) checks that Studio shows no account button and sends no account requests. Then build and run a second time with the same dummy HTTPS origin in both commands. Playwright intercepts account and Google traffic. No credentials or running API are needed.
+
+```sh
+ACCOUNT_API_ORIGIN=https://api.example.test npm run build -w @clickcue/web
+ACCOUNT_API_ORIGIN=https://api.example.test npm run test:e2e -- --project=chromium --project=mobile accounts.spec.ts
+```
+
+Check English and Indonesian consent, focus return, cancellation, switching, revocation and deletion. Verify the last edit survives an immediate redirect, a failed save offers a portable backup, an outage leaves playback running and an offline reload retains the cue cache. CI attaches consent screenshots from the synthetic project in the account Playwright report. Rebuild without the variable before running the normal layout baselines. Verify real Google callbacks, backup retention and device permissions separately before release.
 
 ### Snap and rehearsal
 

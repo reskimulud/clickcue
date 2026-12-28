@@ -1,16 +1,29 @@
 import path from 'node:path';
 import type { NextConfig } from 'next';
 
+function accountApiOrigin() {
+  const api = URL.parse(process.env.ACCOUNT_API_ORIGIN?.trim() ?? '');
+  if (
+    process.env.NODE_ENV === 'development' &&
+    !process.env.VERCEL_ENV &&
+    !process.env.VERCEL &&
+    api?.href === 'http://localhost:3001/'
+  )
+    return api.origin;
+  if (
+    process.env.VERCEL_ENV !== 'preview' &&
+    api?.protocol === 'https:' &&
+    api.href === api.origin + '/'
+  )
+    return api.origin;
+}
+
 const nextConfig: NextConfig = {
+  // Inline only the switch in the static Studio bundle. Identity stays client-side.
+  env: { CLICKCUE_ACCOUNTS: accountApiOrigin() ? 'on' : 'off' },
   async rewrites() {
-    const api = URL.parse(process.env.ACCOUNT_API_ORIGIN?.trim() ?? '');
-    if (
-      process.env.VERCEL_ENV === 'preview' ||
-      api?.protocol !== 'https:' ||
-      api.href !== api.origin + '/'
-    )
-      return [];
-    return [{ source: '/account/:path*', destination: api.origin + '/account/:path*' }];
+    const origin = accountApiOrigin();
+    return origin ? [{ source: '/account/:path*', destination: origin + '/account/:path*' }] : [];
   },
   // Docker build sets NEXT_OUTPUT=standalone; Vercel deploys normally.
   output: process.env.NEXT_OUTPUT === 'standalone' ? 'standalone' : undefined,

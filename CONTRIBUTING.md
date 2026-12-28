@@ -27,14 +27,12 @@ Use Node.js 26 and npm. CI pins Node.js 26.15.1.
 git clone https://github.com/reskimulud/clickcue.git
 cd clickcue
 npm ci
-cp .env.example .env
-cp apps/api/.env.example apps/api/.env
 npm run dev
 ```
 
-- Web: http://localhost:3000 — API: http://localhost:3001
-- Root `.env` holds web/Docker variables; `apps/api/.env` holds API variables. Voice generation needs `GOOGLE_TTS_API_KEY` in `apps/api/.env` (server-only). Everything else works without it.
-- Never commit `.env` files, real API keys, or tokens.
+Open [Studio](http://localhost:3000/studio) and check [API health](http://localhost:3001/health). Press Ctrl+C to stop both services. The editor works without env files. When you configure local PostgreSQL in `apps/api/.env`, `npm run dev` applies pending migrations. Use `npm run dev:https` to include Caddy.
+
+See [local development](docs/local-development.md) for Windows, PostgreSQL, Prisma, Google sign-in and the optional voice key. Keep secrets in `apps/api/.env`. Never commit credentials or local env files.
 
 ## Project conventions
 

@@ -1,0 +1,87 @@
+# Local development
+
+Install Node.js 26 with npm. From the repository root, install dependencies once and start both apps.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [Studio](http://localhost:3000/studio) and check [API health](http://localhost:3001/health). Press **Ctrl+C** to stop both. For daily use, run **`npm run dev`**. The editor works with no env files, database, Caddy or Google credentials.
+
+The [launcher](../scripts/dev.mjs) sets both origins, the API port, CORS and the Next.js account proxy. No web env file or root `.env` is needed. Remove any old local account overrides in `apps/web/.env.local` before building for deployment. Keep secrets only in **`apps/api/.env`**. Restart the command after editing it.
+
+## Optional Studio accounts
+
+### 1. Create a database
+
+Start PostgreSQL 17 and create a dedicated local database. On Windows you can use Laragon's database manager. If you already have a local role and password, create `clickcue_dev` with that role as owner and skip to step 2.
+
+To create both from the Laragon terminal, adjust the port and administrator name as needed.
+
+```powershell
+psql -h 127.0.0.1 -p 5432 -U postgres -d postgres
+```
+
+At the PostgreSQL prompt, set a password when prompted by `\password`.
+
+```sql
+CREATE ROLE clickcue LOGIN;
+\password clickcue
+CREATE DATABASE clickcue_dev OWNER clickcue;
+\q
+```
+
+### 2. Configure Google OAuth and Better Auth
+
+In Google Cloud, create an OAuth client of type **Web application**. Add your Google account as a test user if the consent screen is in testing. Register the first row for everyday development. Add the second row to the same client if you also use HTTPS.
+
+| Command | Authorized JavaScript origin | Authorized redirect URI |
+| --- | --- | --- |
+| `npm run dev` | `http://localhost:3000` | `http://localhost:3000/account/callback/google` |
+| `npm run dev:https` | `https://localhost:3443` | `https://localhost:3443/account/callback/google` |
+
+Use the exact host and port shown. The browser calls the Studio origin. Next.js forwards `/account/*` to Better Auth in NestJS. Google sign-in requests `openid` and `email`.
+
+Generate a random signing secret with Node.
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Create **`apps/api/.env`** or edit its existing entries. Replace all four placeholders. URL-encode special characters in the database password.
+
+```dotenv
+DATABASE_URL=postgresql://clickcue:ENCODED_PASSWORD@127.0.0.1:5432/clickcue_dev
+AUTH_SECRET=GENERATED_SECRET
+GOOGLE_OAUTH_CLIENT_ID=YOUR_WEB_CLIENT_ID
+GOOGLE_OAUTH_CLIENT_SECRET=YOUR_WEB_CLIENT_SECRET
+```
+
+### 3. Start development
+
+```sh
+npm run dev
+```
+
+When `DATABASE_URL` is set, the [API setup](../apps/api/dev.ts) runs `prisma migrate deploy` before starting either server. It applies pending migrations, including the Better Auth tables, and stops on failure. The API generates Prisma Client before entering watch mode. Restart after pulling migrations. There is no separate migration command for everyday development.
+
+Use a dedicated local database on `localhost`, `127.0.0.1` or `[::1]`. The launcher accepts the `schema` and `sslmode` query parameters. Check for an exported `DATABASE_URL` if the wrong database is selected. Shell settings take precedence over the file. Leave the URL empty to skip migrations and work without accounts.
+
+With all four settings present and a signing secret of at least 32 characters, [session lookup](http://localhost:3000/account/get-session) returns `null` when signed out. Open Studio, review consent, sign in and sign out. If the account button is missing, check the four settings and restart. A Google redirect mismatch usually means the callback was registered for a different origin.
+
+## Optional HTTPS with Caddy
+
+Install [Caddy 2](https://caddyserver.com/download) on PATH. On Windows, put `caddy.exe` in a directory on PATH and reopen PowerShell. Run `npm run dev:https`. On first launch, run `caddy trust` in a second terminal under the same user while Caddy is running. This installs Caddy's local root certificate. Approve the OS prompt on your development machine and restart the browser and dev command.
+
+Open [HTTPS Studio](https://localhost:3443/studio) or [API health](https://localhost:3444/health). Use the same API env file. Next.js uses the system CA store. Keep TLS verification enabled. If Node cannot find the trusted root with default Windows storage, set `$env:NODE_EXTRA_CA_CERTS = "$env:APPDATA\Caddy\pki\authorities\local\root.crt"` before starting HTTPS.
+
+[Caddyfile.local](../Caddyfile.local) uses loopback ports 3443 and 3444 for HTTPS, 3000 and 3001 for the apps and 2019 for administration. Ports 80 and 443 remain available to Laragon. Ctrl+C stops all three services.
+
+Browser storage belongs to each origin. Export projects as `.mcue` before switching between HTTP and HTTPS to carry them over. The originals remain at the old address.
+
+## Optional voice generation and production boundaries
+
+Set `GOOGLE_TTS_API_KEY` in the API file for voice generation. See the [API example](../apps/api/.env.example) for additional settings. Local login needs no TTS key, Redis or scheduled cleanup secret.
+
+The HTTP account exception applies only to the local development ports. For Vercel, Docker and VPS deployments, use [HTTPS origins, secure cookies and a separate migration job](cloud/accounts.md#database-deployment). Keep account credentials out of preview deployments. The production `Caddyfile` and root `.env` belong to Docker Compose.
