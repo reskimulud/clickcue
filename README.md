@@ -200,37 +200,28 @@ See the [source tree and feature boundaries](docs/architecture.md) and the [test
 
 ### Prerequisites
 
-- Node.js 26 LTS
-- npm
-- Optional: a Google Cloud API key with Cloud Text-to-Speech enabled (needed for voice generation; everything else works without it)
+- Node.js 26 and npm
+- [Caddy 2](https://caddyserver.com/download) on PATH for local HTTPS
+- Optional Google Cloud Text-to-Speech key for voice generation
+- Optional PostgreSQL 17 and Google OAuth client for Studio accounts
 
 ### Run locally
 
 ```bash
 git clone https://github.com/reskimulud/clickcue.git
 cd clickcue
-npm install
-cp .env.example .env
-cp apps/api/.env.example apps/api/.env
-npm run dev        # both: api http://localhost:3001 + web http://localhost:3000
+npm ci
+npm run dev
 ```
 
-Root `.env` holds web/Docker variables; `apps/api/.env` holds API variables (set `GOOGLE_TTS_API_KEY` there for voice generation).
+On first launch, run `caddy trust` in a second terminal while Caddy is running. Approve the local certificate and restart the browser and dev command. After that, **`npm run dev`** starts Next.js, NestJS and Caddy together. Open [Studio](https://localhost:3443/studio) or check [API health](https://localhost:3444/health). Press Ctrl+C to stop all three.
 
-Open [http://localhost:3000](http://localhost:3000) for the landing page or [http://localhost:3000/studio](http://localhost:3000/studio) for the studio.
-
-Prefer separate terminals?
-
-```bash
-npm run dev:api    # http://localhost:3001  (NestJS + Fastify)
-npm run dev:web    # http://localhost:3000  (Next.js)
-```
+See [local development](docs/local-development.md) for Windows, Laragon PostgreSQL, Prisma migrations, Better Auth and Google OAuth. For HTTP without accounts, run `npm run dev:http` and open [Studio on port 3000](http://localhost:3000/studio). Export projects as `.mcue` before switching origins to carry them over.
 
 ### Environment variables
 
-Env is split per workspace:
-
-- **Root `.env`** (from [`.env.example`](.env.example)) — web and Docker Compose variables.
+- **Root `.env`** (from [`.env.example`](.env.example)) — Docker Compose configuration. Local dev supplies the site and API URLs automatically.
+- **`apps/web/.env.development.local`** — optional `ACCOUNT_API_ORIGIN=https://localhost:3444` for local accounts.
 - **`apps/api/.env`** (from [`apps/api/.env.example`](apps/api/.env.example)) — API-only variables. The API loads it with `dotenv/config` when run from `apps/api`; Docker and Vercel inject env directly.
 
 | Variable | File | Default | Purpose |
@@ -243,14 +234,14 @@ Env is split per workspace:
 | `GOOGLE_OAUTH_CLIENT_ID` | API only | — | Google web OAuth client for this environment. |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | API only | — | Matching OAuth secret, separate from the voice key. |
 | `GOOGLE_TTS_API_KEY` | `apps/api/.env` | — | Server-only Google Cloud TTS API key. Without it `POST /tts` returns 503. |
-| `WEB_ORIGIN` | `apps/api/.env` | `http://localhost:3000` | Comma-separated allowed web origins (`*` allows all). |
+| `WEB_ORIGIN` | `apps/api/.env` | `http://localhost:3000` | Comma-separated allowed web origins. The combined dev commands set the matching Studio origin. |
 | `TTS_RATE_LIMIT` | `apps/api/.env` | `30` | Requests per IP per rate window. |
 | `TTS_RATE_WINDOW_SECONDS` | `apps/api/.env` | `600` | Rate-limit window length in seconds. |
 | `TTS_DAILY_CHAR_LIMIT` | `apps/api/.env` | `200000` | Global daily character budget for Google TTS. |
 | `UPSTASH_REDIS_REST_URL` | `apps/api/.env` | — | Upstash Redis REST endpoint for shared counter state. |
 | `UPSTASH_REDIS_REST_TOKEN` | `apps/api/.env` | — | Upstash Redis REST token. |
 | `PORT` | API runtime | `3001` | API listen port (set by Docker Compose/Vercel; not in `.env.example`). |
-| `NEXT_PUBLIC_API_URL` | root `.env` | `http://localhost:3001` (web fallback) | Public API URL baked into the web build (Docker build arg). Local dev falls back to `http://localhost:3001`; override in `apps/web/.env.local` if needed. |
+| `NEXT_PUBLIC_API_URL` | root `.env` | `http://localhost:3001` (web fallback) | Public API URL baked into the web build (Docker build arg). `npm run dev` sets `https://localhost:3444`. |
 | `NEXT_PUBLIC_SITE_URL` | Web build, `apps/web/.env.local` or root `.env` for Compose | `http://localhost:3000` (Next.js) | Public web origin for canonical links and social previews. Compose uses `https://${DOMAIN}` when this is empty. |
 | `DOMAIN` | root `.env` | — | Public web domain for Caddy/Docker Compose. |
 | `API_DOMAIN` | root `.env` | — | Public API domain for Caddy/Docker Compose. |
@@ -261,7 +252,8 @@ Without Upstash, voice rate limits and the daily budget live in memory per proce
 
 | Command | Description |
 | --- | --- |
-| `npm run dev` | Run web and API together with prefixed output |
+| `npm run dev` | Run web, API and Caddy over local HTTPS |
+| `npm run dev:http` | Run web and API over HTTP without accounts or Caddy |
 | `npm run dev:web` | Run the Next.js dev server |
 | `npm run dev:api` | Run the NestJS API in watch mode |
 | `npm run build` | Build API (`tsc`) and web (`next build`) |

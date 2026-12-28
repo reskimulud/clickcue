@@ -17,6 +17,10 @@ The browser install downloads the versions pinned by Playwright and may require 
 
 On Linux, install `fonts-dejavu-core` for the arrow symbols missing from the bundled Inter subset. Firefox also needs a working audio output for the count-in test. On a headless Ubuntu runner, CI installs `pulseaudio` and starts it with `pulseaudio --start --exit-idle-time=-1`. The visual suite uses full Chromium in headless mode.
 
+## Local dev smoke test
+
+Follow [local setup](local-development.md) to trust Caddy once. Run `npm run dev` and verify that Studio on HTTPS port 3443 and API health on 3444 both load without certificate warnings. With test accounts configured, check that the signed-out session request through the Studio origin returns JSON `null`. Press Ctrl+C and verify that ports 2019, 3000, 3001, 3443 and 3444 are free. Run `npm run dev:http` with the same env files and confirm Studio uses HTTP port 3000 without account controls and API health uses 3001.
+
 ## Account database checks
 
 Use a disposable PostgreSQL 17 database with the public schema. Run the following from the root with its direct URL exported as `DATABASE_URL`. The database test writes synthetic data. Never use a production URL.

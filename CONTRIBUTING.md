@@ -21,20 +21,18 @@ When using an AI agent, supply the issue link or number up front. Otherwise the 
 
 ## Development setup
 
-Use Node.js 26 and npm. CI pins Node.js 26.15.1.
+Use Node.js 26, npm and [Caddy 2](https://caddyserver.com/download) on PATH. CI pins Node.js 26.15.1.
 
 ```bash
 git clone https://github.com/reskimulud/clickcue.git
 cd clickcue
 npm ci
-cp .env.example .env
-cp apps/api/.env.example apps/api/.env
 npm run dev
 ```
 
-- Web: http://localhost:3000 — API: http://localhost:3001
-- Root `.env` holds web/Docker variables; `apps/api/.env` holds API variables. Voice generation needs `GOOGLE_TTS_API_KEY` in `apps/api/.env` (server-only). Everything else works without it.
-- Never commit `.env` files, real API keys, or tokens.
+Run `caddy trust` once in another terminal while the server is running. Restart the browser and dev command, then open [Studio](https://localhost:3443/studio) and check [API health](https://localhost:3444/health). Press Ctrl+C to stop all services. Use `npm run dev:http` for HTTP without Caddy or accounts.
+
+See [local development](docs/local-development.md) for Windows, PostgreSQL, Prisma, Google sign-in and the optional voice key. Keep secrets in `apps/api/.env`. Never commit credentials or local env files.
 
 ## Project conventions
 
