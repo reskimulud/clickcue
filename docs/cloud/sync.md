@@ -12,7 +12,7 @@ The [prototype](../../apps/prototype/src/songSync.ts) remains the reference for 
 
 ## Project API
 
-For isolated tests, complete [account setup](../local-development.md), set `SYNC_ENABLED=true` only on the API, and restart. The default, disabled and preview states return 404 for the project routes. Other account endpoints still work. Leave the switch off in production until account quotas and cleanup are ready ([#69](https://github.com/reskimulud/clickcue/issues/69)).
+For isolated tests, complete [account setup](../local-development.md), set `SYNC_ENABLED=true` only on the API, and restart. The default, disabled and preview states return 404 for the project routes. Other account endpoints still work. Leave the switch off in production until Studio supports opt-in sync and conflict recovery.
 
 The [web client](../../apps/web/src/lib/cloudApi.ts) calls the [NestJS controller](../../apps/api/src/accounts/project.controller.ts) through the Studio origin. Every request needs the signed-in session and its user ID in `X-ClickCue-Account`. A different signed-in account returns `ACCOUNT_CHANGED` (409). POSTs require JSON and the matching origin. Use the paths below under `/account/projects`.
 
@@ -27,11 +27,11 @@ The [web client](../../apps/web/src/lib/cloudApi.ts) calls the [NestJS controlle
 | GET /:id/clips/:hash | Retrieve that project's MP3 as base64. |
 | POST /:id/delete | Send an empty object to delete the project, versions and clips together. |
 
-The [revision transaction](../../apps/api/src/accounts/revision.service.ts) locks the owned project row before checking the current schema, prior attempts, referenced clips and parent. An exact retry returns the current head or repeats the conflict. Reusing a UUID with different content returns `VERSION_ID_REUSED`. On a stale parent the server commits the alternate version before returning `VERSION_CONFLICT` (409) and the current head. It marks both sides for at least 30 days of retention. Cleanup and account-wide quotas are pending. Until then all versions and pending uploads remain until project or account deletion.
+The [revision transaction](../../apps/api/src/accounts/revision.service.ts) locks the account row and then the owned project row before checking the current schema, prior attempts, referenced clips and parent. An exact retry returns the current head or repeats the conflict. Reusing a UUID with different content returns `VERSION_ID_REUSED`. On a stale parent the server commits the alternate version before returning `VERSION_CONFLICT` (409) and the current head. It marks both sides for at least 30 days of retention.
 
 Upload hashes named in `MISSING_CLIPS` (422) and retry the same attempt. Unsupported schemas return `OUTDATED` (409). The server counts the UTF-8 JSON bytes of the allowed arrangement including its clip map (1 MiB), decoded bytes per MP3 (1 MiB) and distinct clips per version (20 MiB). The two POST routes allow 2 MiB of transport data for base64 and JSON framing. MP3 validation checks complete frame boundaries and headers without decoding audio.
 
-The [migration](../../apps/api/prisma/migrations/20261230000000_song_versions/migration.sql) adds empty heads to existing projects and creates revision and clip tables. Follow [database deployment](accounts.md#database-deployment). To roll back, disable the switch and preserve these additive tables. No local storage or archive migration is needed.
+The [song migration](../../apps/api/prisma/migrations/20261230000000_song_versions/migration.sql) adds empty heads to existing projects and creates revision and clip tables. The [storage migration](../../apps/api/prisma/migrations/20261231000000_sync_storage/migration.sql) adds a snapshot deadline and computes the size of existing and new revisions in PostgreSQL. Plan for a table rewrite and take a backup before deploying. Follow [database deployment](accounts.md#database-deployment). To roll back, stop sync writes and scheduled pruning, revert the API and preserve the additive tables and columns. Disabling the project routes alone leaves scheduled cleanup running. No local storage or archive migration is needed.
 
 ## Rules
 
@@ -141,13 +141,21 @@ Announce state changes to screen readers without moving focus. Never open the co
 | Delete the cloud copy | Stays on every device, which stop syncing it | Song, versions, cue audio and [share links](sharing.md) are deleted at once |
 | Delete the account | Stays | Everything is deleted at once |
 
-The planned cleanup policy keeps the newest 50 versions. Both sides of a conflict stay for at least 30 days, a [shared version](sharing.md#links-and-versions) stays until its link ends, and cue audio stays while a kept version uses it. Backups follow the [account rules](accounts.md#data-map). After a restore, devices can hold versions the server no longer knows. A device with unsent edits then reports a conflict. A device without them is offered the restored version as an update, although it is older. The update prompt must therefore show when that version was saved.
+On each new save and during [daily cleanup](accounts.md#account-endpoints-and-cleanup), the [storage service](../../apps/api/src/accounts/storage.service.ts) keeps the newest 50 versions per song and always protects the current head. Both sides of a conflict stay for at least 30 days. A separate `sharedUntil` protects a [shared version](sharing.md#links-and-versions) even after the conflict deadline. When implementing [#72](https://github.com/reskimulud/clickcue/issues/72), lock the project before updating links and set this field to the latest active expiry, or null after the final link ends.
+
+The daily job locks up to 25 projects at a time and skips busy projects until the next run. While holding those locks it prunes history, then removes only MP3s absent from every remaining version of that project and uploaded at least 24 hours ago. Uploading the same hash again restarts the grace period. If cleanup finishes first, a save missing its audio returns `MISSING_CLIPS` without changing the song. Repeat the upload and retry. A failed sweep can be rerun safely.
+
+Backups follow the [account rules](accounts.md#data-map). After a restore, devices can hold versions the server no longer knows. A device with unsent edits then reports a conflict. A device without them is offered the restored version as an update, although it is older. The update prompt must therefore show when that version was saved.
 
 Anyone who uses the same browser profile can still read a synced song after sign-out. See [shared devices](accounts.md#shared-devices).
 
 ## Limits and cost
 
-An account can sync 50 songs. A song can have 1 MB of arrangement data and 20 MB of cue audio. Every request fits Vercel's default limit of [4.5 MB](https://vercel.com/docs/functions/limitations). These limits bound a song, not an account. History and uploaded audio of one account could still fill the free database, so activation needs a storage limit per account.
+An account can sync up to 50 songs within **32 MiB (33,554,432 bytes)** of payload. On a 1 GB database, 20 full accounts would use about 671 MB, leaving about 329 MB for indexes, row overhead, accounts and other data. Monitor actual database usage before increasing capacity. This budget allows one maximum-size song with room for history. The request bodies fit Vercel's [4.5 MB limit](https://vercel.com/docs/functions/limitations).
+
+- Count the UTF-8 bytes of PostgreSQL's JSONB text for all retained arrangements and clip maps, including conflicts and shared snapshots. Count each distinct decoded MP3 once per project, including pending uploads. A snapshot points to an existing version and adds no second copy.
+- A write above the cap rolls back with HTTP 403 and `STORAGE_QUOTA_EXCEEDED`. The response includes `limitBytes` and the shortfall in `overByBytes`. Back up a song locally and delete an unwanted cloud copy to free space immediately, or wait for abandoned uploads to expire and run cleanup. Existing saves remain readable. Exact retries add no bytes.
+- Project requests share a limit of 60 per owner per minute across all devices and API instances, alongside the [address limit](accounts.md#account-endpoints-and-cleanup). On HTTP 429, respect `Retry-After`.
 
 | Song with 50 versions | One version | Stored in PostgreSQL |
 | --- | --- | --- |
@@ -176,10 +184,9 @@ These sizes were measured with 8 KB of audio per cue, like the demo. [Neon's fre
 5. Add the switch, state, cloud song list and conflict choice in both languages. Add recovery from the version list.
 6. Before opening a cloud song, offer to save a local song that is not synced. Opening replaces it, as opening a file does today.
 7. After an account is deleted, remove its records from `clickcue-sync` on that device.
-8. Limit the total storage of an account and the request rate.
-9. Prevent cue audio from being pruned while another device saves a version that uses it. That version cannot be loaded until a device with the audio saves again.
-10. Verify the server switch and test rollback before enabling sync.
-11. Port the tests, then repeat them on real devices against the deployed service.
+8. Explain how to free space on a quota error and keep the local edit available.
+9. Verify the server switch and test rollback before enabling sync.
+10. Port the tests, then repeat them on real devices against the deployed service.
 
 ## Rollback
 
@@ -189,6 +196,6 @@ Turn off the server setting. Devices treat a missing service as `waiting`, keep 
 
 [Server tests](../../apps/prototype/tests/projects.test.ts) cover ownership, simultaneous versions, a failed save, outdated apps, limits, retention and deletion. [Device tests](../../apps/prototype/tests/sync.test.ts) cover the three conflict choices, lost responses, edits during a download, outages, account changes, two tabs and turning sync off. [Browser tests](../../apps/prototype/e2e/sync.spec.ts) edit one song offline in two copies of the production Studio, recover both versions, reconnect a renamed recording and compare every sent field with the list above. See [how to run them](../testing.md#cloud-prototype). Simultaneous saves, history limits and deletion also passed on PostgreSQL through PGlite in a throwaway script.
 
-[Production tests](../../apps/api/tests/revisions.integration.ts) exercise independent PostgreSQL pools, replay, failure after a head update, recovery, ownership, deletion and clip limits. [Client tests](../../apps/web/tests/cloudApi.test.ts) capture synthetic requests and check the permitted fields and MP3 downloads.
+[Production tests](../../apps/api/tests/revisions.integration.ts) exercise independent PostgreSQL pools, replay, failure after a head update, recovery, ownership, deletion and clip limits. [Storage tests](../../apps/api/tests/storage.integration.ts) cover quota races between songs, per-owner throttling across addresses and cleanup during an uncommitted save. [Client tests](../../apps/web/tests/cloudApi.test.ts) capture synthetic requests and check the permitted fields and MP3 downloads.
 
 **Remaining release checks.** Physical phones and tablets, Safari and Firefox, and a hosted database. The browser tests call the engine from a script, because Studio has no controls for it yet.

@@ -96,16 +96,18 @@ model AccountLimit {
 }
 
 model Revision {
-  projectId String
-  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  id        String
-  parent    String
-  schema    Int
-  content   Json
-  conflict  Boolean
-  resolved  Boolean
-  createdAt DateTime  @default(now()) @db.Timestamptz(3)
-  keptUntil DateTime? @db.Timestamptz(3)
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  id          String
+  parent      String
+  schema      Int
+  content     Json
+  size        Int       @default(dbgenerated())
+  conflict    Boolean
+  resolved    Boolean
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  keptUntil   DateTime? @db.Timestamptz(3)
+  sharedUntil DateTime? @db.Timestamptz(3)
 
   @@id([projectId, id])
   @@index([projectId, createdAt])

@@ -82,13 +82,13 @@ Anyone using the same browser profile can open the local project, cached cue aud
 | Google subject and email | Database | Recognize the account and show which one is active | Account deletion |
 | Session token and dates | Database | Keep a browser signed in | Sign-out, expiry or deletion |
 | Project ID, local ID and owner | Database | Authorize access | Project or account deletion |
-| Synced songs | Database | [Project sync](sync.md#what-is-sent), if turned on | Project or account deletion |
+| Synced songs and cue clips | Database | [Project sync](sync.md#what-is-sent), if turned on | [History and upload cleanup](sync.md#deletion-and-retention), project or account deletion |
 | Fingerprint and dates of a share link | Database | [Open and revoke links](sharing.md#access) | Revocation, expiry, project or account deletion |
 | Assistant connection: app address, chosen songs and dates | Database | [Let an assistant read songs](assistants.md#permissions) | Disconnecting, 8 hours, sign-out or account deletion |
 | Speech generated for a draft | Database and Google Text-to-Speech | [Place cues precisely](assistants.md#cue-length-and-position) | 7 days, project or account deletion |
 | Draft from an assistant | Database | [Review before accepting](assistants.md#drafts) | The answer, 7 days, project or account deletion |
 | Fingerprint of an answered draft | Database | [Keep it from coming back](assistants.md#drafts) | 7 days, project or account deletion |
-| Per-minute keyed digest of the client address and a counter | PostgreSQL | Shared account request limits | Next daily cleanup after expiry |
+| Per-minute keyed digest of the client address or sync owner and a counter | PostgreSQL | Shared account request limits | Next daily cleanup after expiry |
 | IP address and cue length | Voice API logs, as today | Limits and abuse | Hosting log retention |
 
 Name, photo, Google tokens, IP address and user agent are discarded before storage. Sign-in asks Google only for `openid email`. Accounts are never linked to voice requests.
@@ -135,9 +135,9 @@ The [NestJS account module](../../apps/api/src/accounts/account.module.ts) serve
 - `GET /account/get-session` returns `null` or a user with ID and email. On every project request and authenticated POST send that ID in `X-ClickCue-Account`. On HTTP 409 with `ACCOUNT_CHANGED`, refresh the active account before allowing another action.
 - Send `{}` to `POST /account/sign-out`, `/account/revoke-other-sessions` or `/account/delete-user`. Deletion requires sign-in within ten minutes. The Better Auth transaction and database cascades remove the user's live records.
 - `POST /account/projects` takes a local ID in `localId`. It returns the same project for repeated requests by one owner, with up to 50 projects per account. These routes, version history and cue clips require the [project API switch](sync.md#project-api). Signing in sends no song data.
-- All API instances share a PostgreSQL limit of 60 requests per address per minute. The counter table stores a keyed digest that changes every minute. It contains no raw address. HTTP 429 includes a retry delay. Storage failures return an error so Studio can preserve the current session.
+- All API instances share a PostgreSQL limit of 60 requests per address per minute. Project requests also share 60 requests per owner per minute across addresses. The counter table stores separate keyed digests that change every minute, without raw addresses or user IDs. HTTP 429 includes a retry delay. Storage failures return an error so Studio can preserve the current session.
 
-Set an independent `CRON_SECRET` of at least 32 random characters on the API. [Vercel Cron](../../apps/api/vercel.json) calls `GET /internal/account-cleanup` daily at 03:00 UTC with a bearer token. On Docker or another host, schedule the same HTTPS request daily on the API origin with `Authorization: Bearer <CRON_SECRET>` from a secret store. Check for HTTP 204 and alert on failure. The transaction removes expired sessions, verification records and rate counters. Session checks enforce expiry even if the job is late.
+Set an independent `CRON_SECRET` of at least 32 random characters on the API. [Vercel Cron](../../apps/api/vercel.json) calls `GET /internal/account-cleanup` daily at 03:00 UTC with a bearer token. On Docker or another host, schedule the same HTTPS request daily on the API origin with `Authorization: Bearer <CRON_SECRET>` from a secret store. Check for HTTP 204 and alert on failure. The job removes expired sessions, verification records and rate counters, then runs [history and clip cleanup](sync.md#deletion-and-retention) in separate transactions. Session checks enforce expiry even if the job is late.
 
 Before activation, review the privacy notice and complete project sync. Verify Google, cookie forwarding and scheduled cleanup on the deployed service.
 

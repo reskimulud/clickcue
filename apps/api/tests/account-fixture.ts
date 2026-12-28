@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import type { TestContext } from 'node:test';
 import { NestFactory } from '@nestjs/core';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { AccountDatabase } from '../src/accounts/account-database.js';
 import { AppModule } from '../src/app.module.js';
 import { apiAdapter } from '../src/fastify.js';
 
@@ -109,4 +110,29 @@ export async function fakeGoogle(
     id_token: [encode({ alg: 'none' }), encode(claims), 'unsigned'].join('.'),
     token_type: 'Bearer',
   });
+}
+
+export async function setupProject(t: TestContext) {
+  assert.ok(process.env.TEST_DATABASE_URL, 'Use a migrated disposable PostgreSQL database');
+  t.mock.property(process, 'env', settings());
+  t.mock.method(globalThis, 'fetch', fakeGoogle);
+  const app = await start(t);
+  const db = app.get(AccountDatabase).options!.client;
+  const a = new Browser(app);
+  const peer = await start(t);
+  const b = new Browser(peer);
+  const cleanup = async () => {
+    const headers = { authorization: 'Bearer ' + process.env.CRON_SECRET };
+    const response = await peer.inject({ url: '/internal/account-cleanup', headers });
+    assert.equal(response.statusCode, 204, response.body);
+  };
+  const names = [randomUUID(), randomUUID()];
+  t.after(async () => {
+    await db.user.deleteMany({ where: { email: { in: names.map((id) => id + '@example.test') } } });
+    await db.$disconnect();
+  });
+  await a.login(names[0]);
+  const { id } = (await a.send('/projects', { localId: 'local' })).json();
+  assert.ok(id);
+  return { a, b, app, peer, cleanup, db, id, path: '/projects/' + id, other: names[1] };
 }

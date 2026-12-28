@@ -18,7 +18,7 @@ Follow the [account module](../../../apps/api/src/accounts/account.module.ts). U
 - Define stored models in the [Prisma schema](../../../apps/api/prisma/schema.prisma). Derive narrower domain and response types in `*.model.ts` as needed. Select public fields explicitly at runtime.
 - Use guards for shared access checks, middleware for common headers and exception filters for safe error mapping. Keep these scoped to the affected routes.
 
-**Example.** For project creation, the owner guard checks the active session and expected account. The input pipe accepts only the local ID. The service assigns the project ID and enforces the owner's quota in one transaction.
+For sync writes, lock the owner before the project and check [storage limits](../../../docs/cloud/sync.md#limits-and-cost) before commit. Lock the project before pruning or changing snapshot retention.
 
 Prefer Node.js and installed tools for [`npm run dev`](../../../docs/local-development.md). Keep Caddy optional and auto-migration local. Require HTTPS and separate migrations in production.
 

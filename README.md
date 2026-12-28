@@ -226,9 +226,9 @@ For accounts, create a local PostgreSQL database and set the four values in [loc
 | Variable | File | Default | Purpose |
 | --- | --- | --- | --- |
 | `ACCOUNT_API_ORIGIN` | Web build, root `.env` for Compose | — | Trusted HTTPS API origin. Enables the Studio account dialog and same-origin `/account` proxy outside previews. Rebuild after changes. |
-| `SYNC_ENABLED` | API only | `false` | Enables the [owner-only project API](docs/cloud/sync.md#project-api) for isolated testing. Keep off in production. |
+| `SYNC_ENABLED` | API only | `false` | Enables the [owner-only project API](docs/cloud/sync.md#project-api) for isolated testing with a [32 MiB account limit](docs/cloud/sync.md#limits-and-cost). Keep off in production. |
 | `ACCOUNT_ORIGIN` | API only | — | Single HTTPS Studio origin for deployment. The dev launcher selects the local origin. |
-| `CRON_SECRET` | API only | — | Independent random bearer secret of at least 32 characters for daily cleanup. |
+| `CRON_SECRET` | API only | — | Independent random bearer secret of at least 32 characters for daily session, history and unused clip cleanup. |
 | `DATABASE_URL` | API only | — | PostgreSQL runtime URL with host and database. Require certificate verification for remote connections. |
 | `AUTH_SECRET` | API only | — | Independent random signing secret, at least 32 characters. |
 | `GOOGLE_OAUTH_CLIENT_ID` | API only | — | Google web OAuth client for this environment. |

@@ -11,11 +11,13 @@ import type { Prisma, Project } from '@prisma/client';
 import { MAX_SONG_CLIP_BYTES, SONG_SCHEMA } from '../contracts/song.js';
 import { AccountDatabase } from './account-database.js';
 import type { SaveRevisionDto, UploadClipDto } from './revision.dto.js';
+import { StorageService } from './storage.service.js';
 
 const conflictWindow = 30 * 86400000;
 
 async function lockProject(tx: Prisma.TransactionClient, userId: string, id: string) {
-  // All writers, including separate API replicas, serialize on this one song.
+  // Different songs still draw from one account budget.
+  await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${userId} FOR UPDATE`;
   const [project] = await tx.$queryRaw<Pick<Project, 'head' | 'schema'>[]>`
     SELECT "head", "schema" FROM "project"
     WHERE "id" = ${id} AND "userId" = ${userId} FOR UPDATE`;
@@ -43,7 +45,10 @@ async function checkClips(
 
 @Injectable()
 export class RevisionService {
-  constructor(@Inject(AccountDatabase) private readonly store: AccountDatabase) {}
+  constructor(
+    @Inject(AccountDatabase) private readonly store: AccountDatabase,
+    @Inject(StorageService) private readonly storage: StorageService,
+  ) {}
 
   async save(userId: string, projectId: string, input: SaveRevisionDto) {
     const { id, parent, resolved, schema, content } = input;
@@ -90,7 +95,10 @@ export class RevisionService {
           createdAt,
           keptUntil: conflict ? keptUntil : null,
         },
+        select: { id: true },
       });
+      await this.storage.pruneVersions(tx, [projectId]);
+      await this.storage.checkStorage(tx, userId);
       return { head: conflict ? head : id, conflict };
     });
     // A thrown exception inside the transaction would discard the losing edit.
@@ -112,12 +120,17 @@ export class RevisionService {
   upload(userId: string, projectId: string, clip: UploadClipDto) {
     return this.store.required.client.$transaction(async (tx) => {
       await lockProject(tx, userId, projectId);
-      return tx.clip.upsert({
-        where: { projectId_hash: { projectId, hash: clip.hash } },
-        create: { projectId, ...clip },
-        update: {},
-        select: { hash: true },
+      // Re-uploading an old hash restarts its grace period, even at quota.
+      const { hash } = clip;
+      const refreshed = await tx.clip.updateMany({
+        where: { projectId, hash },
+        data: { createdAt: new Date() },
       });
+      if (!refreshed.count) {
+        await tx.clip.create({ data: { projectId, ...clip }, select: { hash: true } });
+        await this.storage.checkStorage(tx, userId);
+      }
+      return { hash };
     });
   }
 
