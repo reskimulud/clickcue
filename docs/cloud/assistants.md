@@ -1,0 +1,213 @@
+# Drafts from AI assistants
+
+Design decision for [#40](https://github.com/reskimulud/clickcue/issues/40), part of [phase 6](https://github.com/reskimulud/clickcue/issues/35). It builds on the [account](accounts.md) and [sync](sync.md) designs. Provider documentation was checked on 28 December 2026.
+
+## Decision
+
+**Approach.** A musician connects an AI assistant they already use to chosen synced songs through a remote [MCP](https://modelcontextprotocol.io/specification/2026-07-28) server. The assistant can read those songs, generate speech within a limit and send drafts. Only the musician can turn a draft into a new version, inside ClickCue.
+
+**Speech.** An assistant can only place a cue precisely when it knows how long the words take. #40 asks for explicit confirmation of paid speech. The maintainer decided that a separate permission with a character limit is that confirmation, because asking for each text would interrupt every placement.
+
+**Activation is deferred.** Shipping this needs its own issue, after sign-in and sync.
+
+The [prototype](../../apps/prototype/src/assistantTools.ts) contains the server, the [draft rules](../../apps/prototype/src/draft.ts) and three screens: [connect](../../apps/prototype/src/assistant/ConnectPage.tsx), [review a draft](../../apps/prototype/src/assistant/DraftReview.tsx) and [connected assistants](../../apps/prototype/src/assistant/ConnectedAssistants.tsx). It is never deployed.
+
+## Rules
+
+1. No tool can apply a draft. The musician accepts it on a screen that no assistant can operate.
+2. An assistant sees only the songs chosen for it. Every call checks this in the database.
+3. A wrong draft is refused as a whole. ClickCue never corrects it silently.
+4. A draft fits only the version that the assistant read. It is never merged into a newer one.
+5. Looking at a draft writes nothing and generates no speech.
+6. An assistant generates speech only with its own permission and up to a fixed number of characters.
+7. Without the integration, songs, sync, sharing and offline playback work as before.
+
+## Data flow
+
+```mermaid
+flowchart LR
+  AI["Assistant app<br/>and its provider"]
+  subgraph Web["Web origin"]
+    OAuth["/account/oauth2<br/>sign-in and consent"]
+    MCP["/mcp<br/>four tools"]
+    Review["/account/projects/:id/drafts"]
+    Sync["/account/projects/:id/revisions"]
+  end
+  Voice["Voice service<br/>Google Text-to-Speech"]
+  DB[("PostgreSQL<br/>connection · draft · speech · versions")]
+  subgraph Browser["Musician's browser"]
+    Consent["Connect page"]
+    Screen["Review screen"]
+    Song[("Open song")]
+  end
+  AI -- "asks for access" --> OAuth
+  Consent -- "chosen songs" --> OAuth
+  AI -- "read, generate, propose" --> MCP
+  MCP -- "allowed texts" --> Voice
+  OAuth --> DB
+  MCP --> DB
+  Review --> DB
+  Screen -- "read, accept or reject" --> Review
+  Screen -- "accept" --> Song
+  Song -- "new version" --> Sync
+  Sync --> DB
+```
+
+What the assistant reads leaves ClickCue for the company behind it. The connect page says so before the musician chooses a song.
+
+## Tools
+
+| Tool | Input | Result | Writes |
+| --- | --- | --- | --- |
+| `list_songs` | Nothing | ID, title and version of each chosen song | Nothing |
+| `read_song` | Song ID | Title, version, sections, cues and its own waiting draft | Nothing |
+| `generate_speech` | Song ID and 1 to 20 texts with their language | Length of each text and the characters left | Speech beside the song |
+| `propose_changes` | Song ID, version and 1 to 200 changes | Draft ID, whether it waits or was answered, and where changed cues end | A draft |
+
+A [change](../../apps/prototype/src/draftSchema.ts) adds, updates, moves or removes a section, or adds, updates or removes a cue. The schema accepts no other field, so a draft cannot name a voice, a volume, a recording or a file.
+
+| Shown to the assistant | Never shown |
+| --- | --- |
+| Title | Reference recordings, their names, sizes and fingerprints |
+| Name, tempo, meter, bars and subdivision of each section | Cue audio, voice, volume, pan and mix |
+| Position, text and language of each cue, and how long its speech takes | Email address, account ID and share links |
+| | Songs that were not chosen |
+
+## Permissions
+
+| | Assistant with read access | Also allowed to send drafts | Musician |
+| --- | --- | --- | --- |
+| Read chosen songs | Yes | Yes | Yes |
+| Send a draft | No | Yes | Not needed |
+| Generate speech | No | Only with a third permission, up to 5,000 characters | Yes, in Studio |
+| Change or delete a song, create links | No | No | Yes |
+| Accept, reject or undo a draft | No | No | Yes |
+
+- **Nothing is chosen in advance.** The connect page lists the synced songs with empty boxes and asks separately about drafts and about speech.
+- **The address identifies the app.** An app can claim any name, so the page also shows the domain that its identity and the return address use.
+- **Each connection asks again.** A remembered consent would skip the choice of songs.
+- **The connection decides, not the token.** An access token is valid for 8 hours and cannot be recalled. Each request therefore looks up the stored connection. There are no refresh tokens.
+
+| Event | Next call of the assistant | Its draft and speech |
+| --- | --- | --- |
+| Disconnect | Refused | Stay for up to 7 days |
+| 8 hours pass, or the session behind it ends | Refused | Stay for up to 7 days |
+| Sign out, also from another device | Refused | Stay for up to 7 days |
+| Connect again, with the same or other songs | Sees only the new choice, with a new character count | Stay for up to 7 days |
+| Delete the cloud copy | The song looks like one that never existed | Deleted |
+| Delete the account | Refused | Deleted |
+
+A refused assistant is told to ask for access again. Connecting the same app within 8 hours also makes its earlier token work again, with the new choice of songs.
+
+## Cue length and position
+
+A cue starts at a bar and beat, but its speech has a length in seconds. `read_song` therefore gives each recorded cue its `seconds`, the position where it `ends` and the cue it `overlaps`. ClickCue works these out from the tempo of every section, so the assistant does not have to. A cue that speaks past the end of the song has no end position.
+
+The usual order is to read the song, generate the new texts, choose positions and send the draft. The answer to the draft shows the ends and overlaps once more, so the assistant can correct it.
+
+- **Length.** The server adds up [the frames of the MP3 file](../../apps/prototype/src/mp3.ts) and needs no audio decoder. It stores the length with each recording. The two demo cues give 0.936 and 1.032 seconds, the same as macOS reports. Silence at the end of a recording counts.
+- **Voice.** A new cue uses the default voice of its language. An existing cue keeps its own voice and speed, which the assistant never sees. If the musician picks another voice later, the length changes and the position needs another look.
+- **Storage.** Generated speech waits in its own table under the [key that Studio uses](../../apps/web/src/lib/tts.ts) for the same words and voice. An accepted draft brings the recording along, so nobody pays for it twice. A draft never adds speech to a cue that it leaves alone.
+- **Known texts are free.** Words with a recording in the song, or generated in the last 7 days, are not generated again.
+
+## Drafts
+
+| Situation | Result |
+| --- | --- |
+| Value outside the song model, such as 900 BPM | Refused with the field and the limit |
+| Unknown section or cue, or a cue behind the end of its section | `INVALID_DRAFT` with the number of each wrong change |
+| No change, or no section left | `INVALID_DRAFT` |
+| Song changed after it was read | `SONG_CHANGED`. The assistant reads it again. |
+| Song not chosen, deleted or owned by someone else | `SONG_NOT_FOUND` for all three |
+| Connection without permission for drafts | `READ_ONLY` |
+| Another draft for the same song | It replaces the waiting one of this assistant, never one of another assistant |
+| Same draft sent again after a lost answer | The same draft. One that was answered does not come back. |
+| Speech without its permission | `SPEECH_NOT_ALLOWED` |
+| More characters than are left | `SPEECH_LIMIT` with the number left. Nothing is generated. |
+| Voice service fails for some texts | `SPEECH_UNAVAILABLE`. What worked is kept, so the same call only generates the rest. |
+
+`sanitizeSong` repairs `.mcue` files and would turn 900 BPM into 320. A draft must not use it, because the musician would review something that nobody proposed.
+
+**Change.** An assistant edits its draft by sending all changes again. It can read its waiting draft with `read_song`, also in a new conversation. An answer from the musician always names the exact changes that were on screen. Accepting or rejecting them never touches a newer draft that nobody has looked at. After the answer, the next draft is a new one.
+
+**Review.** The screen compares the two songs themselves and never shows a description from the assistant. It lists each changed section and cue, the old and new length of the song, how many changed cues have new speech, and how many have none yet, with their characters.
+
+**Accept.** The browser applies the draft to the open song and sends it as one version through [sync](sync.md). Without a connection the change stays on the device and is sent later. If another device was faster, the usual [conflict choice](sync.md#versions) appears. If the song on screen changed in another tab, nothing is replaced.
+
+**Undo.** The previous song returns as another version, including its cue audio. In Studio, a draft becomes one step in the project history.
+
+**Changed words.** A cue with new text or a new language loses its recording and stays silent, unless speech for the new words exists. A new language also resets the voice, because a voice belongs to one language.
+
+## Instructions hidden in songs
+
+A title or cue can contain text that tries to steer the assistant, for example in a copy of a shared song. ClickCue cannot prevent an assistant from following it. It limits the result:
+
+- Such text can change a song only through a draft, which the musician sees as a plain list of changes.
+- It can spend the characters that the musician allowed for speech, and no more.
+- The assistant cannot reach songs that were not chosen or create share links.
+- It could still pass the chosen songs to other tools the musician connected to the same assistant. The connect page warns that what it reads leaves ClickCue.
+
+## Limits, logs and cost
+
+| Limit | Value |
+| --- | --- |
+| Requests per connected assistant | 60 a minute |
+| Changes per draft | 200 |
+| Request size | 256 KB |
+| Waiting drafts per song | 1 for each connected assistant |
+| Lifetime of a draft and of generated speech | 7 days. A draft renews the speech it uses. |
+| Speech per connection | 5,000 characters |
+| Texts per speech request | 20 |
+
+A log entry has the tool, a result code and the duration. It never has titles, texts, IDs, addresses or tokens.
+
+| Song | One `read_song` answer |
+| --- | --- |
+| 10 sections, 30 recorded cues | 12 KB |
+| 40 sections, 200 recorded cues | 77 KB |
+
+ClickCue pays no AI provider. The musician uses their own assistant and its plan. The integration adds no service, only requests and small rows in the account database, so it stays inside the [$5 review limit](accounts.md#options-compared). A thousand reads of a typical song transfer about 12 MB.
+
+Speech is the only paid part. [Google charges](https://cloud.google.com/text-to-speech/pricing) $4 per million characters for Standard and WaveNet voices and $30 for Chirp 3 HD, after a free monthly amount. One connection can therefore cost up to $0.02, or $0.15 when existing cues use a Chirp voice. Its recordings take about 10 MB in the database for 7 days.
+
+- **The count is taken before the request.** Calls at the same moment share what is left. A failed request still counts, because the provider may charge for it.
+- **The daily limit matters more than the price.** `TTS_DAILY_CHAR_LIMIT` is 200,000 characters for all users together. One connection can use 2.5% of it. Musicians can connect again for another 5,000, so this limit stays the ceiling.
+
+## Options compared
+
+| Option | Assessment |
+| --- | --- |
+| **Remote MCP server that only drafts** | Chosen. Musicians keep the assistant they know, and ClickCue pays for no model. |
+| MCP server that also applies changes | An approval inside the assistant depends on that app and can be switched off there. |
+| Assistant built into Studio | ClickCue would pay for each request and hold another provider key. |
+| Local MCP server for `.mcue` files | Needs an installation and cannot see which version is open. |
+| Import a pasted arrangement | Needs no account. It could reuse the draft rules and the review screen later. |
+
+Apps identify themselves with a [client ID metadata document](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization), which is an address they control. [ChatGPT](https://developers.openai.com/apps-sdk/build/auth) and [Claude](https://claude.com/docs/connectors/building/authentication) both document support for it. Open registration stays off, because it would let anyone create database rows. The server answers the current protocol and the previous one.
+
+## Turning on assistants later
+
+1. Complete the [sync steps](sync.md#turning-on-sync-later).
+2. Approve `@better-auth/mcp`, `@better-auth/cimd`, `@modelcontextprotocol/server` and `zod` as runtime dependencies. They run only on the server.
+3. Pass `fetchClientMetadataResource` from `@better-auth/cimd/node`. It refuses private network addresses.
+4. Route `/mcp`, `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server/account` to the server functions.
+5. Serve the connect page with `frame-ancestors 'none'`, `noindex` and the `no-referrer` policy. Exclude it from the page fallback in `sw.js`.
+6. Show waiting drafts in Studio. Accept them with `editSong`, so that undo works as for any edit.
+7. Add request limits per address, also for calls without a token.
+8. Delete expired connections, drafts and speech daily. The prototype waits for the next connection, draft or speech request.
+9. Describe assistants in the privacy notice.
+10. Connect `speak` to the voice service in `apps/api`, count its characters in the same daily budget and give it a separate rate limit. The current limit of 30 requests in 10 minutes for each address would treat all assistants as one user. Add a setting that turns off only this part.
+11. Repeat the tests with real assistant apps and accounts. Check which domain each one shows.
+12. Add a server setting that turns the integration off on its own.
+
+Listing ClickCue in the directory of an assistant is a separate decision.
+
+## Turning it off
+
+Leave out the `assistants` setting. The `/mcp` address, sign-in for assistants and the draft endpoints then do not exist, and connected assistants fail with their next call. Songs, versions and accepted drafts stay, because an accepted draft is a normal version. To remove the feature, also delete the tables `assistant`, `draft` and `speech` and the tables of the OAuth plugins.
+
+## Evidence
+
+[Draft tests](../../apps/prototype/tests/draft.test.ts) cover every change, each kind of error, the largest accepted values and one-step undo with Studio's own history. [Permission tests](../../apps/prototype/tests/assistants.test.ts) use the official MCP client with both protocol versions. They cover two accounts and two assistants, each way to end access, refused registration, the request limit, private data in answers, logs and console output, and the integration turned off. [Storage tests](../../apps/prototype/tests/drafts.test.ts) cover repeated, replaced, malformed, late and expired drafts. [Speech tests](../../apps/prototype/tests/speech.test.ts) cover lengths, end positions across tempo changes, the permission, the character limit with calls at the same moment, a failing voice service, expiry, and a draft whose speech reaches a second device without another request. [Review tests](../../apps/prototype/tests/draftReview.test.ts) cover preview, accept, undo, an outage and changes from another device. [Browser tests](../../apps/prototype/e2e/assistant.spec.ts) use the production Studio. They compare all stored data before and after a preview and check that it only reads. They accept, undo and reject drafts, play an accepted cue with generated speech offline and use the screens by keyboard, at phone width, in both languages and with an accessibility scan. See [how to run them](../testing.md#cloud-prototype). Connecting, repeated and replaced drafts, expiry, the request and character limits and sign-out also passed on PostgreSQL through PGlite in a throwaway script.
+
+**Not tested.** Real assistant apps, real voices for generated speech, a hosted database, the network check of `@better-auth/cimd/node`, physical phones, Safari and Firefox, screen readers, and how well an assistant writes drafts. The screens are separate pages, because Studio has no entry for them yet. Two requests for the same new text at the same moment can both be charged. Both count against the limit.

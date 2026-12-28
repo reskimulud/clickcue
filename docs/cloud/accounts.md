@@ -81,6 +81,9 @@ Anyone using the same browser profile can open the local project, cached cue aud
 | Project ID, local ID and owner | Database | Authorize access | Project or account deletion |
 | Synced songs | Database | [Project sync](sync.md#what-is-sent), if turned on | Project or account deletion |
 | Fingerprint and dates of a share link | Database | [Open and revoke links](sharing.md#access) | Revocation, expiry, project or account deletion |
+| Assistant connection: app address, chosen songs and dates | Database | [Let an assistant read songs](assistants.md#permissions) | Disconnecting, 8 hours, sign-out or account deletion |
+| Speech generated for a draft | Database and Google Text-to-Speech | [Place cues precisely](assistants.md#cue-length-and-position) | 7 days, project or account deletion |
+| Draft from an assistant | Database | [Review before accepting](assistants.md#drafts) | The answer, 7 days, project or account deletion |
 | IP address and cue length | Voice API logs, as today | Limits and abuse | Hosting log retention |
 
 Name, photo, Google tokens, IP address and user agent are discarded before storage. Sign-in asks Google only for `openid email`. Accounts are never linked to voice requests.

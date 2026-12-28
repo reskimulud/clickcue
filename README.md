@@ -347,7 +347,7 @@ docker compose up -d --build
 ## Known limitations
 
 - ClickCue saves projects as `.mcue`. WAV and stem export are permanently out of scope. You can still load local WAV files as references.
-- No login/accounts, server projects, or payments yet. See the [account](docs/cloud/accounts.md), [sync](docs/cloud/sync.md) and [sharing](docs/cloud/sharing.md) designs.
+- No login/accounts, server projects, or payments yet. See the [account](docs/cloud/accounts.md), [sync](docs/cloud/sync.md), [sharing](docs/cloud/sharing.md) and [assistant](docs/cloud/assistants.md) designs.
 - Separate multi-bus output per musician is not supported by browsers; stereo output to a mixer is used.
 - Level meters are RMS dBFS without LUFS calibration or peak hold; lane mute is session-only (resets on reload/project open).
 - Global server TTS audio cache is deferred; reuse goes through the client IndexedDB cache + `.mcue` embed.
@@ -357,7 +357,7 @@ docker compose up -d --build
 ## Roadmap / ideas
 
 - Accounts and cross-device projects (prerequisite for any server-side features). The [account](docs/cloud/accounts.md), [sync](docs/cloud/sync.md) and [sharing](docs/cloud/sharing.md) designs are ready. Shipping them needs its own issue.
-- Remote MCP server so AI agents can help draft click tracks and cues for a song after login.
+- Remote MCP server so AI agents can help draft click tracks and cues for a song after login. The [design](docs/cloud/assistants.md) is ready and depends on accounts and sync.
 - Explore Cloudflare R2 for self-hosting tutorial videos, captions, and thumbnails as an alternative to YouTube.
 
 ## Contributing
