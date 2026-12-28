@@ -51,7 +51,9 @@ function Version({ code, retry }: { code: string; retry: () => void }) {
   const { tt, date } = useText();
   const api = useMemo(() => sharedApi(code), [code]);
   const [shared, setShared] = useState<Shared>();
-  const [existing, setExisting] = useState<string>();
+  /** The song that a copy would replace, once this device answered. */
+  const [local, setLocal] = useState<{ title?: string } | 'unknown'>();
+  const [checks, setChecks] = useState(0);
   const [failure, setFailure] = useState<Problem>();
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -62,15 +64,20 @@ function Version({ code, retry }: { code: string; retry: () => void }) {
       (next) => open && setShared(next),
       (error: unknown) => open && setFailure(problem(error)),
     );
-    // Without storage there is no song to replace.
-    void savedSong().then(
-      (song) => open && setExisting(song?.project.song.title),
-      () => undefined,
-    );
     return () => {
       open = false;
     };
   }, [api]);
+  useEffect(() => {
+    let open = true;
+    void savedSong().then(
+      (song) => open && setLocal({ title: song?.project.song.title }),
+      () => open && setLocal('unknown'),
+    );
+    return () => {
+      open = false;
+    };
+  }, [checks]);
 
   async function copy(deliver: (song: Loaded) => void | Promise<void>) {
     if (busy) return;
@@ -90,8 +97,12 @@ function Version({ code, retry }: { code: string; retry: () => void }) {
   }
   async function backUp() {
     // Read it again, because Studio can be open in another tab.
-    const song = await savedSong();
-    if (song) saveFile(song);
+    try {
+      const song = await savedSong();
+      if (song) saveFile(song);
+    } catch {
+      setLocal('unknown');
+    }
   }
   async function open(song: Loaded) {
     await saveSong(song);
@@ -110,11 +121,20 @@ function Version({ code, retry }: { code: string; retry: () => void }) {
       </div>
     );
   if (!shared) return <p role="status">{tt('shared.loading')}</p>;
+  const existing = local === 'unknown' ? undefined : local?.title;
   return (
     <>
       <p className="eyebrow">{tt('shared.eyebrow')}</p>
       <h1>{shared.content.song.title}</h1>
       <p>{tt('shared.read-only')}</p>
+      {local === 'unknown' && (
+        <div className="shared-warning">
+          <p role="alert">{tt('shared.unknown')}</p>
+          <button type="button" onClick={() => setChecks(checks + 1)}>
+            {tt('shared.retry')}
+          </button>
+        </div>
+      )}
       {existing !== undefined && (
         <div className="shared-warning">
           <p>{tt('shared.replaces', existing)}</p>
@@ -124,7 +144,12 @@ function Version({ code, retry }: { code: string; retry: () => void }) {
         </div>
       )}
       <div className="share-row" aria-busy={busy}>
-        <button type="button" className="primary" onClick={() => void copy(open)}>
+        <button
+          type="button"
+          className="primary"
+          disabled={!local || local === 'unknown'}
+          onClick={() => void copy(open)}
+        >
           {tt('shared.open')}
         </button>
         <button type="button" onClick={() => void copy(saveFile)}>

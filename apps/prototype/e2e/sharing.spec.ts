@@ -178,6 +178,76 @@ test('a shared song and the song it would replace can be saved as files', async 
   await phone.context().close();
 });
 
+/** Makes the shared page wait for this device's storage until the test answers for it. */
+async function holdStorage(page: Page) {
+  await page.addInitScript(() => {
+    if (window.location.pathname !== '/shared') return;
+    const { open } = IDBFactory.prototype;
+    let works: boolean | undefined;
+    let waiting: (() => void)[] = [];
+    IDBFactory.prototype.open = function (...args) {
+      const request: { result?: IDBDatabase; onsuccess?: () => void; onerror?: () => void } = {};
+      const answer = (ok = works) => {
+        if (!ok) return request.onerror!();
+        const real = open.apply(this, args);
+        real.onsuccess = () => {
+          request.result = real.result;
+          request.onsuccess!();
+        };
+      };
+      if (works === undefined) waiting.push(answer);
+      else setTimeout(answer, 0, works);
+      return request as unknown as IDBOpenDBRequest;
+    };
+    const answerStorage = (next: boolean) => {
+      works = next;
+      for (const answer of waiting) answer();
+      waiting = [];
+    };
+    Object.assign(window, { answerStorage });
+  });
+  return (works: boolean) =>
+    page.evaluate(
+      (next) => (window as unknown as { answerStorage: (v: boolean) => void }).answerStorage(next),
+      works,
+    );
+}
+
+test('a copy opens only once the song it would replace is known', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await owner(page);
+  const link = await createLink(page);
+  const phone = await secondDevice(browser, baseURL!);
+  await rename(phone, 'Only on this phone');
+  const answer = await holdStorage(phone);
+  await phone.goto(link);
+  await expect(phone.getByRole('heading', { name: song })).toBeVisible();
+  const open = button(phone, 'Open a copy in Studio');
+  await expect(open).toBeDisabled();
+
+  await answer(false);
+  await expect(phone.getByRole('alert')).toContainText('cannot check');
+  await expect(open).toBeDisabled();
+  await accessible(phone, '.shared-page');
+  const file = phone.waitForEvent('download');
+  await button(phone, 'Save as .mcue').click();
+  expect(parseMcue(readFileSync(await (await file).path())).project.song.title).toBe(song);
+  await button(phone, 'Try again').click();
+  await expect(open).toBeDisabled();
+
+  await answer(true);
+  await button(phone, 'Try again').click();
+  await expect(phone.locator('.shared-warning')).toContainText('replaces “Only on this phone”');
+  await expect(phone.getByRole('alert')).toHaveCount(0);
+  await expect(open).toBeEnabled();
+  await phone.goto('/studio');
+  await expect(title(phone)).toHaveValue('Only on this phone');
+  await phone.context().close();
+});
+
 test('sharing works by keyboard, on a phone, in Indonesian and after an outage', async ({
   page,
 }) => {

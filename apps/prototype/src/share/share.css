@@ -63,6 +63,10 @@
   background: var(--primary);
   border-color: var(--primary);
 }
+.shared-page button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .shared-page .share-row {
   justify-content: flex-start;
 }

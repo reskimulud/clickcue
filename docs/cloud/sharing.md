@@ -104,7 +104,7 @@ A backup restore can bring back a revoked link. Replay revocations together with
 | Copy opened in the wrong browser | Save the `.mcue` file and open it in the other one. On an iPhone, Safari and the installed app [do not share storage](https://bugs.webkit.org/show_bug.cgi?id=181849). |
 | Owner can no longer sign in | Links cannot be revoked and end within 90 days. |
 
-Studio holds one song per browser. The shared page names the song that a copy would replace and offers to save it as `.mcue` first.
+Studio holds one song per browser. The shared page names the song that a copy would replace and offers to save it as `.mcue` first. Until it has read that song, only the `.mcue` file of the copy is available. If reading fails, the page says so and offers to try again.
 
 ## Link or team workspace
 
@@ -156,6 +156,6 @@ Turn off the server setting. Links then report that ClickCue cannot be reached. 
 
 ## Evidence
 
-[Server tests](../../apps/prototype/tests/shares.test.ts) cover each row of the access table, expiry, revocation, deletion, limits and retention. [Engine tests](../../apps/prototype/tests/sharing.test.ts) cover the preview, copies by the owner and by another account, links that end during a download, outages and outdated apps. [Browser tests](../../apps/prototype/e2e/sharing.spec.ts) use the production Studio. They compare the preview with the shared page, then open a copy without an account, reconnect a recording, play and edit offline and check that the original did not change. They also open revoked, expired and wrong links, save both `.mcue` files and use the dialog and page by keyboard, at phone width, in both languages and with an accessibility scan. See [how to run them](../testing.md#cloud-prototype). Retention, expiry, revocation and deletion also passed on PostgreSQL through PGlite in a throwaway script.
+[Server tests](../../apps/prototype/tests/shares.test.ts) cover each row of the access table, expiry, revocation, deletion, limits and retention. [Engine tests](../../apps/prototype/tests/sharing.test.ts) cover the preview, copies by the owner and by another account, links that end during a download, outages and outdated apps. [Browser tests](../../apps/prototype/e2e/sharing.spec.ts) use the production Studio. They compare the preview with the shared page, then open a copy without an account, reconnect a recording, play and edit offline and check that the original did not change. They also open revoked, expired and wrong links, hold back and break the storage of the receiving device, save both `.mcue` files and use the dialog and page by keyboard, at phone width, in both languages and with an accessibility scan. See [how to run them](../testing.md#cloud-prototype). Retention, expiry, revocation and deletion also passed on PostgreSQL through PGlite in a throwaway script.
 
 **Not tested.** Physical phones, Safari and Firefox, screen readers, a hosted database, request limits and two devices that create links at the same moment, which can exceed the limit of 20. The dialog is opened by a script, because Studio has no button for it yet.

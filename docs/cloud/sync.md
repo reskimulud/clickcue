@@ -76,6 +76,7 @@ sequenceDiagram
 
 - **Repeated requests.** The browser creates the version ID and stores the attempt before sending it. Sending it again after a lost response adds nothing.
 - **Two tabs.** Each tab remembers the version its own song came from. If the open song does not match the sync record, its origin counts as unknown and the server reports a conflict.
+- **Edits during a download.** An edit counts from the moment Studio reports it. If one arrives before a newer version is complete, that version is not loaded and the edit is sent first. The conflict choice also stores such an edit before it loads the other version.
 - **Account changes.** Every request names its account. The server refuses it when another account is signed in, and unsent edits wait until their own account returns.
 - **Same song twice.** One account has one cloud copy per local song ID. Turning on sync for the same `.mcue` file on two devices connects them.
 - **Older apps.** Studio drops song fields it does not know. Each version therefore carries `SONG_SCHEMA`, and an app with a lower number can neither load nor replace a newer song.
@@ -147,7 +148,7 @@ These sizes were measured with 8 KB of audio per cue, like the demo. [Neon's fre
 
 1. Complete the [account steps](accounts.md#turning-on-sign-in-later) and pass the database as a pool, which turns on transactions.
 2. Move the files in `apps/prototype/src` into the web app.
-3. In `useProject`, call `resume` after `loadProject`, `edited` with each autosave, and `loadProject` with every song the engine returns.
+3. In `useProject`, call `resume` after `loadProject`, `edited` with each autosave, and `loadProject` with every song the engine returns. Do this at once and accept no edits in between, because the engine ignores edits after it returned a song.
 4. Call `sendWaiting` after sign-in, so songs closed before their last edit arrived are sent.
 5. Add the switch, state, cloud song list and conflict choice in both languages. Add recovery from the version list.
 6. Before opening a cloud song, offer to save a local song that is not synced. Opening replaces it, as opening a file does today.
@@ -163,6 +164,6 @@ Turn off the server setting. Devices treat a missing service as `waiting`, keep 
 
 ## Evidence
 
-[Server tests](../../apps/prototype/tests/projects.test.ts) cover ownership, simultaneous versions, a failed save, outdated apps, limits, retention and deletion. [Device tests](../../apps/prototype/tests/sync.test.ts) cover the three conflict choices, lost responses, outages, account changes, two tabs and turning sync off. [Browser tests](../../apps/prototype/e2e/sync.spec.ts) edit one song offline in two copies of the production Studio, recover both versions, reconnect a renamed recording and compare every sent field with the list above. See [how to run them](../testing.md#cloud-prototype). Simultaneous saves, history limits and deletion also passed on PostgreSQL through PGlite in a throwaway script.
+[Server tests](../../apps/prototype/tests/projects.test.ts) cover ownership, simultaneous versions, a failed save, outdated apps, limits, retention and deletion. [Device tests](../../apps/prototype/tests/sync.test.ts) cover the three conflict choices, lost responses, edits during a download, outages, account changes, two tabs and turning sync off. [Browser tests](../../apps/prototype/e2e/sync.spec.ts) edit one song offline in two copies of the production Studio, recover both versions, reconnect a renamed recording and compare every sent field with the list above. See [how to run them](../testing.md#cloud-prototype). Simultaneous saves, history limits and deletion also passed on PostgreSQL through PGlite in a throwaway script.
 
 **Not tested.** Physical phones and tablets, Safari and Firefox, a hosted database, and simultaneous saves over separate PostgreSQL connections. The browser tests call the engine from a script, because Studio has no controls for it yet.

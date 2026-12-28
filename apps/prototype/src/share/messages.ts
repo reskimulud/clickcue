@@ -49,6 +49,8 @@ export const en = {
   'shared.file-hint': 'Use the file to open this song in another browser or in the installed app.',
   'shared.replaces': 'Opening a copy replaces “%s” in Studio on this device.',
   'shared.backup': 'Save “%s” as .mcue first',
+  'shared.unknown':
+    'ClickCue cannot check which song Studio has on this device, and a copy would replace it. Try again, or save the copy as .mcue.',
   'shared.saving': 'Saving the copy…',
   'shared.retry': 'Try again',
   'shared.home': 'About ClickCue',
@@ -114,6 +116,8 @@ export const id: Record<keyof typeof en, string> = {
     'Pakai file ini untuk membuka lagu di browser lain atau di aplikasi yang terpasang.',
   'shared.replaces': 'Membuka salinan akan mengganti “%s” di Studio pada perangkat ini.',
   'shared.backup': 'Simpan “%s” sebagai .mcue dulu',
+  'shared.unknown':
+    'ClickCue tidak bisa memeriksa lagu di Studio pada perangkat ini, padahal salinan akan menggantinya. Coba lagi, atau simpan salinannya sebagai .mcue.',
   'shared.saving': 'Menyimpan salinan…',
   'shared.retry': 'Coba lagi',
   'shared.home': 'Tentang ClickCue',
