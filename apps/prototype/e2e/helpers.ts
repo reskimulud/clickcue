@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { demo, expect, openDemo } from '../../web/e2e/fixtures';
 
@@ -8,12 +9,15 @@ type Session = { user: { id: string; email: string } } | null;
 export const newAccount = () => `citra-${randomUUID().slice(0, 8)}`;
 
 // Stand in for the account chooser. The rest of the redirect is real.
-export async function signIn(page: Page, identity: string) {
-  await page.route('https://accounts.google.com/**', (route) => {
+export const chooseAccount = (page: Page, identity: string) =>
+  page.route('https://accounts.google.com/**', (route) => {
     const query = new URL(route.request().url()).searchParams;
     const callback = `${query.get('redirect_uri')}?code=${identity}&state=${query.get('state')}`;
     return route.fulfill({ status: 302, headers: { location: callback } });
   });
+
+export async function signIn(page: Page, identity: string) {
+  await chooseAccount(page, identity);
   await page.evaluate(async () => {
     const response = await fetch('/account/sign-in/social', {
       method: 'POST',
@@ -91,4 +95,12 @@ export async function localData(page: Page) {
 export async function openSavedDemo(page: Page) {
   await openDemo(page);
   await expect.poll(() => localData(page)).toContain(demo.project.id);
+}
+
+export async function accessible(page: Page, scope: string) {
+  const { violations } = await new AxeBuilder({ page })
+    .include(scope)
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target)])).toEqual([]);
 }

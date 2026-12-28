@@ -1,5 +1,9 @@
+import { cimd, type CimdOptions } from '@better-auth/cimd';
+import { mcp } from '@better-auth/mcp';
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { getMigrations } from 'better-auth/db/migration';
+import { jwt } from 'better-auth/plugins';
+import { ACCESS_HOURS, assistants, DRAFT_SCOPE, READ_SCOPE } from './assistants';
 import { cloudProjects } from './projects';
 
 const MINUTE = 60;
@@ -12,7 +16,35 @@ export type AccountSettings = {
   baseURL: string;
   secret: string;
   google: { clientId: string; clientSecret: string };
+  /**
+   * Turns on access for AI assistants. Production passes the function from
+   * `@better-auth/cimd/node`, which refuses private network addresses.
+   */
+  assistants?: Pick<CimdOptions, 'fetchClientMetadataResource'>;
 };
+
+export const assistantResource = (baseURL: string) => `${baseURL}/mcp`;
+
+/** Sign-in for assistants. Without the setting, none of this exists. */
+function assistantPlugins({ baseURL, assistants: settings }: AccountSettings) {
+  if (!settings) return [];
+  return [
+    assistants(),
+    jwt({ disableSettingJwtHeader: true }),
+    mcp({
+      resource: assistantResource(baseURL),
+      loginPage: '/assistant/connect',
+      consentPage: '/assistant/connect',
+      // No email, and no token that outlives the choice of the musician.
+      scopes: [READ_SCOPE, DRAFT_SCOPE],
+      grantTypes: ['authorization_code'],
+      accessTokenExpiresIn: ACCESS_HOURS * 60 * MINUTE,
+      // Assistants identify themselves by their own address. Nobody registers one here.
+      clientPrivileges: () => Promise.resolve(false),
+    }),
+    cimd({ ...settings, metadataProfile: 'mcp-2026-07-28' }),
+  ];
+}
 
 // ClickCue never calls Google on behalf of a user, so it has no use for these.
 const withoutTokens = <T extends object>(account: T) =>
@@ -20,7 +52,8 @@ const withoutTokens = <T extends object>(account: T) =>
     data: { ...account, accessToken: null, refreshToken: null, idToken: null },
   });
 
-export function accountOptions({ database, baseURL, secret, google }: AccountSettings) {
+export function accountOptions(settings: AccountSettings) {
+  const { database, baseURL, secret, google } = settings;
   return {
     database,
     baseURL,
@@ -54,7 +87,9 @@ export function accountOptions({ database, baseURL, secret, google }: AccountSet
       },
       account: { create: { before: withoutTokens }, update: { before: withoutTokens } },
     },
-    plugins: [cloudProjects()],
+    // The library asks for this next to `jwt`. A browser session is no access token.
+    disabledPaths: ['/token'],
+    plugins: [cloudProjects(), ...assistantPlugins(settings)],
   } satisfies BetterAuthOptions;
 }
 
@@ -70,3 +105,5 @@ export async function createAccounts(settings: AccountSettings) {
     throw new Error('Turn on transactions for the account database.');
   return auth;
 }
+
+export type Accounts = Awaited<ReturnType<typeof createAccounts>>;

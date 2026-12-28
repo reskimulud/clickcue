@@ -1,6 +1,6 @@
 import type { DBAdapter } from 'better-auth';
 import { APIError } from 'better-auth/api';
-import { MAX_CLIP_BYTES, SONG_SCHEMA, toCloudSong } from './songPayload';
+import { MAX_CLIP_BYTES, SONG_SCHEMA, toCloudSong, type CloudSong } from './songPayload';
 
 export type Project = {
   id: string;
@@ -25,7 +25,13 @@ export type Revision = {
   keptUntil: Date | null;
 };
 
-export type Clip = { id: string; projectId: string; size: number; base64: string };
+export type Clip = {
+  id: string;
+  projectId: string;
+  size: number;
+  milliseconds: number;
+  base64: string;
+};
 
 /** A link to one version. `id` is the fingerprint of the code in the link. */
 export type Share = {
@@ -46,7 +52,13 @@ export const rowId = (project: string, id: string) => `${project}:${id}`;
 const plainId = (row: string) => row.slice(row.indexOf(':') + 1);
 
 export function problem(
-  status: 'CONFLICT' | 'FORBIDDEN' | 'NOT_FOUND' | 'PAYLOAD_TOO_LARGE' | 'UNPROCESSABLE_ENTITY',
+  status:
+    | 'CONFLICT'
+    | 'FORBIDDEN'
+    | 'NOT_FOUND'
+    | 'PAYLOAD_TOO_LARGE'
+    | 'SERVICE_UNAVAILABLE'
+    | 'UNPROCESSABLE_ENTITY',
   code: string,
   details: Record<string, unknown> = {},
 ) {
@@ -54,6 +66,16 @@ export function problem(
 }
 
 export const missingProject = () => problem('NOT_FOUND', 'PROJECT_NOT_FOUND');
+
+/** The current version of a song. */
+export async function readVersion(adapter: DBAdapter, { id, head }: Project) {
+  const revision = await adapter.findOne<Revision>({
+    model: 'revision',
+    where: [{ field: 'id', value: rowId(id, head) }],
+  });
+  if (!revision) throw problem('NOT_FOUND', 'SONG_NOT_FOUND');
+  return JSON.parse(revision.content) as CloudSong;
+}
 
 /**
  * Makes a version current only when it was edited from the current one. Any

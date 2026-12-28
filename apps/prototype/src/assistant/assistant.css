@@ -1,0 +1,56 @@
+.shared-page form > *,
+.shared-page fieldset {
+  margin-bottom: 14px;
+}
+.shared-page fieldset {
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.shared-page legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+.shared-page .choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  overflow-wrap: anywhere;
+}
+.shared-page .choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.shared-page .card {
+  border-color: var(--border-strong);
+}
+.shared-page .card h2 {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.shared-page .share-row a {
+  text-decoration: underline;
+}
+.shared-page .share-links div {
+  flex: 1 1 260px;
+}
+.diff-tag {
+  display: inline-block;
+  padding: 1px 7px;
+  font-size: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+}
+.song-summary .diff-tag:not(.same) {
+  color: var(--fg);
+  font-weight: 600;
+}
+.song-summary .diff-tag.added {
+  border-color: var(--primary);
+}
+.song-summary .diff-tag.removed {
+  border-style: dashed;
+  border-color: var(--warn);
+}

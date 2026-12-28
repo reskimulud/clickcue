@@ -1,12 +1,11 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { parseMcue } from '../../web/src/lib/mcue';
 import { button, demo, drums, expect, pick, test } from '../../web/e2e/fixtures';
 import { bundle } from './bundle';
 import { connect, rename, replaceSong, secondDevice, sync, title } from './devices';
-import { cloudSongs, localData, newAccount, openSavedDemo, signIn } from './helpers';
+import { accessible, cloudSongs, localData, newAccount, openSavedDemo, signIn } from './helpers';
 
 const [script, styles] = bundle('shareDialogPage.tsx');
 const song = demo.project.song.title;
@@ -37,14 +36,6 @@ async function createLink(page: Page, previous = '') {
   await expect(field).not.toHaveValue(previous);
   await expect(field).toHaveValue(/\/shared#[\w-]{32}$/);
   return field.inputValue();
-}
-
-async function accessible(page: Page, scope: string) {
-  const { violations } = await new AxeBuilder({ page })
-    .include(scope)
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-    .analyze();
-  expect(violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target)])).toEqual([]);
 }
 
 test('a band member opens a copy without an account and cannot change the original', async ({
