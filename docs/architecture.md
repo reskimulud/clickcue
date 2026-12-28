@@ -43,7 +43,7 @@ Language and reading progress use separate local storage keys. The preferences h
 
 Add UI messages to the matching file in [content/i18n](../apps/web/src/content/i18n). English defines the keys. Supply the Indonesian translations with the same placeholder sequence. The shared translation helper is in [lib/i18n.ts](../apps/web/src/lib/i18n.ts).
 
-Edit lessons in [tutorial/chapters](../apps/web/src/content/tutorial/chapters). Register new chapters in reading order in `lessons.ts`. Slugs identify static URLs, saved progress and poster assets. Keep them stable. Supply both languages for lesson copy and screenshot descriptions. Check the [poster mapping](../apps/web/src/content/tutorial/social.ts) when adding a video.
+Edit lessons in [tutorial/chapters](../apps/web/src/content/tutorial/chapters). Register new chapters in reading order in `lessons.ts`. Slugs identify static URLs, saved progress and poster assets. Keep them stable. Supply both languages for lesson copy and screenshot descriptions. Check the [poster mapping](../apps/web/src/content/tutorial/social.ts) when adding a video. Videos are [hosted on YouTube](cloud/tutorial-videos.md).
 
 ## Studio editor behavior
 

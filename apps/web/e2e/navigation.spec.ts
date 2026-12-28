@@ -44,6 +44,35 @@ test('@smoke @mobile find a lesson, open its player and remember progress', asyn
   await expect(page.locator('.guide-read')).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('@mobile lesson videos follow the language and a blocked video keeps the lesson', async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on('request', (r) => {
+    if (/youtube|ytimg/.test(new URL(r.url()).hostname)) requests.push(r.url());
+  });
+  await page.route('https://www.youtube-nocookie.com/**', (route) => route.abort());
+  for (const [locale, play, watch] of [
+    ['en', /^Play video/, 'Watch on YouTube'],
+    ['id', /^Putar video/, 'Tonton di YouTube'],
+  ] as const) {
+    await page.goto('/tutorial/voice-cues');
+    await page.locator('select').selectOption(locale);
+    const start = page.getByRole('button', { name: play });
+    await expect(start).toBeVisible();
+    // The poster is local. YouTube learns nothing before play.
+    expect(requests).toEqual([]);
+    await start.press('Enter');
+    const player = page.locator('.guide-video iframe');
+    await expect(player).toBeFocused();
+    await expect.poll(() => requests).toHaveLength(1);
+    const query = Object.fromEntries(new URL(requests.pop()!).searchParams);
+    expect(query).toMatchObject({ hl: locale, cc_lang_pref: locale, cc_load_policy: '1' });
+    await expect(page.getByRole('link', { name: watch })).toBeVisible();
+    await expect(page.locator('.guide-steps li').first()).toBeVisible();
+  }
+});
+
 test('@mobile demo loads only on play, reuses audio and hands off to video', async ({ page }) => {
   const mix = await observeMix(page);
   const audio: string[] = [];

@@ -358,7 +358,6 @@ docker compose up -d --build
 
 - Accounts and cross-device projects (prerequisite for any server-side features). The [account](docs/cloud/accounts.md), [sync](docs/cloud/sync.md) and [sharing](docs/cloud/sharing.md) designs are ready. Shipping them needs its own issue.
 - Remote MCP server so AI agents can help draft click tracks and cues for a song after login. The [design](docs/cloud/assistants.md) is ready and depends on accounts and sync.
-- Explore Cloudflare R2 for self-hosting tutorial videos, captions, and thumbnails as an alternative to YouTube.
 
 ## Contributing
 
