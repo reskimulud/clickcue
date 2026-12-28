@@ -90,18 +90,24 @@ ACCOUNT_API_ORIGIN=https://localhost:3444
 
 ### 3. Apply the committed Prisma migrations
 
-Stop the dev server. In a fresh terminal at the repository root, make sure the shell has no exported `DATABASE_URL` that would override the local file. Check the database name and host before migrating. Run each step in order and stop on error.
+Stop the dev server. Use a fresh PowerShell window at the repository root with no exported `DATABASE_URL`. Confirm the local host and database name in `apps/api/.env` before migrating. The Prisma CLI reads the process environment, so load just the database URL for the API commands.
 
 ```powershell
-cd apps/api
-node --env-file=.env --run db:generate
-node --env-file=.env --run db:migrate
-node --env-file=.env --run db:check
-cd ../..
-npm run dev
+$env:DATABASE_URL = node --env-file=apps/api/.env -p "process.env.DATABASE_URL || ''"
+try {
+  if (!$env:DATABASE_URL) { throw "Missing DATABASE_URL in apps/api/.env" }
+  npm run db:generate -w @clickcue/api
+  if ($LASTEXITCODE) { throw "Prisma client generation failed" }
+  npm run db:migrate -w @clickcue/api
+  if ($LASTEXITCODE) { throw "Migration failed" }
+  npm run db:check -w @clickcue/api
+  if ($LASTEXITCODE) { throw "Schema check failed" }
+} finally {
+  Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+}
 ```
 
-Node loads the API file for each Prisma command. `db:migrate` runs `prisma migrate deploy` and `db:check` checks for schema drift. Repeat these steps after pulling new migrations. Routine startup generates the Prisma client and leaves the database schema alone. The committed migrations include the Better Auth tables.
+After all three checks pass, start `npm run dev` from the root. `db:migrate` runs `prisma migrate deploy` and `db:check` checks for schema drift. Repeat these steps after pulling new migrations. Routine startup generates the Prisma client and leaves the database schema alone. The committed migrations include the Better Auth tables.
 
 ### 4. Verify the setup
 
