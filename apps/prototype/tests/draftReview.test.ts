@@ -34,7 +34,7 @@ test('looking at a draft writes nothing on the device or in the cloud', async (t
   const { laptop, rows } = await start(t);
   const state = () =>
     structuredClone([
-      ...['project', 'revision', 'clip', 'draft', 'speech', 'assistant'].map(rows),
+      ...['project', 'revision', 'clip', 'draft', 'answer', 'speech', 'assistant'].map(rows),
       ...[[...laptop.records], [...laptop.audio], laptop.song, laptop.sent],
     ]);
   const before = state();

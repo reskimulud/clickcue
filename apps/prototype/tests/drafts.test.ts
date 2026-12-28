@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import type { DBAdapter } from 'better-auth';
+import { proposeDraft } from '../src/drafts';
 import type { Change } from '../src/draftSchema';
+import type { Project } from '../src/revisions';
 import { startAssistants } from './assistant';
 import { read, version } from './browser';
 
@@ -48,10 +52,9 @@ test('a repeated proposal stays one draft, also after the answer', async (t) => 
 
   assert.equal((await answer(String(first.draft))).status, 200);
   assert.deepEqual(await drafts(), []);
-  assert.deepEqual(
-    rows('draft').map(({ changes }) => changes),
-    [''],
-  );
+  // The answer keeps nothing of what the draft said.
+  assert.deepEqual(rows('draft'), []);
+  assert.deepEqual(Object.keys(rows('answer')[0]).sort(), ['expiresAt', 'id', 'projectId']);
   assert.deepEqual(await app.propose(song, [tempo(99)]), {
     draft: first.draft,
     status: 'answered',
@@ -94,6 +97,86 @@ test('repeating an answered draft leaves a newer one alone', async (t) => {
       { draft, status: 'answered' },
     );
   assert.deepEqual(await waiting(), [last.draft]);
+});
+
+test('an answer to a draft that was replaced on the way counts as well', async (t) => {
+  const { app, song, tempo, drafts, answer } = await start(t);
+  const seen = await app.propose(song, [tempo(91)]);
+  const newer = await app.propose(song, [tempo(92)]);
+  await answer(String(seen.draft));
+  assert.equal((await app.propose(song, [tempo(91)])).status, 'answered');
+  assert.deepEqual(
+    (await drafts()).map(({ id }) => id),
+    [newer.draft],
+  );
+});
+
+test('a request that is still running cannot undo an answer', async (t) => {
+  const { adapter, ani, app, rows, song, section, tempo, drafts, answer } = await start(t);
+  const database = adapter as unknown as DBAdapter;
+  const [{ clientId }] = rows('assistant') as { clientId: string }[];
+  const [project] = await database.findMany<Project>({ model: 'project' });
+  /** Repeats a draft and does something else once the request reads `model`. */
+  async function retry(model: string, bpm: number, work: () => unknown, id = section) {
+    const { head } = await read(ani, song);
+    const paused = <T extends Pick<DBAdapter, 'findOne'>>(source: T): T => ({
+      ...source,
+      findOne: async (query: Parameters<DBAdapter['findOne']>[0]) => {
+        const row = await source.findOne(query);
+        if (query.model === model) await work();
+        return row;
+      },
+    });
+    const slow = {
+      ...paused(database),
+      transaction: ((run) =>
+        database.transaction((tx) => run(paused(tx)))) as DBAdapter['transaction'],
+    };
+    const assistant = { clientId, name: 'Assistant' };
+    const input = { version: head, changes: [{ ...tempo(bpm), id }] };
+    return proposeDraft(slow, { ...project, head }, assistant, input);
+  }
+  const once = (work: () => Promise<unknown>) => {
+    let running: Promise<unknown> | undefined;
+    return () => (running ??= work());
+  };
+  const waiting = async () => (await drafts()).map(({ changes }) => changes);
+
+  // Rejected, and a newer draft arrived, while the song was being read.
+  const first = await app.propose(song, [tempo(91)]);
+  const reject = once(async () => {
+    await answer(String(first.draft));
+    await app.propose(song, [tempo(92)]);
+  });
+  assert.equal((await retry('revision', 91, reject)).status, 'answered');
+  assert.deepEqual(await waiting(), [[tempo(92)]]);
+
+  // Accepted, so the song has a new version as well.
+  const [second] = await drafts();
+  const accept = once(async () => {
+    const { head } = await read(ani, song);
+    await ani.save(song, version({ parent: head }));
+    await answer(second.id);
+  });
+  assert.equal((await retry('revision', 92, accept)).status, 'answered');
+  assert.deepEqual(await waiting(), []);
+
+  // Rejected between the last look and storing the draft. The answer waits its turn.
+  const { sections } = await app.call('read_song', { song });
+  const { id } = (sections as { id: string }[])[0];
+  const third = { ...tempo(93), id };
+  const { draft } = await app.propose(song, [third]);
+  let looks = 0;
+  let late: Promise<Response> | undefined;
+  const between = async () => {
+    if (++looks !== 2) return;
+    late = answer(String(draft));
+    await delay(50);
+  };
+  await retry('answer', 93, between, id);
+  assert.equal((await late!).status, 200);
+  assert.deepEqual(await waiting(), []);
+  assert.equal((await app.propose(song, [third])).status, 'answered');
 });
 
 test('malformed and late proposals leave nothing behind', async (t) => {
@@ -168,6 +251,7 @@ test('drafts expire and belong to one account', async (t) => {
   // The right account with the draft of another song changes nothing either.
   const own = await budi.createProject('own');
   await budi.send('POST', `/projects/${own}/drafts/${String(draft)}/answer`);
+  assert.equal((await answer('made-up')).status, 404);
   assert.equal((await drafts()).length, 1);
 
   database.exec(`update draft set expiresAt = '2020-01-01T00:00:00.000Z'`);
@@ -175,4 +259,12 @@ test('drafts expire and belong to one account', async (t) => {
   assert.equal((await app.call('read_song', { song })).draft, undefined);
   assert.equal((await app.propose(song, [tempo(96)])).status, 'waiting');
   assert.equal(rows('draft').length, 1);
+
+  // An answer is forgotten after the same time.
+  const [{ id }] = await drafts();
+  await answer(id);
+  assert.equal((await app.propose(song, [tempo(96)])).status, 'answered');
+  database.exec(`update answer set expiresAt = '2020-01-01T00:00:00.000Z'`);
+  assert.equal((await app.propose(song, [tempo(96)])).status, 'waiting');
+  assert.deepEqual(rows('answer'), []);
 });

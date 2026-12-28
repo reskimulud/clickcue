@@ -1,14 +1,14 @@
-import type { DBAdapter } from 'better-auth';
+import type { DBAdapter, DBTransactionAdapter } from 'better-auth';
 import { sha256Hex } from '../../web/src/lib/mcue';
 import { applyDraft, attachSpeech } from './draft';
 import type { Change } from './draftSchema';
-import { problem, readVersion, type Project } from './revisions';
+import { problem, readVersion, rowId, type Project } from './revisions';
 import { speechExpiry, speechLengths } from './speech';
 import { describeSong } from './songView';
 
 /** Changes that wait for the musician. The song and its versions know nothing of them. */
 export type Draft = {
-  /** One waiting draft for each assistant and song. An answered one is kept by its digest. */
+  /** One assistant has one draft for a song. A new one takes the place of the last. */
   id: string;
   projectId: string;
   /** Names these exact changes, so an answer never ends a draft nobody looked at. */
@@ -20,18 +20,37 @@ export type Draft = {
   changes: string;
   createdAt: Date;
   expiresAt: Date;
-  /** Kept without its changes, so a repeated request cannot bring it back. */
-  answered: boolean;
 };
 
+/** A digest the musician accepted or rejected, so a repeated request cannot bring it back. */
+export type Answer = { id: string; projectId: string; expiresAt: Date };
+
 const DRAFT_DAYS = 7;
+const expiry = () => new Date(Date.now() + DRAFT_DAYS * 24 * 60 * 60_000);
+
+/**
+ * Lets one request at a time decide about the drafts of a song. The update
+ * changes nothing, but the database holds that row until the work is stored.
+ */
+const inTurn = <T>(
+  adapter: DBAdapter,
+  projectId: string,
+  work: (tx: DBTransactionAdapter, head?: string) => Promise<T>,
+) =>
+  adapter.transaction(async (tx) => {
+    const project = await tx.incrementOne<Project>({
+      model: 'project',
+      where: [{ field: 'id', value: projectId }],
+      increment: { version: 0 },
+    });
+    return work(tx, project?.head);
+  });
 
 export const waitingDrafts = (adapter: DBAdapter, projectId: string) =>
   adapter.findMany<Draft>({
     model: 'draft',
     where: [
       { field: 'projectId', value: projectId },
-      { field: 'answered', value: false },
       { field: 'expiresAt', operator: 'gt', value: new Date() },
     ],
     sortBy: { field: 'createdAt', direction: 'desc' },
@@ -55,9 +74,6 @@ export async function readSong(adapter: DBAdapter, project: Project, clientId: s
   };
 }
 
-const answered = (adapter: DBAdapter, digest: string) =>
-  adapter.findOne<Draft>({ model: 'draft', where: [{ field: 'id', value: digest }] });
-
 /** Checks and stores a draft. The same draft sent twice stays one draft. */
 export async function proposeDraft(
   adapter: DBAdapter,
@@ -68,13 +84,20 @@ export async function proposeDraft(
   const content = JSON.stringify(changes);
   const digest = await sha256Hex(JSON.stringify([project.id, version, clientId, content]));
   const id = await sha256Hex(JSON.stringify([project.id, clientId]));
-  const where = [{ field: 'id', value: id }];
-  await adapter.deleteMany({
-    model: 'draft',
-    where: [{ field: 'expiresAt', operator: 'lte', value: new Date() }],
-  });
-  if (await answered(adapter, digest)) return { draft: digest, status: 'answered' };
-  if (project.head !== version) throw problem('CONFLICT', 'SONG_CHANGED');
+  for (const model of ['draft', 'answer'])
+    await adapter.deleteMany({
+      model,
+      where: [{ field: 'expiresAt', operator: 'lte', value: new Date() }],
+    });
+  /** Whether the musician answered this draft. If not, the song has to be unchanged. */
+  const answered = async (db: DBTransactionAdapter, head?: string) => {
+    const where = [{ field: 'id', value: rowId(project.id, digest) }];
+    if (await db.findOne<Answer>({ model: 'answer', where })) return true;
+    if (head !== version) throw problem('CONFLICT', 'SONG_CHANGED');
+    return false;
+  };
+  const late = { draft: digest, status: 'answered' };
+  if (await answered(adapter, project.head)) return late;
 
   const { song, clips } = await readVersion(adapter, project);
   // Keeping the assistant's own names lets it find its new cues in the answer.
@@ -82,7 +105,6 @@ export async function proposeDraft(
   const lengths = await speechLengths(adapter, project.id, clips);
   const spoken = await attachSpeech(next, (key) => lengths.has(key));
 
-  const createdAt = new Date();
   const draft = {
     projectId: project.id,
     digest,
@@ -90,18 +112,18 @@ export async function proposeDraft(
     clientId,
     assistant: name,
     changes: content,
-    createdAt,
-    expiresAt: new Date(createdAt.getTime() + DRAFT_DAYS * 24 * 60 * 60_000),
-    answered: false,
+    createdAt: new Date(),
+    expiresAt: expiry(),
   };
-  const replace = () => adapter.update<Draft>({ model: 'draft', where, update: draft });
-  if (!(await replace()))
-    await adapter
-      .create({ model: 'draft', data: { id, ...draft }, forceAllowId: true })
-      .catch(async (error: unknown) => {
-        // Another request of this assistant was faster.
-        if (!(await replace())) throw error;
-      });
+  // The answer or a new version may have arrived since the first look.
+  const stored = await inTurn(adapter, project.id, async (tx, head) => {
+    if (await answered(tx, head)) return false;
+    const where = [{ field: 'id', value: id }];
+    if (!(await tx.update<Draft>({ model: 'draft', where, update: draft })))
+      await tx.create({ model: 'draft', data: { id, ...draft }, forceAllowId: true });
+    return true;
+  });
+  if (!stored) return late;
   // Speech stays for as long as the draft that uses it.
   const used = spoken.cues.flatMap(({ audioKey }) => audioKey ?? []);
   if (used.length)
@@ -126,22 +148,23 @@ export async function proposeDraft(
   };
 }
 
-/** Ends a draft after the musician accepted or rejected it. */
+/**
+ * Ends a draft after the musician accepted or rejected it. This also counts for
+ * a draft that a newer one replaced while it was on screen.
+ */
 export async function answerDraft(adapter: DBAdapter, projectId: string, digest: string) {
-  const where = [
-    { field: 'digest', value: digest },
-    { field: 'projectId', value: projectId },
-    { field: 'answered', value: false },
-  ];
-  const draft = await adapter.findOne<Draft>({ model: 'draft', where });
-  if (!draft) return;
-  // A row of its own, so that the next draft of this assistant cannot replace the answer.
-  const data = { ...draft, id: digest, answered: true, changes: '' };
-  await adapter
-    .create({ model: 'draft', data, forceAllowId: true })
-    .catch(async (error: unknown) => {
-      // The musician answered in two places at once.
-      if (!(await answered(adapter, digest))) throw error;
+  if (!/^[\da-f]{64}$/.test(digest)) throw problem('NOT_FOUND', 'DRAFT_NOT_FOUND');
+  const answer = { id: rowId(projectId, digest), projectId, expiresAt: expiry() };
+  const where = [{ field: 'id', value: answer.id }];
+  await inTurn(adapter, projectId, async (tx) => {
+    if (!(await tx.findOne<Answer>({ model: 'answer', where })))
+      await tx.create({ model: 'answer', data: answer, forceAllowId: true });
+    await tx.deleteMany({
+      model: 'draft',
+      where: [
+        { field: 'digest', value: digest },
+        { field: 'projectId', value: projectId },
+      ],
     });
-  await adapter.deleteMany({ model: 'draft', where });
+  });
 }

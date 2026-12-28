@@ -32,7 +32,8 @@ export async function startAccounts(
     assistants && new URL(request.url).pathname === '/mcp' ? tools(request) : auth.handler(request);
   const rows = (table: string) => database.prepare(`select * from "${table}"`).all();
   t.after(() => database.isOpen && database.close());
-  return { database, rows, log, serve, browser: () => new Browser(serve) };
+  const { adapter } = await auth.$context;
+  return { adapter, database, rows, log, serve, browser: () => new Browser(serve) };
 }
 
 /** Keeps cookies between requests the way one browser profile does. */

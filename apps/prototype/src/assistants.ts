@@ -106,9 +106,9 @@ export function assistants() {
           changes: text,
           createdAt: date,
           expiresAt: date,
-          answered: boolean,
         },
       },
+      answer: { fields: { projectId: belongsTo('project'), expiresAt: date } },
       speech: {
         fields: {
           projectId: belongsTo('project'),
