@@ -18,8 +18,7 @@ apps/web/src/
 ├── content/
 │   ├── i18n/            English and Indonesian UI messages by feature
 │   └── tutorial/        Chapter data, screenshots, videos and lesson metadata
-├── lib/                 Playback, mixing, project files, storage and shared helpers
-└── server/              Optional account settings and lazy PostgreSQL pool (Node only)
+└── lib/                 Playback, mixing, project files, storage and shared helpers
 ```
 
 ### Where to put a change
@@ -82,5 +81,5 @@ Undo and redo share 100 steps and an estimated 8 MiB budget. Each entry counts t
 - `public/sw.js` handles shell caching. `lib/offlineReadiness.ts` asks the controlling worker to verify or prepare Studio assets and checks project storage independently. See [Live Mode preflight](live-preflight.md).
 - IndexedDB stores project recovery data, rendered cue audio and local file handles. The `.mcue` file includes rendered cues and reference metadata. Reference recordings stay on the device.
 - The web client sends cue text and voice settings to `POST /tts`. The API checks input, per-IP limits and the daily character budget. Tests inject requests into Fastify and mock outgoing Google and Redis calls.
-- [Database migrations](../apps/web/database/migrations.ts) run from a release checkout with a dedicated role. Neither the build nor Studio connects to PostgreSQL. See [database deployment](cloud/accounts.md#database-deployment).
+- Only the NestJS API owns the [Prisma schema](../apps/api/prisma/schema.prisma) and [account database](../apps/api/src/accounts/account-database.ts). Run [migrations](cloud/accounts.md#database-deployment) in a release job. Studio never connects to PostgreSQL.
 - `apps/prototype` tests proposals for optional cloud services and is never deployed. Production code must not import it. Start with the [account](cloud/accounts.md), [sync](cloud/sync.md), [sharing](cloud/sharing.md) and [assistant](cloud/assistants.md) designs.

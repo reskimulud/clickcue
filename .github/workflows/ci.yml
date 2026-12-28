@@ -44,10 +44,17 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run check:structure
-      - name: Account configuration and PostgreSQL migrations
-        run: npm run test:database -w @clickcue/web
+      - name: Deploy twice and compare PostgreSQL to the Prisma schema
+        env:
+          DATABASE_URL: postgresql://postgres:fixture@127.0.0.1:5432/postgres
+        run: |
+          npm run db:migrate -w @clickcue/api
+          npm run db:migrate -w @clickcue/api
+          npm run db:check -w @clickcue/api
+      - name: Better Auth with Prisma and PostgreSQL
         env:
           TEST_DATABASE_URL: postgresql://postgres:fixture@127.0.0.1:5432/postgres
+        run: npm run test:database -w @clickcue/api
       - name: Unit tests with coverage
         run: npm run test:coverage | tee coverage.txt
         shell: bash

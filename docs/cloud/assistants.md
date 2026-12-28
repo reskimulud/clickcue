@@ -27,7 +27,7 @@ The [prototype](../../apps/prototype/src/assistantTools.ts) contains the server,
 ```mermaid
 flowchart LR
   AI["Assistant app<br/>and its provider"]
-  subgraph Web["Web origin"]
+  subgraph APIService["NestJS API via the web origin"]
     OAuth["/account/oauth2<br/>sign-in and consent"]
     MCP["/mcp<br/>four tools"]
     Review["/account/projects/:id/drafts"]

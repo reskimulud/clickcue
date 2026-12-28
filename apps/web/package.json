@@ -10,24 +10,18 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "test:quick": "node --import tsx --test --test-reporter=dot tests/*.test.ts",
     "typecheck": "next typegen && tsc --noEmit",
-    "test:coverage": "node --enable-source-maps --import tsx --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-include-all --test-coverage-include=\"src/lib/**/*.ts\" tests/*.test.ts",
-    "db:migrate": "node --conditions=react-server --import tsx database/run.ts up",
-    "db:rollback": "node --conditions=react-server --import tsx database/run.ts down",
-    "test:database": "node --conditions=react-server --import tsx --test database/*.test.ts"
+    "test:coverage": "node --enable-source-maps --import tsx --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-include-all --test-coverage-include=\"src/lib/**/*.ts\" tests/*.test.ts"
   },
   "dependencies": {
     "fflate": "0.8.4",
     "next": "16.5.3",
-    "pg": "8.23.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "server-only": "0.0.1"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
-    "@types/pg": "8.23.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "tsx": "4.23.16",

@@ -19,9 +19,19 @@ On Linux, install `fonts-dejavu-core` for the arrow symbols missing from the bun
 
 ## Account database checks
 
-Run `npm run test:database -w @clickcue/web` with `TEST_DATABASE_URL` exported for a disposable PostgreSQL 17 database. Use a direct connection with permission to create schemas. The suite creates a unique schema and drops it after the run. It checks incomplete settings, preview isolation, parallel deployment, rollback after failed DDL, version integrity and owner isolation. CI runs it in `verify` with a PostgreSQL service. Normal unit tests need no database.
+Use a disposable PostgreSQL 17 database with the public schema. Run the following from the root with its direct URL exported as `DATABASE_URL`. The database test writes synthetic data. Never use a production URL.
 
-For the [release commands](cloud/accounts.md#database-deployment), rehearse migration twice and rollback on an empty test database. With all four account settings absent run `npm run build` and `npm run test:e2e -- --project=chromium offline.spec.ts` to verify static offline Studio.
+```sh
+npm run db:generate -w @clickcue/api
+npm run db:migrate -w @clickcue/api
+npm run db:migrate -w @clickcue/api
+npm run db:check -w @clickcue/api
+TEST_DATABASE_URL="$DATABASE_URL" npm run test:database -w @clickcue/api
+```
+
+CI runs the same checks in `verify`. Confirm the second deploy has no pending migrations, the database matches the schema, and Better Auth can persist a test session and roll back a failed transaction. The integration test uses local test credentials only. Regular unit tests cover disabled, partial and preview configuration without a database. Rehearse [rollback](cloud/accounts.md#database-deployment) on disposable data.
+
+With all four account settings absent run `npm run build` and `npm run test:e2e -- --project=chromium offline.spec.ts` to verify static offline Studio.
 
 ## Fast checks
 
