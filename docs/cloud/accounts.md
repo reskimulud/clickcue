@@ -80,6 +80,7 @@ Anyone using the same browser profile can open the local project, cached cue aud
 | Session token and dates | Database | Keep a browser signed in | Sign-out, expiry or deletion |
 | Project ID, local ID and owner | Database | Authorize access | Project or account deletion |
 | Synced songs | Database | [Project sync](sync.md#what-is-sent), if turned on | Project or account deletion |
+| Fingerprint and dates of a share link | Database | [Open and revoke links](sharing.md#access) | Revocation, expiry, project or account deletion |
 | IP address and cue length | Voice API logs, as today | Limits and abuse | Hosting log retention |
 
 Name, photo, Google tokens, IP address and user agent are discarded before storage. Sign-in asks Google only for `openid email`. Accounts are never linked to voice requests.

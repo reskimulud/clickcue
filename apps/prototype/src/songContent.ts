@@ -29,7 +29,7 @@ export async function describe({ project, audio }: Loaded) {
 
 /** Turns a synced version back into a song, downloading only what is missing. */
 export async function restore(
-  { api, store }: { api: CloudApi; store: SyncStore },
+  { api, store }: { api: Pick<CloudApi, 'clip'>; store: Pick<SyncStore, 'audio'> },
   { project, localId }: { project: string; localId: string },
   { song, clips }: CloudSong,
   updatedAt = new Date().toISOString(),

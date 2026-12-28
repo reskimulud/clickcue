@@ -1,7 +1,7 @@
-import { idbGet } from '../../web/src/lib/storage';
 import type { CueAudio } from '../../web/src/lib/types';
 import type { Attempt } from './cloudApi';
 import type { CloudSong } from './songPayload';
+import { cachedAudio } from './studioStorage';
 
 /** What one device knows about one synced song of one account. */
 export type SyncRecord = {
@@ -89,6 +89,6 @@ export function browserStore(): SyncStore {
     },
     remove: (record) =>
       run('readwrite', (songs) => songs.delete(key(record.account, record.localId))),
-    audio: (audioKey) => idbGet<CueAudio>('tts', audioKey),
+    audio: cachedAudio,
   };
 }

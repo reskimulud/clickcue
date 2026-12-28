@@ -100,7 +100,7 @@ Run `npm run test:e2e -- --project=chromium --project=mobile history.spec.ts` af
 
 ### Cloud prototype
 
-Run `npm test -w @clickcue/prototype` for the account and sync rules. After `npm run build`, run `npm run test:e2e -w @clickcue/prototype` to load the production Studio beside the account and sync service on `127.0.0.1:3178`. Keep ports 3177 and 3178 free and do not run it together with the main browser suite. The tests use an in-memory database and a stand-in for Google, so they need no credentials. They run on desktop Chromium only.
+Run `npm test -w @clickcue/prototype` for the account, sync and sharing rules. After `npm run build`, run `npm run test:e2e -w @clickcue/prototype` to load the production Studio beside the cloud service and the shared page on `127.0.0.1:3178`. Keep ports 3177 and 3178 free and do not run it together with the main browser suite. The tests use an in-memory database and a stand-in for Google, so they need no credentials. They run on desktop Chromium only.
 
 ### Benchmark and Live Mode
 

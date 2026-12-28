@@ -27,6 +27,15 @@ export type Revision = {
 
 export type Clip = { id: string; projectId: string; size: number; base64: string };
 
+/** A link to one version. `id` is the fingerprint of the code in the link. */
+export type Share = {
+  id: string;
+  projectId: string;
+  revisionId: string;
+  createdAt: Date;
+  expiresAt: Date;
+};
+
 const KEPT_REVISIONS = 50;
 const CONFLICT_DAYS = 30;
 const MAX_SONG_BYTES = 1024 * 1024;
@@ -151,6 +160,20 @@ export async function listRevisions(adapter: DBAdapter, projectId: string) {
   return rows.map(({ id, createdAt, conflict }) => ({ id: plainId(id), createdAt, conflict }));
 }
 
+/** The links that still work. Expired ones are deleted on the way. */
+export async function activeShares(adapter: DBAdapter, projectId: string) {
+  const own = { field: 'projectId', value: projectId };
+  await adapter.deleteMany({
+    model: 'share',
+    where: [own, { field: 'expiresAt', operator: 'lte', value: new Date() }],
+  });
+  return adapter.findMany<Share>({
+    model: 'share',
+    where: [own],
+    sortBy: { field: 'createdAt', direction: 'desc' },
+  });
+}
+
 /** Drops old versions, then the cue recordings that no remaining version uses. */
 async function prune(adapter: DBAdapter, projectId: string, head: string) {
   const where = [{ field: 'projectId', value: projectId }];
@@ -163,20 +186,23 @@ async function prune(adapter: DBAdapter, projectId: string, head: string) {
     select: ['id', 'keptUntil', 'createdAt'],
     limit: 500,
   });
+  if (!older.length) return;
+  const shares = await activeShares(adapter, projectId);
+  const kept = new Set([rowId(projectId, head), ...shares.map(({ revisionId }) => revisionId)]);
   const expired = older.filter(
-    ({ id, keptUntil }) => id !== rowId(projectId, head) && !(keptUntil && keptUntil > new Date()),
+    ({ id, keptUntil }) => !kept.has(id) && !(keptUntil && keptUntil > new Date()),
   );
   if (!expired.length) return;
   await remove(adapter, 'revision', expired);
 
-  const kept = await adapter.findMany<Pick<Revision, 'content'>>({
+  const remaining = await adapter.findMany<Pick<Revision, 'content'>>({
     model: 'revision',
     where,
     select: ['content'],
     limit: 1000,
   });
   const used = new Set(
-    kept.flatMap(({ content }) =>
+    remaining.flatMap(({ content }) =>
       Object.values((JSON.parse(content) as { clips: Record<string, string> }).clips),
     ),
   );

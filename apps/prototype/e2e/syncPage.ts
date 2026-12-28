@@ -1,8 +1,6 @@
-import { idbGet, idbSet } from '../../web/src/lib/storage';
-import type { CueAudio, Project } from '../../web/src/lib/types';
 import { cloudApi } from '../src/cloudApi';
-import type { Loaded } from '../src/songContent';
 import { SongSync, type SyncOptions } from '../src/songSync';
+import { savedSong, saveSong } from '../src/studioStorage';
 import { browserStore } from '../src/syncStore';
 
 // Connects the sync engine to the storage of the Studio on this page. Studio has
@@ -13,17 +11,8 @@ async function start() {
   const options: SyncOptions = { account, api: cloudApi(account), store: browserStore() };
   let sync = await SongSync.resume(options, await saved());
 
-  async function saved(): Promise<Loaded> {
-    const project = (await idbGet<Project>('kv', 'current'))!;
-    const audio: Record<string, CueAudio> = {};
-    for (const key of Object.keys(project.audio))
-      audio[key] = (await idbGet<CueAudio>('tts', key))!;
-    return { project, audio };
-  }
-  async function keep(song: Loaded | undefined) {
-    if (!song) return;
-    for (const [key, item] of Object.entries(song.audio)) await idbSet('tts', key, item);
-    await idbSet('kv', 'current', song.project);
+  async function saved() {
+    return (await savedSong())!;
   }
   return {
     async enable() {
@@ -36,16 +25,13 @@ async function start() {
     },
     async open(title: string) {
       const songs = await options.api.list();
-      await keep(
-        await SongSync.open(
-          options,
-          songs.find((song) => song.title === title)!,
-        ),
-      );
+      const found = songs.find((song) => song.title === title)!;
+      await saveSong(await SongSync.open(options, found));
     },
     async resolve(choice: 'mine' | 'theirs' | 'both') {
       await sync!.edited(await saved());
-      await keep(await sync!.resolve(choice));
+      const song = await sync!.resolve(choice);
+      if (song) await saveSong(song);
     },
     stop: () => sync!.stop(),
     removeFromCloud: () => sync!.removeFromCloud(),

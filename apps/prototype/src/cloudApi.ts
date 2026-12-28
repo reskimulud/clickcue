@@ -26,24 +26,29 @@ export type Attempt = {
   /** The musician chose this version over the current one. */
   resolved?: boolean;
 };
+/** A link as its owner sees it later. The code is shown only once. */
+export type CloudShare = { id: string; createdAt: string; expiresAt: string };
 export type CloudProject = { id: string; localId: string; title: string; updatedAt: string };
 
 const REASONS: Record<string, Failure> = {
   UNAUTHORIZED: 'signed-out',
   ACCOUNT_CHANGED: 'signed-out',
   PROJECT_NOT_FOUND: 'removed',
+  SHARE_NOT_FOUND: 'removed',
   OUTDATED: 'outdated',
 };
 
-/** Requests to the account service on behalf of one account. */
-export function cloudApi(account: string, send: typeof fetch = (...args) => fetch(...args)) {
-  async function call<T>(path: string, body?: object): Promise<T> {
+type Send = typeof fetch;
+const browserFetch: Send = (...args) => fetch(...args);
+
+function client(root: string, identity: Record<string, string>, send: Send) {
+  return async function call<T>(path: string, body?: object): Promise<T> {
     let response: Response;
     let data: { code?: string; head?: string; missing?: string[] };
     try {
-      response = await send(`/account/projects${path}`, {
+      response = await send(`/account${root}${path}`, {
         method: body ? 'POST' : 'GET',
-        headers: { 'Content-Type': 'application/json', 'X-ClickCue-Account': account },
+        headers: { 'Content-Type': 'application/json', ...identity },
         body: body && JSON.stringify(body),
         cache: 'no-store',
         redirect: 'error',
@@ -59,8 +64,12 @@ export function cloudApi(account: string, send: typeof fetch = (...args) => fetc
     // Only the project service names a reason. Anything else is an outage.
     const code = response.status < 500 && response.status !== 429 ? data?.code : undefined;
     throw new SyncError(code ? (REASONS[code] ?? 'rejected') : 'waiting', code, data);
-  }
+  };
+}
 
+/** Requests to the account service on behalf of one account. */
+export function cloudApi(account: string, send = browserFetch) {
+  const call = client('/projects', { 'X-ClickCue-Account': account }, send);
   return {
     list: () => call<CloudProject[]>(''),
     create: (localId: string) => call<{ id: string }>('', { localId }),
@@ -70,7 +79,22 @@ export function cloudApi(account: string, send: typeof fetch = (...args) => fetc
     save: (id: string, attempt: Attempt) => call<{ head: string }>(`/${id}/revisions`, attempt),
     clip: (id: string, hash: string) => call<{ base64: string }>(`/${id}/clips/${hash}`),
     saveClip: (id: string, base64: string) => call<unknown>(`/${id}/clips`, { base64 }),
+    shares: (id: string) => call<CloudShare[]>(`/${id}/shares`),
+    share: (id: string, revision: string, days: number) =>
+      call<CloudShare & { code: string }>(`/${id}/shares`, { revision, days }),
+    revoke: (id: string, share: string) => call<unknown>(`/${id}/shares/${share}/delete`, {}),
   };
 }
 
 export type CloudApi = ReturnType<typeof cloudApi>;
+
+/** Requests for a shared version. They need its link and no account. */
+export function sharedApi(code: string, send = browserFetch) {
+  const call = client('/shared', { 'X-ClickCue-Share': code }, send);
+  return {
+    song: () => call<Omit<CloudRevision, 'createdAt'> & { expiresAt: string }>(''),
+    clip: (_project: string, hash: string) => call<{ base64: string }>(`/clips/${hash}`),
+  };
+}
+
+export type SharedApi = ReturnType<typeof sharedApi>;
