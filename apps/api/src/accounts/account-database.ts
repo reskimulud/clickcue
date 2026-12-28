@@ -35,6 +35,7 @@ export class AccountDatabase implements OnModuleDestroy {
     });
     return {
       secret,
+      client: this.client,
       google,
       database: prismaAdapter(this.client, { provider: 'postgresql', transaction: true }),
     };

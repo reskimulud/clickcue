@@ -146,7 +146,7 @@ These sizes were measured with 8 KB of audio per cue, like the demo. [Neon's fre
 
 ## Turning on sync later
 
-1. Complete the [account steps](accounts.md#turning-on-sign-in-later) and use the API’s transactional Prisma adapter.
+1. Complete the [account steps](accounts.md#account-endpoints-and-cleanup) and use the API’s transactional Prisma adapter.
 2. Port the sync engine and local storage into the web app. Keep endpoints, revisions and database access in NestJS.
 3. In `useProject`, call `resume` after `loadProject`, `edited` with each autosave, and `loadProject` with every song the engine returns. Do this at once and accept no edits in between, because the engine ignores edits after it returned a song.
 4. Call `sendWaiting` after sign-in, so songs closed before their last edit arrived are sent.
