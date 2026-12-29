@@ -6,13 +6,13 @@ Design decision for [#37](https://github.com/reskimulud/clickcue/issues/37), par
 
 **Approach.** Sync whole versions of a song. Every version names the version it was edited from, and the server makes it current only if that one still is. Any other version is a conflict that the musician settles. Nothing is merged or overwritten automatically.
 
-**Local testing only.** The [Studio controls](../../apps/web/src/components/studio/account/SyncPanel.tsx) require the account proxy, the local sync switch and a loopback hostname. Public activation waits for conflict recovery and release testing.
+**Local testing only.** The [Studio controls](../../apps/web/src/components/studio/account/SyncPanel.tsx) require the account proxy, the local sync switch and a loopback hostname. Public activation waits for release testing.
 
 The [prototype](../../apps/prototype/src/songSync.ts) remains the reference for the browser queue and conflict controls. The production web client and NestJS storage API are separate from it.
 
 ## Project API
 
-For isolated tests, complete [account setup](../local-development.md), set `SYNC_ENABLED=true` only on the API, and restart. The default, disabled and preview states return 404 for the project routes. Other account endpoints still work. Leave the switch off in production until Studio supports conflict recovery.
+For isolated tests, complete [account setup](../local-development.md), set `SYNC_ENABLED=true` only on the API, and restart. The default, disabled and preview states return 404 for the project routes. Other account endpoints still work. Leave the switch off in production until release testing is complete.
 
 The [web client](../../apps/web/src/lib/cloudApi.ts) calls the [NestJS controller](../../apps/api/src/accounts/project.controller.ts) through the Studio origin. Every request needs the signed-in session and its user ID in `X-ClickCue-Account`. A different signed-in account returns `ACCOUNT_CHANGED` (409). POSTs require JSON and the matching origin. Use the paths below under `/account/projects`.
 
@@ -183,7 +183,9 @@ Follow [local setup](../local-development.md#optional-song-sync). The launcher d
 
 [SongSync](../../apps/web/src/lib/songSync.ts) persists an attempt before sending it. Only missing cue clips are uploaded. If one has also disappeared from the local cache, the next attempt keeps its cue without the missing audio. A remote change never replaces the open song. The dialog reports newer versions, conflicts, storage limits and failures. It offers retry, local disconnection and separately confirmed deletion of the cloud copy.
 
-Before public activation, add cloud browsing, a local backup prompt, version recovery and conflict choices in both languages. Verify quota handling, cleanup and rollback on the deployed service and repeat offline and playback checks on real devices.
+[CloudPanel](../../apps/web/src/components/studio/account/CloudPanel.tsx) shows the saved time and offers a local `.mcue` backup before replacement. [CloudLibrary](../../apps/web/src/lib/cloudLibrary.ts) checks the head before and after fetching a song, verifies cue audio by hash and rejects stale selections. It journals late edits before accepting the other version. **Keep both** links the original to the cloud version and queues the local edits under a new song ID in the same transaction. **Restore as copy** opens a new local song without changing the cloud head.
+
+Before public activation, verify quota handling, cleanup and rollback on the deployed service and repeat offline and playback checks on real devices.
 
 ## Rollback
 
@@ -193,6 +195,6 @@ Turn off the server setting. Devices treat a missing service as `waiting`, keep 
 
 [Server tests](../../apps/prototype/tests/projects.test.ts) cover ownership, simultaneous versions, a failed save, outdated apps, limits, retention and deletion. [Device tests](../../apps/prototype/tests/sync.test.ts) cover the three conflict choices, lost responses, edits during a download, outages, account changes, two tabs and turning sync off. [Browser tests](../../apps/prototype/e2e/sync.spec.ts) edit one song offline in two copies of the production Studio, recover both versions, reconnect a renamed recording and compare every sent field with the list above. See [how to run them](../testing.md#cloud-prototype). Simultaneous saves, history limits and deletion also passed on PostgreSQL through PGlite in a throwaway script.
 
-[Production tests](../../apps/api/tests/revisions.integration.ts) exercise independent PostgreSQL pools, replay, failure after a head update, recovery, ownership, deletion and clip limits. [Storage tests](../../apps/api/tests/storage.integration.ts) cover quota races between songs, per-owner throttling across addresses and cleanup during an uncommitted save. [Client tests](../../apps/web/tests/cloudApi.test.ts) capture synthetic requests and check the permitted fields and MP3 downloads.
+[Production tests](../../apps/api/tests/revisions.integration.ts) exercise independent PostgreSQL pools, replay, failure after a head update, recovery, ownership, deletion and clip limits. [Storage tests](../../apps/api/tests/storage.integration.ts) cover quota races between songs, per-owner throttling across addresses and cleanup during an uncommitted save. [Client tests](../../apps/web/tests/cloudApi.test.ts) capture synthetic requests and check the permitted fields and MP3 downloads. [Recovery tests](../../apps/web/tests/cloudRecovery.test.ts) delay downloads and writes. [Studio browser tests](../../apps/web/e2e/cloud-recovery.spec.ts) exercise recovery across two browser profiles and two tabs.
 
 **Remaining release checks.** Physical phones and tablets, Safari and Firefox, and a hosted database. The browser tests call the engine from a script, because Studio has no controls for it yet.

@@ -76,7 +76,11 @@ With accounts configured, set `SYNC_ENABLED=true` in `apps/api/.env` and restart
 
 Open **Account → Set up sync** in Studio. Review which data leaves your device, then choose **Sync this song**. Repeat only for songs you want to sync. Look in **Account** for status, retry, stop and cloud deletion. Stopping keeps the cloud copy. Deleting it also deletes its history. Both actions keep the local song.
 
-Use a test account and keep a local `.mcue` backup. Studio reports newer versions and conflicts without loading them. Cloud browsing and conflict recovery are still pending. Keep sync disabled on public deployments. See the [sync design](cloud/sync.md).
+Use a test account. Stop playback and return to the editor. Choose **Account → Cloud songs** to open a song from another device. Check the saved time and download a local `.mcue` backup before replacing the open song. Updates wait for **Load update**.
+
+If two devices edited the song, choose **Keep mine** to publish the open version, **Use theirs** to load the cloud version, or **Keep both** to continue editing a separate synced song. Use **Version history → Restore as copy** to recover either version with its cue audio. The copy stays local until you enable sync for it. Reconnect any missing reference recording with the same file, even if you renamed it.
+
+Keep sync disabled on public deployments. See the [sync design](cloud/sync.md).
 
 ## Optional HTTPS with Caddy
 

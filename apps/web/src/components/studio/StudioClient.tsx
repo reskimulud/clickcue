@@ -91,7 +91,15 @@ function Studio({ state }: { state: StudioProject }) {
         tt={tt}
       >
         {process.env.CLICKCUE_ACCOUNTS === 'on' && (
-          <AccountControls tt={tt} state={state} backup={files.saveMcue} />
+          <AccountControls
+            tt={tt}
+            state={state}
+            backup={files.saveMcue}
+            openCloud={
+              playback.mode === 'editor' && !playback.playing ? files.openCloud : undefined
+            }
+            locale={locale}
+          />
         )}
       </StudioHeader>
       {playback.failure ? (

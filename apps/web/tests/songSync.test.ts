@@ -213,3 +213,28 @@ test('an evicted clip leaves the cue text and every other edit in the next revis
   assert.deepEqual(song.record.local.clips, {});
   assert.equal(cue.audioKey, 'one');
 });
+
+test('a rejected resolution keeps the conflict and a lost acknowledgement retries the same choice', async () => {
+  const { song, api } = await fixture();
+  const head = newId();
+  song.record.conflict = head;
+  api.save = async () => {
+    throw new SyncError('rejected', 'STORAGE_QUOTA_EXCEEDED');
+  };
+  await assert.rejects(song.resolve(head, true), /STORAGE_QUOTA_EXCEEDED/);
+  assert.equal(song.record.conflict, head);
+  assert.equal(song.pending, false);
+  const requests: Attempt[] = [];
+  api.save = async (_id, body) => {
+    requests.push(body);
+    if (requests.length === 1) throw new SyncError('waiting');
+    return { head: body.id };
+  };
+  await assert.rejects(song.resolve(head, true), /waiting/);
+  assert.equal(song.pending, true);
+  assert.equal(await song.run(), 'synced');
+  assert.equal(requests[0].parent, head);
+  assert.equal(requests[0].resolved, true);
+  assert.deepEqual(requests[1], requests[0]);
+  assert.equal(song.record.conflict, undefined);
+});
