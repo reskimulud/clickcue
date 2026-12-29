@@ -1,11 +1,25 @@
 import type { CloudSong } from './song.js';
-import type { Change } from '../mcp/draft.dto.js';
-
-export type { Change };
 
 type Song = CloudSong['song'];
 type Section = Song['sections'][number];
 type Cue = Song['cues'][number] & { audioKey?: string };
+
+// Studio builds with only the wire contracts. Keep the Zod DTO on the API side.
+type SectionFields = Pick<Section, 'name' | 'bpm' | 'beatsPerBar' | 'bars' | 'subdivision'> & {
+  beatUnit: 4 | 8;
+};
+type CueFields = Pick<Cue, 'bar' | 'beat' | 'tick' | 'text'> & {
+  section: string;
+  language: string;
+};
+export type Change =
+  | ({ action: 'add_section'; id: string; after: string | null } & SectionFields)
+  | ({ action: 'update_section'; id: string } & Partial<SectionFields>)
+  | { action: 'move_section'; id: string; after: string | null }
+  | { action: 'remove_section'; id: string }
+  | ({ action: 'add_cue' } & CueFields)
+  | ({ action: 'update_cue'; id: string } & Partial<CueFields>)
+  | { action: 'remove_cue'; id: string };
 
 type Code =
   | 'UNKNOWN_SECTION'
