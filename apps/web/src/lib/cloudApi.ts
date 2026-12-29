@@ -46,9 +46,10 @@ function failure(status: number, data: { code?: string; head?: string; missing?:
   return new SyncError('rejected', data.code, { head: data.head, missing: data.missing });
 }
 
-export function cloudApi(account: string, send: typeof fetch = fetch) {
+export function cloudApi(account: string, send: typeof fetch = fetch, session?: AbortSignal) {
   async function call<T>(suffix: string, body?: object): Promise<T> {
     try {
+      const timeout = AbortSignal.timeout(30_000);
       const response = await send('/account/projects' + suffix, {
         method: body ? 'POST' : 'GET',
         headers: { 'Content-Type': 'application/json', 'X-ClickCue-Account': account },
@@ -56,7 +57,7 @@ export function cloudApi(account: string, send: typeof fetch = fetch) {
         credentials: 'same-origin',
         cache: 'no-store',
         redirect: 'error',
-        signal: AbortSignal.timeout(30_000),
+        signal: session ? AbortSignal.any([session, timeout]) : timeout,
       });
       if (response.status === 401) throw new SyncError('signed-out');
       const data = await response.json();

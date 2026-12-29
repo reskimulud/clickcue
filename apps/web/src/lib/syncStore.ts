@@ -15,6 +15,7 @@ export type SyncRecord = {
   attempt?: Attempt & { digest: string };
   unknownBase?: boolean;
   conflict?: string;
+  archived?: string;
   removed?: boolean;
 };
 
@@ -24,6 +25,12 @@ export type SyncStore = {
   list(account: string): Promise<SyncRecord[]>;
   add(record: SyncRecord): Promise<void>;
   change(record: SyncRecord, patch: Partial<SyncRecord>): Promise<SyncRecord>;
+  adopt(
+    previous: SyncRecord | undefined,
+    next: SyncRecord,
+    valid: () => boolean,
+    copy?: SyncRecord,
+  ): Promise<void>;
   remove(record: SyncRecord): Promise<void>;
   clear(account: string): Promise<void>;
   audio(key: string): Promise<CueAudio | undefined>;
@@ -51,22 +58,32 @@ async function songs<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) 
 
 const range = (account: string) => IDBKeyRange.bound([account], [account, []]);
 
-// Read and patch in one transaction. A late network response cannot replace
-// newer local edits, revive a stopped link or recreate a deleted account.
+export class LinkChanged extends Error {}
+
+function matches(saved: SyncRecord | undefined, expected: SyncRecord | undefined) {
+  if (!saved || !expected) return saved === expected;
+  return (
+    saved.link === expected.link &&
+    saved.project === expected.project &&
+    saved.base === expected.base &&
+    saved.attempt?.id === expected.attempt?.id &&
+    saved.digest === expected.digest &&
+    saved.conflict === expected.conflict &&
+    saved.removed === expected.removed
+  );
+}
+
+// A second tab may have edited, stopped sync or switched to another version
+// during a download. Compare and write inside the same transaction.
 async function modify(record: SyncRecord, patch?: Partial<SyncRecord>) {
   const key = [record.account, record.localId];
+  let stale = false;
   const current = await songs('readwrite', (store) => {
     const read: IDBRequest<SyncRecord | undefined> = store.get(key);
     read.onsuccess = () => {
       const saved = read.result;
-      if (
-        !saved ||
-        saved.link !== record.link ||
-        saved.base !== record.base ||
-        saved.attempt?.id !== record.attempt?.id ||
-        saved.digest !== record.digest
-      ) {
-        store.transaction.abort();
+      if (!matches(saved, record)) {
+        stale = true;
         return;
       }
       if (patch) store.put({ ...saved, ...patch }, key);
@@ -74,6 +91,7 @@ async function modify(record: SyncRecord, patch?: Partial<SyncRecord>) {
     };
     return read;
   });
+  if (stale) throw new LinkChanged();
   return { ...current!, ...patch };
 }
 
@@ -88,6 +106,22 @@ export const browserStore: SyncStore = {
     await songs('readwrite', (store) => store.add(record, [record.account, record.localId]));
   },
   change: modify,
+  async adopt(previous, next, valid, copy) {
+    const key = [next.account, next.localId];
+    let accepted = false;
+    await songs('readwrite', (store) => {
+      const read = store.get(key);
+      read.onsuccess = () => {
+        if (!valid() || !matches(read.result, previous)) return;
+        store.put(next, key);
+        if (copy) store.add(copy, [copy.account, copy.localId]);
+        store.put(next.account, 'last');
+        accepted = true;
+      };
+      return read;
+    });
+    if (!accepted) throw new LinkChanged();
+  },
   async remove(record) {
     await modify(record);
   },

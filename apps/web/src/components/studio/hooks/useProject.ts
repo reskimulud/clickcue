@@ -14,7 +14,7 @@ import { SAVE_KEY, useProjectSave } from './useProjectSave';
 export function useProject() {
   const history = useProjectHistory();
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('off');
-  // Keep public activation gated until Studio has conflict recovery.
+  // Keep public activation gated until release testing.
   const [sync] = useState(() =>
     process.env.CLICKCUE_SYNC === 'on' &&
     typeof window !== 'undefined' &&
@@ -37,7 +37,11 @@ export function useProject() {
     revision: number;
   } | null>(null);
   const loadProject = useCallback(
-    async (next: Project, audio: Record<string, CueAudio>) => {
+    async (
+      next: Project,
+      audio: Record<string, CueAudio>,
+      connected: Record<string, File> = {},
+    ) => {
       session.current?.controller.abort();
       const controller = new AbortController();
       const pending = new Set(next.song.references.map((track) => track.sha256));
@@ -46,7 +50,13 @@ export function useProject() {
       reset(next);
       setRenders(new Map());
       setAudioMap(audio);
-      setRefFiles({});
+      setRefFiles(
+        Object.fromEntries(
+          Object.entries(connected).filter(([hash, file]) =>
+            next.song.references.some((track) => track.sha256 === hash && track.size === file.size),
+          ),
+        ),
+      );
       const resolved = await restoreReferences(next.song.references, controller.signal);
       if (controller.signal.aborted) return;
       for (const key of Object.keys(resolved)) if (!pending.has(key)) delete resolved[key];
@@ -103,7 +113,7 @@ export function useProject() {
     };
   }, [loadProject]);
 
-  const flushSave = useProjectSave(project, audioMap, dragging, sync);
+  const { flushSave, persistCloud } = useProjectSave(project, audioMap, dragging, sync);
 
   function saveRender(cue: Cue, key: string, item: CueAudio) {
     setAudioMap((prev) => ({ ...prev, [key]: item }));
@@ -131,6 +141,7 @@ export function useProject() {
         audioMap,
         saveRender,
         flushSave,
+        persistCloud,
         sync,
         syncStatus,
         refFiles,

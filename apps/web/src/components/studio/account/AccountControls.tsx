@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import CloudPanel, { type CloudActions } from './CloudPanel';
 import SyncPanel from './SyncPanel';
 import { useAccount } from '../hooks/useAccount';
 import type { StudioProject } from '../hooks/useProject';
 import type { Translate } from '../types';
 
-type Props = { tt: Translate; state: StudioProject; backup: () => void };
+type Props = { tt: Translate; state: StudioProject } & Omit<CloudActions, 'close'>;
 type Account = ReturnType<typeof useAccount>;
 
 function Person() {
@@ -60,7 +61,9 @@ function AccountPanel({
   tt,
   account,
   state,
+  cloud,
 }: {
+  cloud: CloudActions;
   tt: Translate;
   account: Account;
   state: StudioProject;
@@ -126,6 +129,16 @@ function AccountPanel({
               tt={tt}
             />
           )}
+          {state.sync && (
+            <CloudPanel
+              key={state.project.id}
+              sync={state.sync}
+              status={state.syncStatus}
+              current={state.project.id}
+              tt={tt}
+              {...cloud}
+            />
+          )}
           <button type="button" className="btn subtle" onClick={() => setMode('switch')}>
             {tt('account.switch')}
           </button>
@@ -148,7 +161,7 @@ function AccountPanel({
   );
 }
 
-export default function AccountControls({ tt, state, backup }: Props) {
+export default function AccountControls({ tt, state, backup, locale, openCloud }: Props) {
   const account = useAccount(state.flushSave, state.sync);
   const { user, message, busy } = account;
   const dialog = useRef<HTMLDialogElement>(null);
@@ -207,7 +220,13 @@ export default function AccountControls({ tt, state, backup }: Props) {
         )}
         <fieldset disabled={busy} aria-label={tt('account.title')}>
           {open && (
-            <AccountPanel key={user?.id ?? 'guest'} tt={tt} account={account} state={state} />
+            <AccountPanel
+              key={user?.id ?? 'guest'}
+              tt={tt}
+              account={account}
+              state={state}
+              cloud={{ backup, locale, openCloud, close: () => dialog.current?.close() }}
+            />
           )}
         </fieldset>
         <footer>

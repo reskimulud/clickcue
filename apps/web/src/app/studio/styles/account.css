@@ -177,3 +177,68 @@
 .account-trigger[data-sync]:not([data-sync='off'], [data-sync='synced']) svg {
   color: var(--warn);
 }
+
+.cloud-library {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+
+.cloud-library > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cloud-library .btn {
+  flex: 1 1 auto;
+}
+
+.cloud-library [aria-expanded='true'] {
+  border-color: var(--primary);
+  color: var(--primary-text);
+}
+
+.cloud-library ul {
+  margin: 0;
+  padding: 0 10px;
+  list-style: none;
+  max-height: min(40dvh, 320px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg-deep);
+  border-radius: var(--radius-sm);
+}
+
+.cloud-library li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+}
+
+.cloud-library li + li {
+  border-top: 1px solid var(--border-strong);
+}
+
+.cloud-library li > span {
+  flex: 1 1 55%;
+  min-width: 0;
+}
+
+.cloud-library li .btn,
+.cloud-library small {
+  max-width: 45%;
+  flex: 0 0 auto;
+}
+
+.cloud-library time,
+.cloud-library small {
+  display: block;
+  color: #cbd5e1;
+  font-size: 13px;
+}
+
+.cloud-library [role='alert'] {
+  color: var(--warn);
+}

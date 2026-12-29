@@ -1,3 +1,4 @@
+import type { Loaded } from '@/lib/songSync';
 import type { StudioSync } from '@/lib/studioSync';
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import { cleanProject } from '@/lib/mcue';
@@ -18,8 +19,7 @@ export function useProjectSave(
   const timer = useRef<number | undefined>(undefined);
 
   const save = useCallback(
-    (redirect: boolean) => {
-      const snapshot = current.current;
+    (redirect: boolean, snapshot = current.current) => {
       const queued = sync?.flush();
       const write = writes.current.then(async () => {
         if (!snapshot || typeof indexedDB === 'undefined') throw new Error('Storage unavailable');
@@ -57,7 +57,7 @@ export function useProjectSave(
     return () => document.removeEventListener('visibilitychange', hide);
   }, [save, sync]);
 
-  return useCallback(async () => {
+  const flushSave = useCallback(async () => {
     // A render or import may finish while the transaction is running.
     let saved;
     do {
@@ -67,4 +67,11 @@ export function useProjectSave(
     } while (saved !== current.current);
     return () => saved === current.current;
   }, [save]);
+
+  // Serialize the incoming song and its MP3s behind any older metadata write.
+  function persistCloud(next: Loaded) {
+    window.clearTimeout(timer.current);
+    return save(true, next);
+  }
+  return { flushSave, persistCloud };
 }

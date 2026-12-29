@@ -1,3 +1,4 @@
+import type { Loaded } from '@/lib/songSync';
 import { validateCueKeys } from '@/lib/cueRenders';
 import { useEffect, useRef } from 'react';
 import { createDefaultProject } from '@/lib/types';
@@ -65,7 +66,14 @@ export function useProjectFiles(
     }
   }
 
-  return { mcueInputRef, newProject, saveMcue, openMcueFile };
+  function openCloud(next: Loaded) {
+    openRequest.current++;
+    resetEditor();
+    void loadProject(next.project, next.audio, state.refFiles);
+    void state.persistCloud(next).catch(() => notify(tt('account.saveFailed'), 'err'));
+  }
+
+  return { mcueInputRef, newProject, saveMcue, openMcueFile, openCloud };
 }
 
 export type ProjectFiles = ReturnType<typeof useProjectFiles>;

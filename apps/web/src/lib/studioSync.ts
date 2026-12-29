@@ -1,8 +1,8 @@
 import { cloudApi } from './cloudApi';
-import { describe, failure, SongSync, type Loaded, type SyncStatus } from './songSync';
+import { describe, failure, type Loaded, type SyncStatus } from './songSync';
 import { scheduleSync } from './syncSchedule';
-import { browserStore } from './syncStore';
-import { newId } from './types';
+import { browserStore, LinkChanged } from './syncStore';
+import { CloudLibrary, type Selection } from './cloudLibrary';
 
 // Keep one open snapshot and a durable queue for every opted-in song. Only
 // confirmed sessions may send. An outage can still journal local changes.
@@ -10,20 +10,19 @@ export class StudioSync {
   private owner = '';
   private current?: Loaded;
   private saved?: Loaded;
-  private stopping?: SongSync;
-  private links = new Map<string, SongSync>();
+  private busy = false;
+  private library?: CloudLibrary;
   private writes = Promise.resolve();
   private schedule?: ReturnType<typeof scheduleSync>;
   private controller?: AbortController;
   private running?: Promise<boolean>;
   private epoch = 0;
   private version = 0;
-  private api?: ReturnType<typeof cloudApi>;
 
   constructor(private readonly show: (status: SyncStatus) => void) {}
 
   private get link() {
-    return this.current && this.links.get(this.current.project.id);
+    return this.current && this.library?.links.get(this.current.project.id);
   }
 
   private queue(work: () => Promise<void>) {
@@ -61,7 +60,7 @@ export class StudioSync {
     if (this.owner && open && open !== this.saved) {
       this.saved = open;
       void this.queue(async () => {
-        const song = this.links.get(open.project.id);
+        const song = this.library?.links.get(open.project.id);
         if (!song || song.record.removed) return;
         try {
           await song.edited(open);
@@ -77,14 +76,14 @@ export class StudioSync {
   // Older Studio builds or a different account may have saved a different
   // local version. Never silently replace an owner's queued snapshot on login.
   private async compare(open: Loaded) {
-    const song = this.link;
+    const song = this.library?.links.get(open.project.id);
     if (song) song.mismatch = (await describe(open)).digest !== song.record.digest;
   }
 
   private resume(open: Loaded) {
     const version = this.version;
     void this.queue(async () => {
-      const song = this.links.get(open.project.id);
+      const song = this.library?.links.get(open.project.id);
       if (version !== this.version) return;
       await this.compare(open);
       if (version !== this.version) return;
@@ -98,8 +97,7 @@ export class StudioSync {
     this.controller?.abort();
     this.epoch++;
     this.schedule = undefined;
-    this.api = undefined;
-    this.links.clear();
+    this.library = undefined;
     this.owner = '';
     this.saved = this.current;
     this.show('off');
@@ -147,22 +145,16 @@ export class StudioSync {
     const epoch = this.epoch;
     const controller = new AbortController();
     this.controller = controller;
-    const api = cloudApi(owner, (url, init) =>
-      fetch(url, {
-        ...init,
-        signal: AbortSignal.any([controller.signal, init!.signal!]),
-      }),
-    );
-    this.api = api;
+    const api = cloudApi(owner, fetch, controller.signal);
+    const library = new CloudLibrary(owner, api, browserStore);
+    this.library = library;
     return this.queue(async () => {
-      const records = await browserStore.list(owner);
+      await library.start();
       if (epoch !== this.epoch) return;
-      for (const record of records)
-        this.links.set(record.localId, new SongSync(browserStore, api, record));
       if (this.saved) await this.compare(this.saved);
       if (epoch !== this.epoch) return;
       if (online) {
-        await browserStore.remember(records.length ? owner : '');
+        await browserStore.remember(library.links.size ? owner : '');
         if (epoch !== this.epoch) return;
         this.schedule = scheduleSync(() => this.run(), window, document);
       }
@@ -172,71 +164,76 @@ export class StudioSync {
 
   private run() {
     const epoch = this.epoch;
-    const work = async () => {
-      await this.flush();
-      if (epoch !== this.epoch) return false;
-      const current = this.link;
+    const active = () => this.epoch === epoch && !this.busy;
+    return (this.running = this.flush().then(() => {
+      if (!active() || !this.library || !this.saved) return false;
       const version = this.version;
-      let retry = false;
-      const records = [...this.links.values()].filter((song) => song !== current && song.pending);
-      if (current) records.unshift(current);
-      for (const song of records) {
-        if (epoch !== this.epoch) return false;
-        if (song === this.stopping || (song === current && !this.saved)) continue;
-        const status = await song.run().catch(failure);
-        if (status === 'waiting') retry = true;
-        if (version === this.version && this.link === song)
-          this.show(song.mismatch && status === 'synced' ? 'conflict' : status);
-        if (status === 'signed-out') break;
-      }
-      return retry;
-    };
-    return (this.running = work());
+      return this.library.send(
+        this.link,
+        (status) => {
+          if (version === this.version) this.show(status);
+        },
+        active,
+      );
+    }));
   }
 
-  private async stop(song: SongSync, open: Loaded, remove: boolean) {
-    const epoch = this.epoch;
+  async list() {
+    await this.writes;
+    if (!this.schedule || !this.library) throw new LinkChanged();
+    return this.library.list();
+  }
+
+  async history() {
+    await this.writes;
+    if (!this.schedule || !this.library || !this.link?.record.project) throw new LinkChanged();
+    return this.library.history(this.link.record.project);
+  }
+
+  async recover(selection: Selection, signal: AbortSignal, load: (next: Loaded) => void) {
+    const open = this.current;
+    const library = this.library;
+    const version = this.version;
+    const valid = () => !signal.aborted && this.version === version && this.library === library;
+    if (this.busy || !open || !library || !this.schedule) throw new LinkChanged();
+    this.busy = true;
     try {
-      this.stopping = song;
       await this.running;
-      if (epoch !== this.epoch) return;
-      await song.stop(remove);
-      if (epoch !== this.epoch) return;
-      this.links.delete(open.project.id);
-      if (!this.links.size) await browserStore.remember('');
-      if (open === this.current) this.show('off');
+      await this.flush();
+      if (!valid() || !this.saved) throw new LinkChanged();
+      const next = await library.recover(selection, open, signal, valid);
+      if (!valid()) throw new LinkChanged();
+      if (next) load(next);
     } finally {
-      this.stopping = undefined;
+      this.busy = false;
+      this.schedule?.now();
     }
   }
 
   async action(action: 'enable' | 'retry' | 'stop' | 'delete') {
     const open = this.current;
     const epoch = this.epoch;
-    if (!open || !this.owner || !this.api) return;
+    if (this.busy || !open || !this.owner || !this.library) return;
     try {
       await this.flush();
       if (epoch !== this.epoch || open !== this.current) return;
       const song = this.link;
       if (!song && action !== 'enable') return;
       if (action === 'enable' && !song) {
-        const content = await describe(open);
-        if (epoch !== this.epoch || open !== this.current || !this.api) return;
-        const record = {
-          account: this.owner,
-          localId: open.project.id,
-          project: '',
-          link: newId(),
-          base: '',
-          sent: '',
-          ...content,
-        };
-        await browserStore.add(record);
-        if (epoch !== this.epoch) return;
-        this.links.set(record.localId, new SongSync(browserStore, this.api, record));
-        await browserStore.remember(this.owner);
+        const valid = () => epoch === this.epoch && this.current === open;
+        await this.library.enable(open, valid);
+        if (!valid()) return;
       } else if (song && (action === 'stop' || action === 'delete')) {
-        return await this.stop(song, open, action === 'delete');
+        this.busy = true;
+        try {
+          await this.running;
+          if (epoch !== this.epoch) return;
+          await this.library.stop(song, action === 'delete');
+          if (open === this.current && epoch === this.epoch) this.show('off');
+        } finally {
+          this.busy = false;
+        }
+        return;
       }
       if (this.saved) this.show('waiting');
       this.schedule?.now();

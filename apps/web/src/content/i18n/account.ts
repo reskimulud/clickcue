@@ -1,5 +1,35 @@
 export const en = {
   'account.title': 'Account',
+  'sync.changed': 'The song changed. Reopen the list and check the latest version.',
+  'cloud.songs': 'Cloud songs',
+  'cloud.history': 'Version history',
+  'cloud.historyCopy': 'Restore as copy',
+  'cloud.saved': 'Saved %s',
+  'cloud.latest': 'Latest version',
+  'cloud.previous': 'Earlier version',
+  'cloud.alternate': 'Conflicting version',
+  'cloud.current': 'Open now',
+  'cloud.empty': 'No songs in this account yet.',
+  'cloud.wait': 'Stop playback and return to the editor to compare versions.',
+  'cloud.unavailable': 'Can’t reach the cloud. Your song is still here. Try again when connected.',
+  'cloud.loading': 'Loading…',
+  'cloud.open': 'Open song',
+  'cloud.update': 'Load update',
+  'cloud.mine': 'Keep mine',
+  'cloud.theirs': 'Use theirs',
+  'cloud.both': 'Keep both',
+  'cloud.info.open':
+    'Replace the open song and sync this song on this device? Back up the open song first.',
+  'cloud.info.update':
+    'Load the cloud version in place of your open song? You can back up your song first.',
+  'cloud.info.mine':
+    'Make your open song the latest cloud version? The other version stays in history.',
+  'cloud.info.theirs':
+    'Replace your song with the cloud version? Your edits stay in version history.',
+  'cloud.info.both':
+    'Keep the original in the cloud and continue with your edits as a separate synced song.',
+  'cloud.info.history':
+    'Open this version as a new local song? Back up the open song first. The cloud version stays unchanged.',
   'account.syncFailed': 'Couldn’t update the sync queue on this device. Check browser storage.',
   'sync.title': 'Song sync',
   'sync.untitled': 'Untitled song',
@@ -19,7 +49,7 @@ export const en = {
   'sync.storage':
     'Couldn’t save the sync queue. Download a .mcue backup and check browser storage.',
   'sync.update': 'A newer cloud version is available. Your open song hasn’t changed.',
-  'sync.conflict': 'This song has different versions. Sync is paused. Save a .mcue backup.',
+  'sync.conflict': 'This song has different versions. Sync is paused until you choose a version.',
   'sync.retry': 'Retry sync',
   'sync.stop': 'Stop sync',
   'sync.info.stop':
@@ -75,6 +105,35 @@ export const en = {
 
 export const id: Record<keyof typeof en, string> = {
   'account.title': 'Akun',
+  'sync.changed': 'Lagu berubah. Buka lagi daftar lagu dan periksa versi terbaru.',
+  'cloud.songs': 'Lagu di cloud',
+  'cloud.history': 'Riwayat versi',
+  'cloud.historyCopy': 'Pulihkan salinan',
+  'cloud.saved': 'Disimpan %s',
+  'cloud.latest': 'Versi terbaru',
+  'cloud.previous': 'Versi sebelumnya',
+  'cloud.alternate': 'Versi yang bentrok',
+  'cloud.current': 'Sedang dibuka',
+  'cloud.empty': 'Belum ada lagu di akun ini.',
+  'cloud.wait': 'Hentikan pemutaran dan kembali ke editor untuk membandingkan versi.',
+  'cloud.unavailable': 'Cloud tidak dapat diakses. Lagumu tetap di sini. Coba lagi saat terhubung.',
+  'cloud.loading': 'Memuat…',
+  'cloud.open': 'Buka lagu',
+  'cloud.update': 'Muat pembaruan',
+  'cloud.mine': 'Pakai versi saya',
+  'cloud.theirs': 'Pakai versi cloud',
+  'cloud.both': 'Simpan keduanya',
+  'cloud.info.open':
+    'Ganti lagu yang terbuka dan sinkronkan lagu ini di perangkat ini? Cadangkan dulu lagu yang terbuka.',
+  'cloud.info.update':
+    'Ganti lagu yang terbuka dengan versi cloud? Kamu bisa mencadangkan lagumu dulu.',
+  'cloud.info.mine':
+    'Jadikan lagu yang terbuka sebagai versi terbaru di cloud? Versi lainnya tetap ada di riwayat.',
+  'cloud.info.theirs': 'Ganti lagumu dengan versi cloud? Perubahanmu tetap ada di riwayat versi.',
+  'cloud.info.both':
+    'Pertahankan lagu asli di cloud dan lanjutkan editanmu sebagai lagu terpisah yang juga disinkronkan.',
+  'cloud.info.history':
+    'Buka versi ini sebagai lagu lokal baru? Cadangkan dulu lagu yang terbuka. Versi cloud tetap sama.',
   'account.syncFailed': 'Antrean sinkronisasi gagal diperbarui. Periksa penyimpanan browser.',
   'sync.title': 'Sinkronisasi lagu',
   'sync.untitled': 'Lagu tanpa judul',
@@ -95,7 +154,7 @@ export const id: Record<keyof typeof en, string> = {
   'sync.storage':
     'Antrean sinkronisasi gagal disimpan. Unduh cadangan .mcue dan periksa penyimpanan browser.',
   'sync.update': 'Ada versi baru di cloud. Lagu yang terbuka belum berubah.',
-  'sync.conflict': 'Ada dua versi lagu ini. Sinkronisasi dijeda. Simpan cadangan .mcue.',
+  'sync.conflict': 'Ada dua versi lagu ini. Sinkronisasi dijeda sampai kamu memilih versi.',
   'sync.retry': 'Coba sinkronkan lagi',
   'sync.stop': 'Hentikan sinkronisasi',
   'sync.info.stop':
