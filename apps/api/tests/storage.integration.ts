@@ -15,10 +15,8 @@ test('two songs compete for the last bytes including history, pins and pending c
   const head = attempt(first.id);
   head.song.title = '歌';
   for (const edit of [first, head]) assert.equal((await a.send(save, edit)).statusCode, 200);
-  await db.revision.update({
-    where: { projectId_id: { projectId: id, id: first.id } },
-    data: { sharedUntil: new Date(Date.now() + 86400000) },
-  });
+  process.env.SHARING_ENABLED = 'true';
+  assert.equal((await a.send(path + '/shares', { revision: first.id })).statusCode, 200);
   const history = await db.revision.aggregate({ where: { projectId: id }, _sum: { size: true } });
   const mb = 1024 * 1024;
   for (let i = 0; i < 32; i++) {

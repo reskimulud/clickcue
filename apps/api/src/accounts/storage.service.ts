@@ -1,5 +1,5 @@
-import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma, Project } from '@prisma/client';
 import { AccountDatabase } from './account-database.js';
 
 const limitBytes = 32 * 1024 * 1024;
@@ -9,6 +9,16 @@ const uploadGrace = 24 * 60 * 60 * 1000;
 @Injectable()
 export class StorageService {
   constructor(@Inject(AccountDatabase) private readonly store: AccountDatabase) {}
+
+  async lockProject(tx: Prisma.TransactionClient, userId: string, id: string) {
+    // Different songs still draw from one account budget.
+    await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${userId} FOR UPDATE`;
+    const [project] = await tx.$queryRaw<Pick<Project, 'head' | 'schema'>[]>`
+      SELECT "head", "schema" FROM "project"
+      WHERE "id" = ${id} AND "userId" = ${userId} FOR UPDATE`;
+    if (!project) throw new NotFoundException({ code: 'PROJECT_NOT_FOUND' });
+    return project;
+  }
 
   // Writers take the owner's lock before the project lock. Count the rows that
   // would commit, so retries, pruning and cascading deletes need no counter repair.
@@ -46,6 +56,21 @@ export class StorageService {
         AND (r."sharedUntil" IS NULL OR r."sharedUntil" <= now())`;
   }
 
+  // Caller holds the project locks. A shorter link must never shorten a longer
+  // one. Recompute after removal too, including when the final link disappears.
+  async refreshSharePins(tx: Prisma.TransactionClient, ids: string[]) {
+    await tx.$executeRaw`
+      UPDATE revision r SET "sharedUntil" = (
+        SELECT max(s."expiresAt") FROM "share" s
+        WHERE s."projectId" = r."projectId" AND s."revisionId" = r.id AND s."expiresAt" > now()
+      )
+      WHERE r."projectId" = ANY(${ids}::text[]) AND (
+        r."sharedUntil" IS NOT NULL OR EXISTS (
+          SELECT 1 FROM "share" s WHERE s."projectId" = r."projectId" AND s."revisionId" = r.id
+        )
+      )`;
+  }
+
   async cleanup() {
     const db = this.store.required.client;
     const cutoff = new Date(Date.now() - uploadGrace);
@@ -56,11 +81,17 @@ export class StorageService {
         // we acquired the lock. Busy songs wait for the next sweep.
         const projects = await tx.$queryRaw<{ id: string }[]>`
           SELECT id FROM project p WHERE id > ${cursor} AND (
-            EXISTS (SELECT 1 FROM clip WHERE "projectId" = p.id AND "createdAt" <= ${cutoff})
+            EXISTS (SELECT 1 FROM "share" WHERE "projectId" = p.id AND "expiresAt" <= now())
+            OR EXISTS (SELECT 1 FROM clip WHERE "projectId" = p.id AND "createdAt" <= ${cutoff})
             OR EXISTS (SELECT 1 FROM revision WHERE "projectId" = p.id OFFSET ${historyLength})
           ) ORDER BY id LIMIT 25 FOR UPDATE SKIP LOCKED`;
         if (!projects.length) return;
         const ids = projects.map((p) => p.id);
+        const expired = await tx.$queryRaw<{ projectId: string }[]>`
+          DELETE FROM "share" WHERE "projectId" = ANY(${ids}::text[]) AND "expiresAt" <= now()
+          RETURNING "projectId"`;
+        if (expired.length)
+          await this.refreshSharePins(tx, [...new Set(expired.map((row) => row.projectId))]);
         await this.pruneVersions(tx, ids);
         await tx.$executeRaw`
           WITH referenced AS (

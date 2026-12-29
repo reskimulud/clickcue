@@ -3,6 +3,9 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { AccountDatabase } from './account-database.js';
 import { StorageService } from './storage.service.js';
 
+// Allow a recipient to fetch a 200-cue song without consuming the account budget.
+const perMinute = { account: 60, sync: 60, shareAddress: 300, shareLink: 600 };
+
 function cronAuthorized(authorization?: string) {
   const secret = process.env.CRON_SECRET;
   if (!secret || secret.length < 32 || !authorization) return false;
@@ -18,7 +21,7 @@ export class MaintenanceService {
     @Inject(StorageService) private readonly storage: StorageService,
   ) {}
 
-  async allowed(scope: 'account' | 'sync', key: string) {
+  async allowed(scope: keyof typeof perMinute, key: string) {
     const { client: db, secret } = this.store.required;
     const minute = Math.floor(Date.now() / 60_000);
     // Rotate the bucket ID each minute and keep the address and user ID out of storage.
@@ -28,7 +31,7 @@ export class MaintenanceService {
       create: { id, count: 1, expiresAt: new Date((minute + 1) * 60_000) },
       update: { count: { increment: 1 } },
     });
-    return bucket.count <= 60;
+    return bucket.count <= perMinute[scope];
   }
 
   async cleanup(authorization?: string) {

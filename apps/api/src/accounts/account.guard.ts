@@ -23,7 +23,7 @@ export class SyncGuard implements CanActivate {
   }
 }
 
-function rateLimited(context: ExecutionContext): never {
+export function rateLimited(context: ExecutionContext): never {
   context.switchToHttp().getResponse<FastifyReply>().header('retry-after', '60');
   throw new HttpException({ code: 'RATE_LIMIT' }, 429);
 }

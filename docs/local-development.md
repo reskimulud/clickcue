@@ -82,6 +82,10 @@ If two devices edited the song, choose **Keep mine** to publish the open version
 
 Keep sync disabled on public deployments. See the [sync design](cloud/sync.md).
 
+## Optional snapshot links
+
+After setting up sync, set `SHARING_ENABLED=true` in `apps/api/.env` and restart `npm run dev`. This enables the [link API](cloud/sharing.md#snapshot-api) for local testing through the account proxy. Studio controls and the recipient page are tracked in [#73](https://github.com/reskimulud/clickcue/issues/73). Use the [database tests](testing.md#account-database-checks) to exercise links with synthetic songs. Leave sharing disabled in production.
+
 ## Optional HTTPS with Caddy
 
 Install [Caddy 2](https://caddyserver.com/download) on PATH. On Windows, put `caddy.exe` in a directory on PATH and reopen PowerShell. Run `npm run dev:https`. On first launch, run `caddy trust` in a second terminal under the same user while Caddy is running. This installs Caddy's local root certificate. Approve the OS prompt on your development machine and restart the browser and dev command.
