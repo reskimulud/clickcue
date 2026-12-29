@@ -39,6 +39,8 @@ CI starts `npm run dev` against empty PostgreSQL in `verify`, checks the account
 
 [MCP integration tests](../apps/api/tests/mcp.integration.ts) use the official client with two NestJS instances and a controlled metadata transport. The disposable database stores encrypted signing keys, so the test replicas share a fixture secret. Test both protocol revisions, disconnect, sign-out, re-consent, deletion, expiry and simultaneous requests across replicas. Use [local discovery](local-development.md#optional-mcp-discovery) to verify the proxy separately.
 
+[Draft tests](../apps/api/tests/drafts.integration.ts) check the fields visible to each assistant, owner access, atomic validation and seven-day expiry. [Race tests](../apps/api/tests/draftRaces.integration.ts) pause real Prisma queries in one pool while another answers or saves. Verify that a late retry returns `answered` and leaves only the replacement draft. The final-write test observes the lock wait in PostgreSQL through `pg_stat_activity`.
+
 With optional account settings absent run `npm run build` and `npm run test:e2e -- --project=chromium offline.spec.ts` to verify static offline Studio.
 
 ## Fast checks

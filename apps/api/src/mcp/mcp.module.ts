@@ -2,6 +2,8 @@ import { Module, type MiddlewareConsumer, type NestModule } from '@nestjs/common
 import { AccountModule, privateResponse } from '../accounts/account.module.js';
 import { ConnectionController } from './connection.controller.js';
 import { ConnectionService } from './connection.service.js';
+import { DraftController } from './draft.controller.js';
+import { DraftService } from './draft.service.js';
 import { McpController } from './mcp.controller.js';
 import { McpService } from './mcp.service.js';
 import { McpGuard } from './mcp.guard.js';
@@ -9,8 +11,8 @@ import { ClientMetadata } from './provider.js';
 
 @Module({
   imports: [AccountModule],
-  controllers: [McpController, ConnectionController],
-  providers: [McpGuard, McpService, ConnectionService, ClientMetadata],
+  controllers: [McpController, ConnectionController, DraftController],
+  providers: [DraftService, McpGuard, McpService, ConnectionService, ClientMetadata],
 })
 export class McpModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

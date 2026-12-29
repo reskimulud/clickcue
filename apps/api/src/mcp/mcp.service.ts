@@ -1,11 +1,13 @@
 import { requireMcpAuth } from '@better-auth/mcp';
-import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
+import { createMcpHandler } from '@modelcontextprotocol/server';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { createInsufficientScopeError } from 'better-auth/oauth2';
 import { AccountDatabase } from '../accounts/account-database.js';
 import { AccountService } from '../accounts/account.service.js';
 import { googleAuth, type GoogleAuth } from '../accounts/google.js';
 import { ConnectionService } from './connection.service.js';
+import { DraftService } from './draft.service.js';
+import { createTools } from './tools.js';
 import { consent, requestedClient, returnOrigin } from './mcp.dto.js';
 import { assistantScopes, assistantPermissions, READ_SCOPE } from './mcp.model.js';
 import { ClientMetadata, plugins } from './provider.js';
@@ -18,6 +20,7 @@ export class McpService {
     @Inject(AccountService) private readonly accounts: AccountService,
     @Inject(AccountDatabase) private readonly store: AccountDatabase,
     @Inject(ClientMetadata) private readonly metadata: ClientMetadata,
+    @Inject(DraftService) private readonly drafts: DraftService,
     @Inject(ConnectionService) private readonly connections: ConnectionService,
   ) {}
 
@@ -111,17 +114,12 @@ export class McpService {
         // Stateless transport. No persistent server-to-client event stream.
         if (req.method === 'GET')
           return new Response(null, { status: 405, headers: { Allow: 'POST' } });
-        // Song tools are registered separately from connection management.
-        const handler = createMcpHandler(
-          () =>
-            new McpServer({ name: 'clickcue', version: '0.1.0' }, { capabilities: { tools: {} } }),
-          {
-            maxRequestBodySize: 256 * 1024,
-            onerror: () => {
-              /* Never log request data. */
-            },
+        const handler = createMcpHandler(() => createTools(this.drafts, access), {
+          maxRequestBodySize: 256 * 1024,
+          onerror: () => {
+            /* Never log request data. */
           },
-        );
+        });
         return handler.fetch(req);
       },
       {

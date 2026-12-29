@@ -8,7 +8,7 @@ Design decision for [#40](https://github.com/reskimulud/clickcue/issues/40), par
 
 **Speech.** An assistant can only place a cue precisely when it knows how long the words take. #40 asks for explicit confirmation of paid speech. The maintainer decided that a separate permission with a character limit is that confirmation, because asking for each text would interrupt every placement.
 
-**Current status.** Local tests can use discovery, OAuth, the [connection page](../../apps/web/src/components/assistants/ConnectPage.tsx) and [Connected assistants](../../apps/web/src/components/assistants/ConnectedAssistants.tsx) in Studio’s Account dialog. The default is off. Song tools, draft review and generated speech are planned. Public activation waits for release testing.
+**Current status.** Local tests can use discovery, OAuth, the [connection page](../../apps/web/src/components/assistants/ConnectPage.tsx) and [Connected assistants](../../apps/web/src/components/assistants/ConnectedAssistants.tsx) in Studio’s Account dialog. The default is off. The [API tools](../../apps/api/src/mcp/tools.ts) read selected songs and collect drafts with permission. Studio review (#77) and speech generation (#78) are planned. Public activation waits for release testing.
 
 The [prototype](../../apps/prototype/src/assistantTools.ts) contains the server, the [draft rules](../../apps/prototype/src/draft.ts) and three screens: [connect](../../apps/prototype/src/assistant/ConnectPage.tsx), [review a draft](../../apps/prototype/src/assistant/DraftReview.tsx) and [connected assistants](../../apps/prototype/src/assistant/ConnectedAssistants.tsx). It is never deployed.
 
@@ -64,7 +64,7 @@ What the assistant reads leaves ClickCue for the company behind it. The connect 
 | `generate_speech` | Song ID and 1 to 20 texts with their language | Length of each text and the characters left | Speech beside the song |
 | `propose_changes` | Song ID, version and 1 to 200 changes | Draft ID, whether it waits or was answered, and where changed cues end | A draft |
 
-A [change](../../apps/prototype/src/draftSchema.ts) adds, updates, moves or removes a section, or adds, updates or removes a cue. The schema accepts no other field, so a draft cannot name a voice, a volume, a recording or a file.
+A [change](../../apps/api/src/mcp/draft.dto.ts) adds, updates, moves or removes a section, or adds, updates or removes a cue. The schema accepts no other field, so a draft cannot name a voice, a volume, a recording or a file.
 
 | Shown to the assistant | Never shown |
 | --- | --- |
@@ -202,13 +202,21 @@ The [NestJS module](../../apps/api/src/mcp/mcp.module.ts) uses the existing API 
 | `POST /account/oauth2/token` | Exchange an authorization code with PKCE, using form encoding. No refresh or identity token. |
 | `POST /account/assistants` | Replace this musician's choice for one client. Send `client`, up to 50 distinct synced project IDs in `songs` and optional `drafts` and `speech` booleans. Speech requires drafts. |
 | `GET /account/assistants` and `POST /account/assistants/:id/delete` | List live connections or disconnect one. Send an empty JSON object for deletion. |
-| `POST /mcp` | Use a bearer token. Both protocol versions currently return an empty tool list. Anonymous requests receive a discovery challenge. |
+| `POST /mcp` | Use a bearer token. Both protocol versions offer `list_songs` and `read_song`. Only connections with draft permission get `propose_changes`. Anonymous requests receive a discovery challenge. |
+| `GET /account/projects/:id/drafts` | The signed-in owner receives waiting drafts with `id`, `version`, `client`, `name`, `createdAt` and `changes`. |
+| `POST /account/projects/:id/drafts/:digest/answer` | The owner sends `{}` with the reviewed draft ID in the path. Returns `{"success":true}` without applying changes. |
 
 The signed request and sign-in endpoints require a same-origin JSON POST. The authenticated client lookup, consent, song list and connection controls require a session cookie and `X-ClickCue-Account`. The consent handler checks the signed query and the return origin. The app must supply an HTTPS identity document and use a registered HTTPS callback on that same origin. The [CIMD transport](../../apps/api/src/mcp/provider.ts) validates DNS answers, pins the connection and refuses redirects. Open registration stays disabled.
 
 The [connect page](../../apps/web/src/app/assistant/connect/page.tsx) starts with an empty selection. It shows the verified host separately from the app's own name. The API and browser check the return origin. The browser waits for the saved selection before forwarding an authorization code. Declining does not replace a previous grant. A new approval replaces the previous selection even for a still-valid token. The connect route rejects framing, search indexing and referrers. The service worker never substitutes Studio for it.
 
-The dev launcher sets `STUDIO_MCP` for the web build. Other isolated builds also require `STUDIO_SYNC=true` and `ACCOUNT_API_ORIGIN`. The API advertises read access by default. `MCP_DRAFTS_ENABLED=true` enables draft permission when the client requests it. `MCP_SPEECH_ENABLED=true` additionally allows a separate speech choice with drafts. These are permission switches for testing while the tool list is empty.
+The dev launcher sets `STUDIO_MCP` for the web build. Other isolated builds also require `STUDIO_SYNC=true` and `ACCOUNT_API_ORIGIN`. The API advertises read access by default. `MCP_DRAFTS_ENABLED=true` enables draft permission when the client requests it. `MCP_SPEECH_ENABLED=true` additionally allows a separate speech choice with drafts. Speech consent does not enable generation yet.
+
+[Song reads](../../apps/api/src/mcp/song-view.ts) use stored clip durations for timing. They return arrangement data and only the calling client's waiting draft. Song text is untrusted. The server offers no tool to apply, share or delete a song.
+
+The [draft migration](../../apps/api/prisma/migrations/20270103000000_assistant_drafts/migration.sql) stores one pending proposal per client and project. The [service](../../apps/api/src/mcp/draft.service.ts) validates 1–200 changes on a copy and locks the project before writing. It checks access, the answered digest and the current version again under that lock. An answer takes the same lock and removes only the reviewed digest. A retry of an answered proposal returns `answered` even if a replacement is waiting.
+
+Pending changes expire after seven days. An answer stores only the project ID, a digest of the project, client, version and changes, and a seven-day expiry. Repeating the same request does not extend either lifetime. Expired records are ignored immediately and removed by daily cleanup.
 
 Every call verifies the token and checks the [stored grant](../../apps/api/src/mcp/connection.service.ts), live session, client status and surviving owned songs. The token and the musician's choice must both permit draft access. The grant lasts at most eight hours and ends earlier if the session expires. The [migration](../../apps/api/prisma/migrations/20270102000000_assistant_connections/migration.sql) adds the OAuth provider schema, signing keys, connections and song selections. All API replicas must use the same stable `AUTH_SECRET` to decrypt signing keys. Plan key rotation with a session and connection reset.
 
@@ -219,8 +227,8 @@ PostgreSQL counters limit requests to 120 per minute per address before authenti
 1. Complete the [sync steps](sync.md#turning-on-sync-later).
 2. Verify discovery and callback handling through the deployed HTTPS origin. Keep `/assistant/connect` out of frames, search indexes, referrers and the offline Studio fallback.
 3. Review the bilingual account notice and check disconnect and re-consent on real clients.
-4. Add scoped song tools, waiting drafts, review in Studio and daily cleanup for drafts and speech. Keep acceptance and undo inside Studio.
-5. Give assistant speech an independent switch and request limit. Count its characters in the same daily voice budget.
+4. Add draft review, acceptance and undo inside Studio. Verify pending drafts and answers expire on the deployed database.
+5. Implement speech generation with its own switch, request limit and daily cleanup. Count its characters in the same daily voice budget.
 6. Verify the address limits, logging, expiry, revocation and rollback on the target service.
 
 Listing ClickCue in the directory of an assistant is a separate decision.

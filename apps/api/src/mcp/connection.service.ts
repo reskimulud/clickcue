@@ -125,6 +125,7 @@ export class ConnectionService {
       },
       select: {
         id: true,
+        client: { select: { name: true } },
         drafts: true,
         speech: true,
         songs: { where: { project: { userId, head: { not: '' } } }, select: { projectId: true } },
@@ -137,6 +138,8 @@ export class ConnectionService {
     return {
       id: row.id,
       userId,
+      clientId,
+      name: row.client.name ?? '',
       projects: row.songs.map((s) => s.projectId),
       ...assistantPermissions(drafts, row.speech),
     };
