@@ -6,7 +6,7 @@ Design decision for [#38](https://github.com/reskimulud/clickcue/issues/38), par
 
 **Approach.** The owner of a synced song creates a secret link to one stored version. Anyone with the link can read that version without an account and save a copy of their own. A link ends on its date or when the owner revokes it.
 
-**Activation is deferred.** Studio has no share button yet. Shipping one needs its own issue, after sign-in and sync.
+**Local API testing only.** The NestJS endpoints are off by default. [#73](https://github.com/reskimulud/clickcue/issues/73) covers the Studio preview, sharing controls and recipient page. Public activation waits for release checks.
 
 The [prototype](../../apps/prototype/src/sharing.ts) contains the server rules, the [owner's dialog](../../apps/prototype/src/share/ShareDialog.tsx) and the [shared page](../../apps/prototype/src/share/SharedSong.tsx). It is never deployed.
 
@@ -136,26 +136,41 @@ Links add no service. The [$5 review limit](accounts.md#options-compared) covers
 | Link that follows the song | Shares unfinished edits and can change a song before a show. This is what a workspace is for. |
 | Password on the link | A second secret that usually travels through the same chat. |
 
+## Snapshot API
+
+Follow [local setup](../local-development.md#optional-snapshot-links). Set `SHARING_ENABLED=true` only on the API. Previews and disabled builds return 404. [Owner routes](../../apps/api/src/accounts/share.controller.ts) require the session cookie and matching `X-ClickCue-Account`. Use same-origin JSON for POST requests.
+
+| Route | Result |
+| --- | --- |
+| `POST /account/projects/:id/shares` | With sync enabled, send `revision` and optionally `days` (7, 30 or 90, default 30). Returns `id`, `createdAt`, `expiresAt` and the only copy of `code`. |
+| `GET /account/projects/:id/shares` | Lists active link IDs and dates only. |
+| `POST /account/projects/:id/shares/:share/delete` | Send `{}` to revoke the link by ID. Repeating the request is safe. |
+| `GET /account/shared` | Returns `schema`, `expiresAt` and the stored song and clip map in `content`. |
+| `GET /account/shared/clips/:hash` | Returns `base64` only for a cue MP3 referenced by that exact version. |
+
+The last two routes use only `X-ClickCue-Share` for access. Each checks expiry and responds with `private, no-store` and `no-referrer`. Unknown, malformed, revoked, deleted and expired codes all return 404 with `SHARE_NOT_FOUND`. Omit credentials on these reads. Keep the 32-character code in the URL fragment on the recipient page. Exclude fragments, the share header and creation responses from logs, telemetry and analytics.
+
+[Rate limits](../../apps/api/src/accounts/maintenance.service.ts) allow 300 public requests per address and 600 per link each minute across API instances. These budgets accommodate a song with 200 cue clips. Reads and clips use the same counters. Excess requests return 429 and `Retry-After: 60`. Use the [trusted ingress and daily cleanup](accounts.md#account-endpoints-and-cleanup) required for accounts.
+
+The [link migration](../../apps/api/prisma/migrations/20270101000000_snapshot_links/migration.sql) adds a table keyed by the SHA-256 fingerprint of 24 random bytes encoded as base64url. Each row references one revision within its project. [ShareService](../../apps/api/src/accounts/share.service.ts) locks the owner and project before checking the 20-link limit and changing retention. The newest active expiry protects that revision and its clips. They count once against the [account quota](sync.md#limits-and-cost). Daily cleanup removes expired links and recomputes protection before pruning versions and clips, even with sharing disabled.
+
 ## Turning on sharing later
 
-1. Complete the [sync steps](sync.md#turning-on-sync-later).
-2. Move the sharing UI and client into the web app, its texts into `content/i18n` and storage and link endpoints into NestJS.
-3. Serve `/shared` as a static route with `noindex` and the `no-referrer` policy.
-4. Add a share button to Studio for synced songs. It opens the dialog.
-5. Exclude `/shared` from the page fallback in `sw.js`. Offline, it would open Studio at that address.
-6. Limit requests per address and per link. Count shared versions toward the storage limit of the account.
-7. Delete expired links and the versions they kept daily. The prototype waits until the owner saves the song again.
-8. Describe links in the privacy notice and add a contact for reports about shared songs.
-9. Add a server setting that turns links off on its own.
-10. Decide what happens when Studio is open in another tab. Its next autosave replaces the copy, as with two Studio tabs today.
-11. Port the tests, then repeat them on phones against the deployed service.
+1. Complete the [sync steps](sync.md#turning-on-sync-later) and [database deployment](accounts.md#database-deployment).
+2. Add the Studio preview and recipient page in both languages. Serve `/shared` with `noindex` and `no-referrer`. Exclude it from the offline fallback in `sw.js`.
+3. Verify recovery when another tab has the original open. Describe links in the privacy notice and add a contact for reports.
+4. Verify access limits, log redaction, cleanup, revocation and rollback on the deployed service before enabling public use.
 
 ## Rollback
 
-Turn off the server setting. Links then report that ClickCue cannot be reached. Saved copies, `.mcue` files, local songs and sync keep working. To remove the feature, delete the `share` table and its exception in the version cleanup.
+Turn off `SHARING_ENABLED` to suspend access. Saved copies, `.mcue` files, local songs and sync keep working. Re-enabling sharing restores access to unexpired links that were never revoked. Disabling sync alone stops new links. It leaves reads, listing and revocation available. Keep the additive table and existing deadlines through an API rollback. Replay revocations after restoring a backup.
 
 ## Evidence
 
+[API tests](../../apps/api/tests/shares.test.ts) cover feature switches, owner validation, privacy headers, response filtering and both rate limits. [PostgreSQL tests](../../apps/api/tests/shares.integration.ts) use two NestJS instances with mocked Google sign-in to exercise the last available slot, per-link and address throttling, fixed contents, expiry, cleanup, sign-out and cascading deletion. See [database checks](../testing.md#account-database-checks).
+
+### Prototype evidence
+
 [Server tests](../../apps/prototype/tests/shares.test.ts) cover each row of the access table, expiry, revocation, deletion, limits and retention. [Engine tests](../../apps/prototype/tests/sharing.test.ts) cover the preview, copies by the owner and by another account, links that end during a download, outages and outdated apps. [Browser tests](../../apps/prototype/e2e/sharing.spec.ts) use the production Studio. They compare the preview with the shared page, then open a copy without an account, reconnect a recording, play and edit offline and check that the original did not change. They also open revoked, expired and wrong links, hold back and break the storage of the receiving device, save both `.mcue` files and use the dialog and page by keyboard, at phone width, in both languages and with an accessibility scan. See [how to run them](../testing.md#cloud-prototype). Retention, expiry, revocation and deletion also passed on PostgreSQL through PGlite in a throwaway script.
 
-**Not tested.** Physical phones, Safari and Firefox, screen readers, a hosted database, request limits and two devices that create links at the same moment, which can exceed the limit of 20. The dialog is opened by a script, because Studio has no button for it yet.
+**Prototype limitations.** Physical phones, Safari and Firefox, screen readers, a hosted database, request limits and two devices that create links at the same moment, which can exceed the limit of 20. The dialog is opened by a script, because Studio has no button for it yet.

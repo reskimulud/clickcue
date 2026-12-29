@@ -108,6 +108,7 @@ model Revision {
   createdAt   DateTime  @default(now()) @db.Timestamptz(3)
   keptUntil   DateTime? @db.Timestamptz(3)
   sharedUntil DateTime? @db.Timestamptz(3)
+  shares      Share[]
 
   @@id([projectId, id])
   @@index([projectId, createdAt])
@@ -125,4 +126,17 @@ model Clip {
 
   @@id([projectId, hash])
   @@map("clip")
+}
+
+model Share {
+  id         String   @id
+  projectId  String
+  revisionId String
+  revision   Revision @relation(fields: [projectId, revisionId], references: [projectId, id], onDelete: Cascade)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime @db.Timestamptz(3)
+
+  @@index([projectId, revisionId])
+  @@index([expiresAt])
+  @@map("share")
 }

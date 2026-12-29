@@ -9,6 +9,8 @@ import { MaintenanceService } from './maintenance.service.js';
 import { ProjectController } from './project.controller.js';
 import { RevisionService } from './revision.service.js';
 import { ProjectService } from './project.service.js';
+import { ShareController, SharedController } from './share.controller.js';
+import { ShareService } from './share.service.js';
 import { StorageService } from './storage.service.js';
 
 function privateResponse(_req: IncomingMessage, res: ServerResponse, next: () => void) {
@@ -18,7 +20,13 @@ function privateResponse(_req: IncomingMessage, res: ServerResponse, next: () =>
 }
 
 @Module({
-  controllers: [AccountController, ProjectController, MaintenanceController],
+  controllers: [
+    AccountController,
+    ProjectController,
+    ShareController,
+    SharedController,
+    MaintenanceController,
+  ],
   providers: [
     AccountDatabase,
     AccountService,
@@ -26,6 +34,7 @@ function privateResponse(_req: IncomingMessage, res: ServerResponse, next: () =>
     RevisionService,
     MaintenanceService,
     StorageService,
+    ShareService,
     AccountGuard,
     OwnerGuard,
     ProjectRateGuard,

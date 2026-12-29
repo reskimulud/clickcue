@@ -7,23 +7,13 @@ import {
   PayloadTooLargeException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import type { Prisma, Project } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { MAX_SONG_CLIP_BYTES, SONG_SCHEMA } from '../contracts/song.js';
 import { AccountDatabase } from './account-database.js';
 import type { SaveRevisionDto, UploadClipDto } from './revision.dto.js';
 import { StorageService } from './storage.service.js';
 
 const conflictWindow = 30 * 86400000;
-
-async function lockProject(tx: Prisma.TransactionClient, userId: string, id: string) {
-  // Different songs still draw from one account budget.
-  await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${userId} FOR UPDATE`;
-  const [project] = await tx.$queryRaw<Pick<Project, 'head' | 'schema'>[]>`
-    SELECT "head", "schema" FROM "project"
-    WHERE "id" = ${id} AND "userId" = ${userId} FOR UPDATE`;
-  if (!project) throw new NotFoundException({ code: 'PROJECT_NOT_FOUND' });
-  return project;
-}
 
 async function checkClips(
   tx: Prisma.TransactionClient,
@@ -53,7 +43,7 @@ export class RevisionService {
   async save(userId: string, projectId: string, input: SaveRevisionDto) {
     const { id, parent, resolved, schema, content } = input;
     const result = await this.store.required.client.$transaction(async (tx) => {
-      const { head, schema: current } = await lockProject(tx, userId, projectId);
+      const { head, schema: current } = await this.storage.lockProject(tx, userId, projectId);
       if (current > schema) throw new ConflictException({ code: 'OUTDATED' });
       const existing = await tx.revision.findUnique({ where: { projectId_id: { projectId, id } } });
       if (existing) {
@@ -119,7 +109,7 @@ export class RevisionService {
 
   upload(userId: string, projectId: string, clip: UploadClipDto) {
     return this.store.required.client.$transaction(async (tx) => {
-      await lockProject(tx, userId, projectId);
+      await this.storage.lockProject(tx, userId, projectId);
       // Re-uploading an old hash restarts its grace period, even at quota.
       const { hash } = clip;
       const refreshed = await tx.clip.updateMany({
