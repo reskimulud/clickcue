@@ -166,6 +166,19 @@ export class Assistant implements OAuthClientProvider {
     return this.finish(consent.json().url);
   }
 
+  async call(name: string, args: Record<string, unknown> = {}) {
+    const result = await this.client!.callTool({ name, arguments: args });
+    const first = result.content[0];
+    assert.equal(first.type, 'text');
+    if (!first.text.startsWith('{')) {
+      assert.equal(result.isError, true);
+      return { error: 'REFUSED' } as Record<string, unknown>;
+    }
+    const data = JSON.parse(first.text) as Record<string, unknown>;
+    assert.equal(result.isError === true, data.error !== undefined);
+    return data;
+  }
+
   async listTools() {
     return this.client!.listTools();
   }
@@ -195,7 +208,10 @@ export async function negotiate(t: TestContext, mode: 'auto' | 'legacy') {
   const { assistant, a, id, app } = await setup(t);
   const bot = assistant(mode);
   const client = await bot.connect(a, [id], true);
-  assert.deepEqual((await client.listTools()).tools, []);
+  assert.deepEqual(
+    (await client.listTools()).tools.map((tool) => tool.name),
+    ['list_songs', 'read_song', 'propose_changes'],
+  );
   assert.ok(
     bot.versions.has(mode === 'auto' ? '2026-07-28' : '2025-11-25'),
     JSON.stringify([...bot.versions]),

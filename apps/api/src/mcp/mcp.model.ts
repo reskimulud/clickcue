@@ -25,6 +25,8 @@ export interface Connection {
 export interface Access {
   id: string;
   userId: string;
+  clientId: string;
+  name: string;
   projects: string[];
   drafts: boolean;
   speech: boolean;

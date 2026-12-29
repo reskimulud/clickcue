@@ -79,15 +79,17 @@ model Verification {
 }
 
 model Project {
+  drafts         AssistantDraft[]
+  answers        DraftAnswer[]
   assistantSongs AssistantSong[]
-  id             String          @id
+  id             String           @id
   userId         String
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   localId        String
-  title          String          @default("")
-  head           String          @default("")
-  schema         Int             @default(0)
-  updatedAt      DateTime        @default(now()) @db.Timestamptz(3)
+  title          String           @default("")
+  head           String           @default("")
+  schema         Int              @default(0)
+  updatedAt      DateTime         @default(now()) @db.Timestamptz(3)
   revisions      Revision[]
   clips          Clip[]
 
@@ -362,4 +364,32 @@ model AssistantSong {
   @@id([assistantId, projectId])
   @@index([projectId])
   @@map("assistant_song")
+}
+
+// The selection can be replaced or disconnected without losing an owner's review.
+model AssistantDraft {
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  clientId  String
+  name      String
+  digest    String
+  version   String
+  changes   Json
+  createdAt DateTime @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@id([projectId, clientId])
+  @@index([expiresAt])
+  @@map("assistant_draft")
+}
+
+model DraftAnswer {
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  digest    String
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@id([projectId, digest])
+  @@index([expiresAt])
+  @@map("draft_answer")
 }
