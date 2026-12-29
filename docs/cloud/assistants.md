@@ -8,7 +8,7 @@ Design decision for [#40](https://github.com/reskimulud/clickcue/issues/40), par
 
 **Speech.** An assistant can only place a cue precisely when it knows how long the words take. #40 asks for explicit confirmation of paid speech. The maintainer decided that a separate permission with a character limit is that confirmation, because asking for each text would interrupt every placement.
 
-**Current status.** Local tests can use discovery, OAuth, the [connection page](../../apps/web/src/components/assistants/ConnectPage.tsx) and [Connected assistants](../../apps/web/src/components/assistants/ConnectedAssistants.tsx) in Studio’s Account dialog. The default is off. The [API tools](../../apps/api/src/mcp/tools.ts) read selected songs and collect drafts with permission. Studio review (#77) and speech generation (#78) are planned. Public activation waits for release testing.
+**Current status.** Local tests can use discovery, OAuth, the [connection page](../../apps/web/src/components/assistants/ConnectPage.tsx) and [Connected assistants](../../apps/web/src/components/assistants/ConnectedAssistants.tsx) in Studio’s Account dialog. The default is off. The [API tools](../../apps/api/src/mcp/tools.ts) read selected songs and collect drafts with permission. The [Studio review dialog](../../apps/web/src/components/assistants/DraftReview.tsx) supports acceptance, rejection and one-step undo. Assistant speech generation (#78) is planned. Public activation waits for release testing.
 
 The [prototype](../../apps/prototype/src/assistantTools.ts) contains the server, the [draft rules](../../apps/prototype/src/draft.ts) and three screens: [connect](../../apps/prototype/src/assistant/ConnectPage.tsx), [review a draft](../../apps/prototype/src/assistant/DraftReview.tsx) and [connected assistants](../../apps/prototype/src/assistant/ConnectedAssistants.tsx). It is never deployed.
 
@@ -132,9 +132,11 @@ The usual order is to read the song, generate the new texts, choose positions an
 
 **Answer.** ClickCue keeps only a fingerprint of an answered draft, for 7 days. Until then a repeated request gets `answered`, also when a newer draft had already replaced the one on screen. A request can still be running when the musician answers. Storing a draft and storing an answer therefore take turns for each song, and a request looks for the answer again right before it stores anything.
 
-**Review.** The screen compares the two songs themselves and never shows a description from the assistant. It lists each changed section and cue, the old and new length of the song, how many changed cues have new speech, and how many have none yet, with their characters.
+**Review.** With the synced song open and playback stopped, choose **Account → Review assistant drafts** in the Studio editor. The dialog fetches drafts on demand. It never interrupts rehearsal or requests speech. Refresh it to see newer proposals. Check the assistant domain, version and expiry before deciding. The screen compares the two songs themselves and never shows a description from the assistant. It lists each changed section and cue, the old and new length of the song, how many changed cues have new speech, and how many have none yet, with their characters.
 
-**Accept.** The browser applies the draft to the open song and sends it as one version through [sync](sync.md). Without a connection the change stays on the device and is sent later. If another device was faster, the usual [conflict choice](sync.md#versions) appears. If the song on screen changed in another tab, nothing is replaced.
+**Song versions.** A waiting local change must finish syncing first. Resolve any conflict before accepting a proposal. If the proposal is for the latest cloud version and this device is behind, open that version first. Reject drafts for older versions or ask the assistant for a new one. Rejection needs a connection and leaves the song and history untouched.
+
+**Accept.** The browser applies the draft to the open song and sends it as one version through [sync](sync.md). Without a connection the change stays on the device and is sent later. If another device was faster, the usual [conflict choice](sync.md#versions) appears. If the song on screen changed in another tab, nothing is replaced. Studio checks the open song and sync link, then compares the autosave again inside the IndexedDB write transaction. This transaction stores a pending answer with the local song. It contains the account, project, draft digest and expiry. A confirmed session for the same account retries delivery, including after a reload. Delivery stops at the original expiry. The next sync removes expired receipts. Account deletion clears them on this device.
 
 **Undo.** The previous song returns as another version, including its cue audio. In Studio, a draft becomes one step in the project history.
 
@@ -212,7 +214,7 @@ The [connect page](../../apps/web/src/app/assistant/connect/page.tsx) starts wit
 
 The dev launcher sets `STUDIO_MCP` for the web build. Other isolated builds also require `STUDIO_SYNC=true` and `ACCOUNT_API_ORIGIN`. The API advertises read access by default. `MCP_DRAFTS_ENABLED=true` enables draft permission when the client requests it. `MCP_SPEECH_ENABLED=true` additionally allows a separate speech choice with drafts. Speech consent does not enable generation yet.
 
-[Song reads](../../apps/api/src/mcp/song-view.ts) use stored clip durations for timing. They return arrangement data and only the calling client's waiting draft. Song text is untrusted. The server offers no tool to apply, share or delete a song.
+[Song reads](../../apps/api/src/contracts/song-view.ts) use stored clip durations for timing. They return arrangement data and only the calling client's waiting draft. Song text is untrusted. The server offers no tool to apply, share or delete a song.
 
 The [draft migration](../../apps/api/prisma/migrations/20270103000000_assistant_drafts/migration.sql) stores one pending proposal per client and project. The [service](../../apps/api/src/mcp/draft.service.ts) validates 1–200 changes on a copy and locks the project before writing. It checks access, the answered digest and the current version again under that lock. An answer takes the same lock and removes only the reviewed digest. A retry of an answered proposal returns `answered` even if a replacement is waiting.
 
@@ -227,7 +229,7 @@ PostgreSQL counters limit requests to 120 per minute per address before authenti
 1. Complete the [sync steps](sync.md#turning-on-sync-later).
 2. Verify discovery and callback handling through the deployed HTTPS origin. Keep `/assistant/connect` out of frames, search indexes, referrers and the offline Studio fallback.
 3. Review the bilingual account notice and check disconnect and re-consent on real clients.
-4. Add draft review, acceptance and undo inside Studio. Verify pending drafts and answers expire on the deployed database.
+4. Test Studio review, undo and conflict recovery on real devices. Verify pending drafts and answers expire on the deployed database.
 5. Implement speech generation with its own switch, request limit and daily cleanup. Count its characters in the same daily voice budget.
 6. Verify the address limits, logging, expiry, revocation and rollback on the target service.
 
@@ -242,6 +244,8 @@ Set `MCP_ENABLED=false` and restart the API. Discovery, authorization and calls 
 [API tests](../../apps/api/tests/mcp.test.ts) cover disabled routes, trusted origins, validation and authentication boundaries. [PostgreSQL tests](../../apps/api/tests/mcp.integration.ts) exercise the official client with protocol revisions 2026-07-28 and 2025-11-25, controlled metadata, two accounts, two clients, concurrent limits, redacted errors, expiry and revocation across API replicas.
 
 [Consent tests](../../apps/api/tests/assistantConsent.integration.ts) exercise verified sign-in and read-only discovery. [Browser tests](../../apps/web/e2e/assistants.spec.ts) check the two languages, keyboard and phone layouts, permission changes, rejection, failed saves and disconnect.
+
+[Studio tests](../../apps/web/tests/draftReview.test.ts) cover a read-only preview, cue timing, audio preservation on undo and unsafe versions. [Browser tests](../../apps/web/e2e/drafts.spec.ts) cover keyboard, touch, another tab, a replaced draft and offline acceptance with and without a conflict.
 
 ### Prototype evidence
 

@@ -1,5 +1,5 @@
 import * as z from 'zod';
-export const TICKS_PER_BEAT = 960;
+import { TICKS_PER_BEAT } from '../contracts/song-view.js';
 
 const text = (length: number) =>
   z

@@ -3,10 +3,10 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { AccountDatabase } from '../accounts/account-database.js';
 import { hashPattern, MAX_SONG_BYTES, SONG_SCHEMA, toCloudSong } from '../contracts/song.js';
-import { applyDraft } from './draft.js';
+import { applyDraft } from '../contracts/draft.js';
 import { changesSchema, type Proposal } from './draft.dto.js';
 import type { Access } from './mcp.model.js';
-import { describeSong } from './song-view.js';
+import { describeSong } from '../contracts/song-view.js';
 
 const lifetime = 7 * 24 * 60 * 60 * 1000;
 

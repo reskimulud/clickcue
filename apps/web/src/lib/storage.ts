@@ -54,7 +54,7 @@ export async function idbSet(store: StoreName, key: string, value: unknown): Pro
   }
 }
 
-export async function idbDel(store: StoreName, key: string): Promise<void> {
+export async function idbDel(store: StoreName, key: IDBValidKey): Promise<void> {
   if (typeof indexedDB === 'undefined') return;
   const db = await openDb();
   try {
@@ -77,7 +77,11 @@ export async function saveForRedirect(
   key: string,
   project: Project,
   audio: Record<string, CueAudio>,
-  expected?: { current: Project | undefined; signal: AbortSignal },
+  expected?: {
+    current: Project | undefined;
+    signal: AbortSignal;
+    draft?: { valid: () => boolean; answer: DraftAnswer };
+  },
 ) {
   const db = await openDb();
   try {
@@ -89,6 +93,10 @@ export async function saveForRedirect(
       function commit() {
         try {
           songs.put(project, key);
+          if (expected?.draft) {
+            const { answer } = expected.draft;
+            songs.put(answer, answerKey(answer));
+          }
           const clips = tx.objectStore('tts');
           for (const id of Object.keys(project.audio)) clips.put(audio[id], id);
         } catch (error) {
@@ -103,6 +111,7 @@ export async function saveForRedirect(
       read.onsuccess = () => {
         if (
           expected.signal.aborted ||
+          (expected.draft && !expected.draft.valid()) ||
           JSON.stringify(read.result) !== JSON.stringify(expected.current)
         ) {
           tx.abort();
@@ -111,6 +120,28 @@ export async function saveForRedirect(
         }
         commit();
       };
+    });
+  } finally {
+    db.close();
+  }
+}
+
+// The exact receipt travels with the autosave, including across an offline reload.
+// Array keys cannot collide with Studio's string keys. Never persist draft text here.
+export type DraftAnswer = { owner: string; project: string; digest: string; expires: number };
+export const answerKey = (a: DraftAnswer) => ['draft', a.owner, a.project, a.digest];
+
+export async function pendingAnswers(owner: string, clear = false): Promise<DraftAnswer[]> {
+  const db = await openDb();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('kv', clear ? 'readwrite' : 'readonly');
+      const store = tx.objectStore('kv');
+      const range = IDBKeyRange.bound(['draft', owner], ['draft', owner, []]);
+      const read = store.getAll(range);
+      if (clear) store.delete(range);
+      tx.oncomplete = () => resolve(read.result);
+      tx.onabort = () => reject(tx.error);
     });
   } finally {
     db.close();

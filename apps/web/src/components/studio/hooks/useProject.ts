@@ -113,7 +113,12 @@ export function useProject() {
     };
   }, [loadProject]);
 
-  const { flushSave, persistCloud } = useProjectSave(project, audioMap, dragging, sync);
+  const { flushSave, persistCloud, markAccepted } = useProjectSave(
+    project,
+    audioMap,
+    dragging,
+    sync,
+  );
 
   function saveRender(cue: Cue, key: string, item: CueAudio) {
     setAudioMap((prev) => ({ ...prev, [key]: item }));
@@ -146,6 +151,15 @@ export function useProject() {
         syncStatus,
         refFiles,
         setRefFiles,
+        previewDraft(song: Project['song']) {
+          return withRenders({ ...project, song }, renders).song;
+        },
+        acceptDraft(song: Project['song']) {
+          fileSession().revision++;
+          markAccepted(song);
+          history.updateSong(() => song);
+          history.setSelection(null);
+        },
         updateSong: history.updateSong,
         loadProject,
         fileSession,

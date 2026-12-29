@@ -1,5 +1,5 @@
-import type { CloudSong } from '../contracts/song.js';
-import { TICKS_PER_BEAT } from './draft.dto.js';
+import type { CloudSong } from './song.js';
+export const TICKS_PER_BEAT = 960;
 
 type Song = CloudSong['song'];
 

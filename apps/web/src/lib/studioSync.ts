@@ -1,6 +1,6 @@
 import { cloudApi } from './cloudApi';
 import { failure, type Loaded, type SyncStatus } from './songSync';
-import { scheduleSync } from './syncSchedule';
+import { scheduleStudioSync } from './draftAnswers';
 import { browserStore, LinkChanged } from './syncStore';
 import { CloudLibrary, type Selection } from './cloudLibrary';
 
@@ -13,7 +13,7 @@ export class StudioSync {
   private busy = false;
   private library?: CloudLibrary;
   private writes = Promise.resolve();
-  private schedule?: ReturnType<typeof scheduleSync>;
+  private schedule?: ReturnType<typeof scheduleStudioSync>;
   private controller?: AbortController;
   private running?: Promise<boolean>;
   private epoch = 0;
@@ -41,8 +41,15 @@ export class StudioSync {
   load(open: Loaded) {
     void this.flush();
     this.current = this.saved = open;
-    this.version++;
-    this.resume(open);
+    const version = ++this.version;
+    void this.queue(async () => {
+      const song = this.library?.links.get(open.project.id);
+      if (version !== this.version) return;
+      await this.library?.compare(open);
+      if (version !== this.version) return;
+      this.show(song ? 'waiting' : 'off');
+      this.schedule?.now();
+    });
   }
 
   track(open: Loaded) {
@@ -71,18 +78,6 @@ export class StudioSync {
       });
     }
     return this.writes;
-  }
-
-  private resume(open: Loaded) {
-    const version = this.version;
-    void this.queue(async () => {
-      const song = this.library?.links.get(open.project.id);
-      if (version !== this.version) return;
-      await this.library?.compare(open);
-      if (version !== this.version) return;
-      this.show(song ? 'waiting' : 'off');
-      this.schedule?.now();
-    });
   }
 
   private reset() {
@@ -137,7 +132,8 @@ export class StudioSync {
     this.owner = owner;
     const epoch = this.epoch;
     this.controller = new AbortController();
-    const api = cloudApi(owner, fetch, this.controller.signal);
+    const { signal } = this.controller;
+    const api = cloudApi(owner, fetch, signal);
     const library = new CloudLibrary(owner, api, browserStore);
     this.library = library;
     return this.queue(async () => {
@@ -148,7 +144,7 @@ export class StudioSync {
       if (online) {
         await browserStore.remember(library.links.size ? owner : '');
         if (epoch !== this.epoch) return;
-        this.schedule = scheduleSync(() => this.run(), window, document);
+        this.schedule = scheduleStudioSync(() => this.run(), owner, signal);
       }
       this.show(this.link ? 'waiting' : 'off');
     });
@@ -165,6 +161,14 @@ export class StudioSync {
       };
       return this.library.send(this.link, present, active);
     }));
+  }
+
+  draftContext(owner: string) {
+    const { current: open, link, version } = this;
+    if (!open || !link?.record.project || owner !== this.owner || !this.schedule)
+      throw new LinkChanged();
+    const valid = () => this.link === link && this.version === version && !this.busy;
+    return { open, link, valid };
   }
 
   async list() {
