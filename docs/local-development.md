@@ -91,6 +91,16 @@ After setting up sync, set `SHARING_ENABLED=true` in `apps/api/.env` and restart
 3. Open the link in a private window on the same computer. Localhost links only reach this server on your machine. Preview without signing in, download a separate `.mcue` or open a copy with a new ID. Save a backup first if Studio already has a song.
 4. Revoke the link in the original window. Reload the shared page to verify it no longer opens. Saved copies remain usable. Never include links in reports or screenshots.
 
+## Optional MCP discovery
+
+After setting up accounts and sync, set `MCP_ENABLED=true` in `apps/api/.env` and restart `npm run dev`. The launcher uses the same database, API and Studio origin. No extra server or provider key is needed.
+
+- Open [protected resource metadata](http://localhost:3000/.well-known/oauth-protected-resource/mcp) and [authorization server metadata](http://localhost:3000/.well-known/oauth-authorization-server/account). The advertised resource should be `http://localhost:3000/mcp` and the issuer should be `http://localhost:3000/account`.
+- An anonymous request to [the MCP endpoint](http://localhost:3000/mcp) returns HTTP 401 and a discovery challenge. For optional HTTPS use port 3443 and `https` throughout.
+- Use the [database tests](testing.md#account-database-checks) for consent and revocation. The browser consent screen and song tools are separate work. Keep the feature off in production.
+
+Set `MCP_ENABLED=false` and restart to disable [assistant access](cloud/assistants.md#connection-api) while keeping sync and playback available.
+
 ## Optional HTTPS with Caddy
 
 Install [Caddy 2](https://caddyserver.com/download) on PATH. On Windows, put `caddy.exe` in a directory on PATH and reopen PowerShell. Run `npm run dev:https`. On first launch, run `caddy trust` in a second terminal under the same user while Caddy is running. This installs Caddy's local root certificate. Approve the OS prompt on your development machine and restart the browser and dev command.

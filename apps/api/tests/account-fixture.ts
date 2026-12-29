@@ -36,13 +36,14 @@ export class Browser {
   constructor(
     private app: NestFastifyApplication,
     private site = origin,
+    private address = '203.0.113.7',
   ) {}
 
   async send(path: string, payload?: Record<string, unknown>, site = this.site) {
     const result = await this.app.inject({
       url: '/account' + path,
       method: payload ? 'POST' : 'GET',
-      remoteAddress: '203.0.113.7',
+      remoteAddress: this.address,
       headers: {
         origin: site,
         cookie: this.cookie,
@@ -112,15 +113,19 @@ export async function fakeGoogle(
   });
 }
 
-export async function setupProject(t: TestContext) {
+export async function setupProject(t: TestContext, options?: { secret: string; address: string }) {
   assert.ok(process.env.TEST_DATABASE_URL, 'Use a migrated disposable PostgreSQL database');
-  t.mock.property(process, 'env', settings());
+  const config = settings();
+  t.mock.property(process, 'env', {
+    ...config,
+    AUTH_SECRET: options?.secret ?? config.AUTH_SECRET,
+  });
   t.mock.method(globalThis, 'fetch', fakeGoogle);
   const app = await start(t);
   const db = app.get(AccountDatabase).options!.client;
-  const a = new Browser(app);
+  const a = new Browser(app, origin, options?.address);
   const peer = await start(t);
-  const b = new Browser(peer);
+  const b = new Browser(peer, origin, options?.address);
   const cleanup = async () => {
     const headers = { authorization: 'Bearer ' + process.env.CRON_SECRET };
     const response = await peer.inject({ url: '/internal/account-cleanup', headers });

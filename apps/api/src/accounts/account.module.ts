@@ -13,7 +13,7 @@ import { ShareController, SharedController } from './share.controller.js';
 import { ShareService } from './share.service.js';
 import { StorageService } from './storage.service.js';
 
-function privateResponse(_req: IncomingMessage, res: ServerResponse, next: () => void) {
+export function privateResponse(_req: IncomingMessage, res: ServerResponse, next: () => void) {
   res.setHeader('cache-control', 'private, no-store');
   res.setHeader('referrer-policy', 'no-referrer');
   next();
@@ -27,6 +27,7 @@ function privateResponse(_req: IncomingMessage, res: ServerResponse, next: () =>
     SharedController,
     MaintenanceController,
   ],
+  exports: [AccountDatabase, AccountService, AccountGuard, OwnerGuard, MaintenanceService],
   providers: [
     AccountDatabase,
     AccountService,

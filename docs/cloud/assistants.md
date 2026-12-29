@@ -8,7 +8,7 @@ Design decision for [#40](https://github.com/reskimulud/clickcue/issues/40), par
 
 **Speech.** An assistant can only place a cue precisely when it knows how long the words take. #40 asks for explicit confirmation of paid speech. The maintainer decided that a separate permission with a character limit is that confirmation, because asking for each text would interrupt every placement.
 
-**Activation is deferred.** Shipping this needs its own issue, after sign-in and sync.
+**Current status.** The API supports discovery, OAuth and revocable connections for local tests. The default is off. The browser screens and tools below describe the planned experience. Public activation waits for release testing.
 
 The [prototype](../../apps/prototype/src/assistantTools.ts) contains the server, the [draft rules](../../apps/prototype/src/draft.ts) and three screens: [connect](../../apps/prototype/src/assistant/ConnectPage.tsx), [review a draft](../../apps/prototype/src/assistant/DraftReview.tsx) and [connected assistants](../../apps/prototype/src/assistant/ConnectedAssistants.tsx). It is never deployed.
 
@@ -187,28 +187,47 @@ Speech is the only paid part. [Google charges](https://cloud.google.com/text-to-
 
 Apps identify themselves with a [client ID metadata document](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization), which is an address they control. [ChatGPT](https://developers.openai.com/apps-sdk/build/auth) and [Claude](https://claude.com/docs/connectors/building/authentication) both document support for it. Open registration stays off, because it would let anyone create database rows. The server answers the current protocol and the previous one.
 
+## Connection API
+
+The [NestJS module](../../apps/api/src/mcp/mcp.module.ts) uses the existing API database and web origin. [Local setup](../local-development.md#optional-mcp-discovery) requires accounts, `SYNC_ENABLED=true` and `MCP_ENABLED=true`. Preview deployments keep it disabled. Only the API imports Better Auth MCP and CIMD 1.7.32, the MCP server SDK 2.6.0 and Zod 4.6.7 at runtime. The official client is a test dependency.
+
+| Route on the web origin | Purpose |
+| --- | --- |
+| `GET /.well-known/oauth-protected-resource/mcp` | Advertise the resource, issuer and scopes. |
+| `GET /.well-known/oauth-authorization-server/account` and `GET /account/jwks` | Discover the OAuth server and public verification keys. |
+| `GET /account/oauth2/authorize` | Verify client metadata and redirect to `/assistant/connect` for a fresh choice. |
+| `GET /account/oauth2/public-client` and `POST /account/oauth2/consent` | Look up the app and answer the signed request as the current account. |
+| `POST /account/oauth2/token` | Exchange an authorization code with PKCE, using form encoding. No refresh or identity token. |
+| `POST /account/assistants` | Replace this musician's choice for one client. Send `client`, up to 50 distinct synced project IDs in `songs` and optional `drafts` and `speech` booleans. Speech requires drafts. |
+| `GET /account/assistants` and `POST /account/assistants/:id/delete` | List live connections or disconnect one. Send an empty JSON object for deletion. |
+| `POST /mcp` | Use a bearer token. Both protocol versions currently return an empty tool list. Anonymous requests receive a discovery challenge. |
+
+Browser requests for app details, consent and connections need the session cookie and `X-ClickCue-Account`. The consent handler checks the signed query and the return origin. The app must supply an HTTPS identity document and use a registered HTTPS callback on that same origin. The [CIMD transport](../../apps/api/src/mcp/provider.ts) validates DNS answers, pins the connection and refuses redirects. Open registration stays disabled.
+
+Every call verifies the token and checks the [stored grant](../../apps/api/src/mcp/connection.service.ts), live session, client status and surviving owned songs. The token and the musician's choice must both permit draft access. The grant lasts at most eight hours and ends earlier if the session expires. The [migration](../../apps/api/prisma/migrations/20270102000000_assistant_connections/migration.sql) adds the OAuth provider schema, signing keys, connections and song selections. All API replicas must use the same stable `AUTH_SECRET` to decrypt signing keys. Plan key rotation with a session and connection reset.
+
+PostgreSQL counters limit requests to 120 per minute per address before authentication and 60 per minute per account and client after verification. They use separate keyed digests. Keep the API behind an ingress that replaces untrusted forwarding headers. Never log OAuth queries, credentials, bodies or song data. [Daily cleanup](accounts.md#account-endpoints-and-cleanup) runs even when MCP is disabled.
+
 ## Turning on assistants later
 
 1. Complete the [sync steps](sync.md#turning-on-sync-later).
-2. Approve `@better-auth/mcp`, `@better-auth/cimd`, `@modelcontextprotocol/server` and `zod` as runtime dependencies. They run only on the server.
-3. Pass `fetchClientMetadataResource` from `@better-auth/cimd/node`. It refuses private network addresses.
-4. Route `/mcp`, `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server/account` to the server functions.
-5. Serve the connect page with `frame-ancestors 'none'`, `noindex` and the `no-referrer` policy. Exclude it from the page fallback in `sw.js`.
-6. Show waiting drafts in Studio. Accept them with `editSong`, so that undo works as for any edit.
-7. Add request limits per address, also for calls without a token.
-8. Delete expired connections, drafts and speech daily. The prototype waits for the next connection, draft or speech request.
-9. Describe assistants in the privacy notice.
-10. Connect `speak` to the voice service in `apps/api`, count its characters in the same daily budget and give it a separate rate limit. The current limit of 30 requests in 10 minutes for each address would treat all assistants as one user. Add a setting that turns off only this part.
-11. Repeat the tests with real assistant apps and accounts. Check which domain each one shows.
-12. Add a server setting that turns the integration off on its own.
+2. Verify discovery and callback handling through the deployed HTTPS origin. Keep `/assistant/connect` out of frames, search indexes, referrers and the offline Studio fallback.
+3. Finish the consent and connection screens, update the privacy notice and check disconnect and re-consent on real clients.
+4. Add scoped song tools, waiting drafts, review in Studio and daily cleanup for drafts and speech. Keep acceptance and undo inside Studio.
+5. Give assistant speech an independent switch and request limit. Count its characters in the same daily voice budget.
+6. Verify the address limits, logging, expiry, revocation and rollback on the target service.
 
 Listing ClickCue in the directory of an assistant is a separate decision.
 
 ## Turning it off
 
-Leave out the `assistants` setting. The `/mcp` address, sign-in for assistants and the draft endpoints then do not exist, and connected assistants fail with their next call. Songs, versions and accepted drafts stay, because an accepted draft is a normal version. To remove the feature, also delete the tables `assistant`, `draft` and `speech` and the tables of the OAuth plugins.
+Set `MCP_ENABLED=false` and restart the API. Discovery, authorization and calls return 404. This suspends access without deleting existing grants. Re-enabling the switch restores access to grants that are still valid. To revoke a connection permanently, disconnect it. Keep the additive tables and scheduled cleanup across rollback. Song sync, snapshot links and local playback have independent switches or operate locally.
 
 ## Evidence
+
+[API tests](../../apps/api/tests/mcp.test.ts) cover disabled routes, trusted origins, validation and authentication boundaries. [PostgreSQL tests](../../apps/api/tests/mcp.integration.ts) exercise the official client with protocol revisions 2026-07-28 and 2025-11-25, controlled metadata, two accounts, two clients, concurrent limits, redacted errors, expiry and revocation across API replicas.
+
+### Prototype evidence
 
 [Draft tests](../../apps/prototype/tests/draft.test.ts) cover every change, each kind of error, the largest accepted values and one-step undo with Studio's own history. [Permission tests](../../apps/prototype/tests/assistants.test.ts) use the official MCP client with both protocol versions. They cover two accounts and two assistants, each way to end access, refused registration, the request limit, private data in answers, logs and console output, and the integration turned off. [Storage tests](../../apps/prototype/tests/drafts.test.ts) cover repeated, replaced, malformed, late and expired drafts, and answers that arrive while a request is running. [Speech tests](../../apps/prototype/tests/speech.test.ts) cover lengths, end positions across tempo changes, the permission, the character limit with calls at the same moment, a failing voice service, expiry, and a draft whose speech reaches a second device without another request. [Review tests](../../apps/prototype/tests/draftReview.test.ts) cover preview, accept, undo, an outage and changes from another device. [Browser tests](../../apps/prototype/e2e/assistant.spec.ts) use the production Studio. They compare all stored data before and after a preview and check that it only reads. They accept, undo and reject drafts, play an accepted cue with generated speech offline and use the screens by keyboard, at phone width, in both languages and with an accessibility scan. See [how to run them](../testing.md#cloud-prototype). Connecting, repeated and replaced drafts, expiry, the request and character limits and sign-out also passed on PostgreSQL through PGlite in a throwaway script.
 

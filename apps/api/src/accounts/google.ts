@@ -1,4 +1,4 @@
-import { betterAuth } from 'better-auth';
+import { betterAuth, type BetterAuthPlugin } from 'better-auth';
 import type { AccountDatabase } from './account-database.js';
 
 function isLocalStudio(origin: string | undefined) {
@@ -23,12 +23,20 @@ const withoutTokens = <T extends object>(account: T) =>
     data: { ...account, accessToken: null, refreshToken: null, idToken: null },
   });
 
-export function googleAuth(baseURL: string, { database, google, secret }: Settings) {
+export function googleAuth(
+  baseURL: string,
+  { database, google, secret }: Settings,
+  plugins: BetterAuthPlugin[] = [],
+) {
   return betterAuth({
     baseURL,
     basePath: '/account',
     secret,
     database,
+    plugins,
+    disabledPaths: ['/token'],
+    // Propagate unexpected provider errors to the redacting Nest exception filter.
+    onAPIError: { throw: true },
     telemetry: { enabled: false },
     logger: { disabled: true },
     // The API applies one shared PostgreSQL limit across all account endpoints.

@@ -130,13 +130,15 @@ test('30 days is a fixed deadline even when Studio is active and cleanup has not
   assert.equal(active.json().user.id, a.account);
   assert.equal(active.cookies.length, 0);
   assert.deepEqual((await db.session.findFirstOrThrow({ where })).expiresAt, initial.expiresAt);
-  await b.login(second);
   t.mock.timers.tick(day + 1000);
   assert.equal((await a.send('/get-session')).json(), null);
   assert.equal((await a.send('/projects')).statusCode, 401);
 
   // Exercise the scheduled route with an expired row that has seen no requests.
   t.mock.timers.reset();
+  // Better Auth can sweep all expired verification records during login.
+  // Never apply this test's future clock to codes issued by parallel OAuth tests.
+  await b.login(second);
   await db.session.create({
     data: { ...initial, id: randomUUID(), token: randomUUID(), expiresAt: new Date(0) },
   });
