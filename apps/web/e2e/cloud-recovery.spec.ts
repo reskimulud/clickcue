@@ -1,88 +1,10 @@
-import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import type { Attempt, History } from '../src/lib/cloudApi';
 import { parseMcue } from '../src/lib/mcue';
-import { test, expect, button, openDemo, studio, demo, enterLive, drums, pick } from './fixtures';
+import { test, expect, button, studio, demo, enterLive, drums, pick } from './fixtures';
 
-function server() {
-  const projects = new Map<string, History>();
-  const versions = new Map<string, Attempt>();
-  const clips = new Map<string, string>();
-  const offline = new Set<Page>();
-  const downloads: string[] = [];
-  async function connect(page: Page) {
-    await page.route('**/account/**', async (route) => {
-      const req = route.request();
-      const path = new URL(req.url()).pathname;
-      const json = (body: unknown, status = 200) => route.fulfill({ status, json: body });
-      if (path === '/account/get-session')
-        return json({ user: { id: 'ani', email: 'ani@example.test' } });
-      if (req.headers()['x-clickcue-account'] !== 'ani')
-        return json({ code: 'ACCOUNT_CHANGED' }, 409);
-      if (offline.has(page)) return route.fulfill({ status: 503 });
-      const [, , , id, action, key] = path.split('/');
-      if (!id) {
-        if (req.method() === 'GET') return json([...projects.values()]);
-        const { localId } = req.postDataJSON();
-        if (!projects.has(localId))
-          projects.set(localId, {
-            id: localId,
-            localId,
-            head: '',
-            title: '',
-            updatedAt: '',
-            schema: 1,
-            revisions: [],
-          });
-        return json(projects.get(localId));
-      }
-      const project = projects.get(id);
-      if (!project) return json({ code: 'PROJECT_NOT_FOUND' }, 404);
-      if (!action) return json(project);
-      if (action === 'delete') {
-        projects.delete(id);
-        return json({ success: true });
-      }
-      if (action === 'clips') {
-        if (key) {
-          downloads.push(key);
-          return json({ base64: clips.get(id + key) });
-        }
-        const { base64 } = req.postDataJSON();
-        const hash = createHash('sha256').update(Buffer.from(base64, 'base64')).digest('hex');
-        clips.set(id + hash, base64);
-        return json({ hash });
-      }
-      if (key) return json({ schema: 1, createdAt: project.updatedAt, content: versions.get(key) });
-      const body: Attempt = req.postDataJSON();
-      const missing = Object.values(body.clips).filter((hash) => !clips.has(id + hash));
-      if (missing.length) return json({ code: 'MISSING_CLIPS', missing }, 422);
-      const conflict = body.parent !== project.head;
-      const createdAt = new Date(Date.UTC(2026, 11, 1, 12, versions.size)).toISOString();
-      versions.set(body.id, body);
-      project.revisions.unshift({ id: body.id, createdAt, conflict });
-      if (conflict) return json({ code: 'VERSION_CONFLICT', head: project.head }, 409);
-      Object.assign(project, { title: body.song.title, head: body.id, updatedAt: createdAt });
-      return json({ head: body.id });
-    });
-  }
-  return { connect, projects, versions, offline, downloads };
-}
-
-const title = (page: Page) => page.getByLabel('Song title');
-const wake = (page: Page) =>
-  page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-async function enable(page: Page, cloud: ReturnType<typeof server>) {
-  await cloud.connect(page);
-  await openDemo(page);
-  await button(page, 'Account').click();
-  await button(page, 'Set up sync').click();
-  await button(page, 'Sync this song').click();
-  await expect(button(page, 'Account')).toHaveAttribute('data-sync', 'synced');
-  await page.keyboard.press('Escape');
-}
+import { server, enable, title, wake } from './cloudServer';
 
 async function open(page: Page) {
   await button(page, 'Account').click();

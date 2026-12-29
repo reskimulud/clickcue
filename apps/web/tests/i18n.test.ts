@@ -3,6 +3,7 @@ import test from 'node:test';
 import { LOCALES, translations, getLocale, getLanguageName, t } from '../src/lib/i18n';
 
 test('t replaces placeholders and percent escapes per locale', () => {
+  assert.equal(t('shared.backup', 'en', '$& %% %s'), 'Save “$& %% %s” as .mcue first');
   assert.equal(t('inspector.volume', 'en', 15), 'Volume cue (15%)');
   assert.equal(t('inspector.volume', 'id', 15), 'Volume cue (15%)');
   assert.equal(t('live.bar-beat', 'en', 2, 3), 'Bar 2 · Beat 3');

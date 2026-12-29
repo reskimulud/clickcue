@@ -2,10 +2,8 @@ import type { Loaded } from '@/lib/songSync';
 import type { StudioSync } from '@/lib/studioSync';
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import { cleanProject } from '@/lib/mcue';
-import { idbSet, saveForRedirect } from '@/lib/storage';
+import { idbSet, saveForRedirect, SAVE_KEY } from '@/lib/storage';
 import type { CueAudio, Project } from '@/lib/types';
-
-export const SAVE_KEY = 'current';
 
 // Serialize metadata writes so an older autosave cannot finish after a redirect save.
 export function useProjectSave(

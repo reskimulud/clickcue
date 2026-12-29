@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cloudApi, SyncError, type Attempt } from '../src/lib/cloudApi';
+import { copyShared } from '../src/lib/sharing';
+import { cloudApi, sharedApi, SyncError, type Attempt } from '../src/lib/cloudApi';
 import { clipHash, describeSong, songDigest, SONG_SCHEMA } from '../src/lib/songPayload';
 import { createDefaultProject, defaultCue, newId, type Song } from '../src/lib/types';
 
@@ -165,4 +166,52 @@ test('invalid audio, schema mismatches and bad acknowledgements never count as s
   );
   await assert.rejects(api.remove('../sign-out'), { reason: 'rejected' });
   await assert.rejects(api.remove('p'), { reason: 'waiting' });
+});
+
+test('anonymous reads use a header only and exclude session, referrer and cached responses', async () => {
+  const { attempt, expected } = await fixture();
+  const code = 'a'.repeat(32);
+  const { signal } = new AbortController();
+  const paths: string[] = [];
+  const api = sharedApi(code, signal, async (url, init) => {
+    paths.push(String(url));
+    assert.deepEqual(Object.fromEntries(new Headers(init?.headers)), { 'x-clickcue-share': code });
+    assert.equal(init?.credentials, 'omit');
+    assert.equal(init?.referrerPolicy, 'no-referrer');
+    assert.equal(init?.cache, 'no-store');
+    assert.equal(init?.redirect, 'error');
+    assert.equal(init?.method, 'GET');
+    return Response.json(
+      String(url).includes('/clips/') ? { base64 } : { schema: 1, content: attempt },
+    );
+  });
+  assert.deepEqual((await api.song()).content.song, expected);
+  await api.clip(attempt.clips.speech);
+  assert.deepEqual(paths, ['/account/shared', '/account/shared/clips/' + attempt.clips.speech]);
+});
+
+test('malformed links never leave the browser and newer schemas are rejected', async () => {
+  const { signal } = new AbortController();
+  const invalid = sharedApi('invalid', signal, async () => assert.fail('unexpected request'));
+  await assert.rejects(invalid.song(), { reason: 'removed' });
+  const newer = sharedApi('b'.repeat(32), signal, async () => Response.json({ schema: 999 }));
+  await assert.rejects(newer.song(), { reason: 'outdated' });
+});
+
+test('recheck even a clip-free copy and reject revoked or changed contents', async () => {
+  const { signal } = new AbortController();
+  const content = { song: createDefaultProject().song, clips: {} };
+  const latest = structuredClone(content);
+  let active = true;
+  const api = sharedApi('c'.repeat(32), signal, async () =>
+    active
+      ? Response.json({ schema: 1, content: latest })
+      : Response.json({ code: 'SHARE_NOT_FOUND' }, { status: 404 }),
+  );
+  const copy = () => copyShared(api, content, signal, true);
+  assert.notEqual((await copy()).project.id, (await copy()).project.id);
+  latest.song.title = 'Unexpected edit';
+  await assert.rejects(copy(), { reason: 'removed' });
+  active = false;
+  await assert.rejects(copy(), { reason: 'removed' });
 });
