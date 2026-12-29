@@ -174,3 +174,24 @@ export function cloudApi(account: string, send: typeof fetch = fetch, session?: 
 }
 
 export type CloudApi = ReturnType<typeof cloudApi>;
+
+export type WaitingDraft = {
+  id: string;
+  version: string;
+  name: string;
+  client: string;
+  createdAt: string;
+  changes: import('../../../api/src/contracts/draft').Change[];
+};
+
+export function draftApi(account: string, signal: AbortSignal) {
+  const call = request(fetch, signal, { account });
+  return {
+    list: (id: string) => call<WaitingDraft[]>(path(id) + '/drafts'),
+    async answer(id: string, digest: string) {
+      if (!hashPattern.test(digest)) throw new SyncError('rejected');
+      const result = await call<{ success: true }>(path(id) + '/drafts/' + digest + '/answer', {});
+      if (result?.success !== true) throw new SyncError('waiting');
+    },
+  };
+}

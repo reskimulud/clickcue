@@ -13,6 +13,7 @@ export function withRenders(project: Project, renders: ReadonlyMap<string, strin
     const key = renders.get(renderIdentity(cue));
     return key && key !== cue.audioKey ? { ...cue, audioKey: key } : cue;
   });
+  if (cues.every((cue, i) => cue === project.song.cues[i])) return project;
   return { ...project, song: { ...project.song, cues } };
 }
 

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toCloudSong } from '../src/contracts/song.js';
-import { applyDraft, DraftError } from '../src/mcp/draft.js';
+import { applyDraft, DraftError } from '../src/contracts/draft.js';
 import { changesSchema, proposalInput, type Change } from '../src/mcp/draft.dto.js';
-import { describeSong } from '../src/mcp/song-view.js';
+import { describeSong } from '../src/contracts/song-view.js';
 import { attempt } from './song-fixture.js';
 
 function sample() {

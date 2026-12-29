@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { DraftError } from './draft.js';
+import { DraftError } from '../contracts/draft.js';
 import { proposalInput, readInput } from './draft.dto.js';
 import { ToolError, type DraftService } from './draft.service.js';
 import type { Access } from './mcp.model.js';

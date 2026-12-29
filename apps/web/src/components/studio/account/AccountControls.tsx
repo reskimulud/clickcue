@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import DraftReview from '@/components/assistants/DraftReview';
 import ConnectedAssistants from '@/components/assistants/ConnectedAssistants';
 import AccountNotice from './AccountNotice';
 import ShareButton from '@/components/sharing/ShareDialog';
@@ -127,6 +128,19 @@ function AccountPanel({
               tt={tt}
             />
           )}
+          {process.env.CLICKCUE_MCP === 'on' &&
+            state.sync &&
+            cloud.openCloud &&
+            !state.history.dragging &&
+            !['off', 'setupFailed', 'removed'].includes(state.syncStatus) && (
+              <DraftReview
+                key={state.project.id}
+                state={state}
+                owner={user.id}
+                locale={cloud.locale}
+                tt={tt}
+              />
+            )}
           {process.env.CLICKCUE_SHARING === 'on' &&
             state.sync &&
             cloud.openCloud &&
@@ -196,7 +210,8 @@ export default function AccountControls({ tt, state, backup, locale, openCloud }
         className="account-dialog"
         ref={dialog}
         aria-labelledby="account-title"
-        onClose={() => {
+        onClose={(event) => {
+          if (event.currentTarget !== event.target) return;
           setOpen(false);
           account.dismiss();
         }}

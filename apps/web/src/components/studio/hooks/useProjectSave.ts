@@ -14,6 +14,7 @@ export function useProjectSave(
 ) {
   const writes = useRef(Promise.resolve());
   const current = useRef<{ project: Project; audio: Record<string, CueAudio> } | null>(null);
+  const accepted = useRef<Project['song'] | null>(null);
   const timer = useRef<number | undefined>(undefined);
 
   const save = useCallback(
@@ -36,7 +37,11 @@ export function useProjectSave(
     if (!project || dragging) return;
     current.current = { project, audio };
     sync?.track(current.current);
-    timer.current = window.setTimeout(() => void save(false), 400);
+    // A draft already committed this exact autosave under the IndexedDB lock.
+    // Journal it immediately, avoiding a second, unconditional metadata write.
+    if (accepted.current === project.song) void sync?.action('retry');
+    else timer.current = window.setTimeout(() => void save(false), 400);
+    accepted.current = null;
     return () => {
       window.clearTimeout(timer.current);
       current.current = null;
@@ -71,5 +76,8 @@ export function useProjectSave(
     window.clearTimeout(timer.current);
     return save(true, next);
   }
-  return { flushSave, persistCloud };
+  function markAccepted(song: Project['song']) {
+    accepted.current = song;
+  }
+  return { flushSave, persistCloud, markAccepted };
 }

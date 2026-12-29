@@ -1,5 +1,6 @@
 import * as z from 'zod';
-export const TICKS_PER_BEAT = 960;
+import type { Change } from '../contracts/draft.js';
+import { TICKS_PER_BEAT } from '../contracts/song-view.js';
 
 const text = (length: number) =>
   z
@@ -53,10 +54,10 @@ const changeSchema = z.discriminatedUnion('action', [
   z.strictObject({ action: action('add_cue'), ...cue, tick: cue.tick.optional() }),
   z.strictObject({ action: action('update_cue'), id, ...z.object(cue).partial().shape }),
   z.strictObject({ action: action('remove_cue'), id }),
-]);
+]) satisfies z.ZodType<Change>;
 export const changesSchema = z.array(changeSchema).min(1).max(200);
 
-export type Change = z.infer<typeof changeSchema>;
+export type { Change };
 
 const song = id.describe('The id from list_songs.');
 export const readInput = z.strictObject({ song });

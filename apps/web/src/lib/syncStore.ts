@@ -1,6 +1,6 @@
 import type { Attempt } from './cloudApi';
 import type { CloudSong } from './songPayload';
-import { idbGet } from './storage';
+import { idbGet, pendingAnswers } from './storage';
 import type { CueAudio } from './types';
 
 export type SyncRecord = {
@@ -60,7 +60,7 @@ const range = (account: string) => IDBKeyRange.bound([account], [account, []]);
 
 export class LinkChanged extends Error {}
 
-function matches(saved: SyncRecord | undefined, expected: SyncRecord | undefined) {
+export function matches(saved: SyncRecord | undefined, expected: SyncRecord | undefined) {
   if (!saved || !expected) return saved === expected;
   return (
     saved.link === expected.link &&
@@ -125,6 +125,9 @@ export const browserStore: SyncStore = {
   async remove(record) {
     await modify(record);
   },
-  clear: (account) => songs('readwrite', (store) => store.delete(range(account))),
+  async clear(account) {
+    await songs('readwrite', (store) => store.delete(range(account)));
+    await pendingAnswers(account, true);
+  },
   audio: (key) => idbGet<CueAudio>('tts', key),
 };

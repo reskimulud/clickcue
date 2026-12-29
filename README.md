@@ -372,7 +372,7 @@ docker compose up -d --build
 ## Roadmap / ideas
 
 - Accounts and cross-device projects (prerequisite for any server-side features). The [account](docs/cloud/accounts.md), [sync](docs/cloud/sync.md) and [sharing](docs/cloud/sharing.md) designs are ready. Shipping them needs its own issue.
-- [MCP connections](docs/cloud/assistants.md#connection-api) are available for local protocol tests. Connected apps can read chosen songs and propose drafts with permission. Studio review and speech generation are pending.
+- [MCP connections](docs/cloud/assistants.md#connection-api) are available for local protocol tests. Connected apps can read chosen songs and propose drafts with permission. With playback stopped, open **Account → Review assistant drafts** in the Studio editor. Compare, accept or reject the proposal there. Undo restores an accepted draft in one step. Assistant speech generation is pending.
 
 ## Contributing
 
