@@ -52,6 +52,8 @@ jobs:
           AUTH_SECRET=local-fixture-only-0123456789abcdef
           GOOGLE_OAUTH_CLIENT_ID=fixture
           GOOGLE_OAUTH_CLIENT_SECRET=fixture
+          SYNC_ENABLED=true
+          MCP_ENABLED=true
           ENV
           setsid npm run dev &
           dev=$!
@@ -59,6 +61,10 @@ jobs:
           curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://localhost:3001/health
           curl -fsS --retry 15 --retry-delay 1 --retry-connrefused http://localhost:3000/studio -o /dev/null
           test "$(curl -fsS http://localhost:3000/account/get-session)" = null
+          site=http://localhost:3000
+          curl -fsS "$site/.well-known/oauth-protected-resource/mcp" | jq -e --arg site "$site" '.resource == ($site + "/mcp")'
+          curl -fsS "$site/.well-known/oauth-authorization-server/account" | jq -e --arg site "$site" '.issuer == ($site + "/account")'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$site/mcp")" = 401
       - name: Deploy again and compare PostgreSQL to the Prisma schema
         env:
           DATABASE_URL: postgresql://postgres:fixture@127.0.0.1:5432/postgres

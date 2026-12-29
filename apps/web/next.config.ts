@@ -38,7 +38,13 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     const origin = accountApiOrigin();
-    return origin ? [{ source: '/account/:path*', destination: origin + '/account/:path*' }] : [];
+    if (!origin) return [];
+    return [
+      '/account/:path*',
+      '/mcp',
+      '/.well-known/oauth-protected-resource/mcp',
+      '/.well-known/oauth-authorization-server/account',
+    ].map((source) => ({ source, destination: origin + source }));
   },
   // Docker build sets NEXT_OUTPUT=standalone; Vercel deploys normally.
   output: process.env.NEXT_OUTPUT === 'standalone' ? 'standalone' : undefined,

@@ -227,6 +227,7 @@ For accounts, create a local PostgreSQL database and set the four values in [loc
 | --- | --- | --- | --- |
 | `ACCOUNT_API_ORIGIN` | Web build, root `.env` for Compose | — | Trusted HTTPS API origin. Enables the Studio account dialog and same-origin `/account` proxy outside previews. Rebuild after changes. |
 | `SHARING_ENABLED` | API only | `false` | Enables [fixed-version links](docs/local-development.md#optional-snapshot-links) in the API and local Studio. Creating a link also requires sync. Keep off in production. |
+| `MCP_ENABLED` | API only | `false` | Enables [MCP discovery and connections](docs/local-development.md#optional-mcp-discovery) with accounts and sync. Keep off in production. |
 | `SYNC_ENABLED` | API only | `false` | Enables [local Studio sync](docs/local-development.md#optional-song-sync) through the dev launcher and the [owner-only project API](docs/cloud/sync.md#project-api) for isolated testing with a [32 MiB account limit](docs/cloud/sync.md#limits-and-cost). Keep off in production. |
 | `ACCOUNT_ORIGIN` | API only | — | Single HTTPS Studio origin for deployment. The dev launcher selects the local origin. |
 | `CRON_SECRET` | API only | — | Independent random bearer secret of at least 32 characters for daily session, history and unused clip cleanup. |
@@ -369,7 +370,7 @@ docker compose up -d --build
 ## Roadmap / ideas
 
 - Accounts and cross-device projects (prerequisite for any server-side features). The [account](docs/cloud/accounts.md), [sync](docs/cloud/sync.md) and [sharing](docs/cloud/sharing.md) designs are ready. Shipping them needs its own issue.
-- Remote MCP server so AI agents can help draft click tracks and cues for a song after login. The [design](docs/cloud/assistants.md) is ready and depends on accounts and sync.
+- [MCP connections](docs/cloud/assistants.md#connection-api) are available for local protocol tests. The permission screens, song tools and draft review are still pending.
 
 ## Contributing
 

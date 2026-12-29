@@ -4,7 +4,14 @@ import { AccountDatabase } from './account-database.js';
 import { StorageService } from './storage.service.js';
 
 // Allow a recipient to fetch a 200-cue song without consuming the account budget.
-const perMinute = { account: 60, sync: 60, shareAddress: 300, shareLink: 600 };
+const perMinute = {
+  account: 60,
+  sync: 60,
+  shareAddress: 300,
+  shareLink: 600,
+  mcpAddress: 120,
+  mcpClient: 60,
+};
 
 function cronAuthorized(authorization?: string) {
   const secret = process.env.CRON_SECRET;
@@ -43,6 +50,10 @@ export class MaintenanceService {
       db.session.deleteMany({ where }),
       db.verification.deleteMany({ where }),
       db.accountLimit.deleteMany({ where }),
+      db.assistant.deleteMany({ where }),
+      db.oauthClientAssertion.deleteMany({ where }),
+      db.oauthAccessToken.deleteMany({ where }),
+      db.oauthRefreshToken.deleteMany({ where }),
     ]);
     await this.storage.cleanup();
   }
