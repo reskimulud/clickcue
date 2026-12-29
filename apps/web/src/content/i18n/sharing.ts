@@ -40,6 +40,7 @@ export const en = {
   'share.outdated': 'Reload ClickCue to share this song.',
   'share.removed': 'The cloud copy was deleted. Turn on sync again to share this song.',
   'share.rejected': "This song can't be synced, so it can't be shared. Save it as .mcue instead.",
+  'shared.disabled': 'Song sharing is unavailable on this site.',
   'shared.eyebrow': 'Shared song',
   'shared.language': 'Language',
   'shared.loading': 'Opening the shared song…',
@@ -116,6 +117,7 @@ export const id: Record<keyof typeof en, string> = {
     'Salinan cloud sudah dihapus. Nyalakan sinkronisasi lagi untuk membagikan lagu ini.',
   'share.rejected':
     'Lagu ini tidak bisa disinkronkan, jadi tidak bisa dibagikan. Simpan sebagai .mcue saja.',
+  'shared.disabled': 'Berbagi lagu tidak tersedia di situs ini.',
   'shared.eyebrow': 'Lagu yang dibagikan',
   'shared.language': 'Bahasa',
   'shared.loading': 'Membuka lagu yang dibagikan…',

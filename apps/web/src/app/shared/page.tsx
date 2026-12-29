@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import SharedSong from '@/components/sharing/SharedSong';
+import SharedPageContent from '@/components/sharing/SharedPageContent';
 import './shared.css';
 
 export const metadata: Metadata = {
@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function SharedPage() {
-  return <SharedSong />;
+  return <SharedPageContent />;
 }

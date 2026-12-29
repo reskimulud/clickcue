@@ -120,9 +120,9 @@ if (
   }) => {
     const edited = 'Evening set';
     const cloud = await owner(page, edited);
-    const preview = await page.locator('.song-summary').innerText();
+    const preview = await page.locator('.snapshot-summary').innerText();
     expect(preview).toContain('Stage Drums.wav');
-    await expect(page.locator('.share-preview')).toContainText(edited);
+    await expect(page.locator('.snapshot-preview')).toContainText(edited);
     const link = await create(page);
     const original = structuredClone(cloud.projects.get(demo.project.id));
     expect(original?.title).toBe(edited);
@@ -138,7 +138,7 @@ if (
       expect(response!.headers()['referrer-policy']).toBe('no-referrer');
       await expect(phone.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
       await expect(phone.getByRole('heading', { name: edited })).toBeVisible();
-      expect(await phone.locator('.song-summary').innerText()).toBe(preview);
+      expect(await phone.locator('.snapshot-summary').innerText()).toBe(preview);
       await expect(button(phone, open)).toBeEnabled();
       expect(await local(phone)).toEqual(before);
       const file = await download(phone, 'Save as .mcue');
@@ -237,7 +237,7 @@ if (
         .getByRole('button', { name: /^Revoke/ })
         .last()
         .click();
-      await expect(page.locator('.share-dialog [role=status]')).toContainText('already saved');
+      await expect(page.locator('.snapshot-dialog [role=status]')).toContainText('already saved');
       await expect(page.getByLabel('Share link')).toHaveValue(later);
       release();
       await expect(phone.locator('.shared-page [role=alert]')).toHaveText(gone);
@@ -280,9 +280,9 @@ if (
   }, info) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const cloud = await owner(page);
-    await accessible(page, '.share-dialog');
+    await accessible(page, '.snapshot-dialog');
     await info.attach('preview', {
-      body: await page.locator('.share-dialog').screenshot(),
+      body: await page.locator('.snapshot-dialog').screenshot(),
       contentType: 'image/png',
     });
     await page.getByLabel('Link works for').focus();
@@ -293,17 +293,17 @@ if (
     await expect(field).toHaveValue(/shared#[\w-]{32}$/);
     const link = await field.inputValue();
     await button(page, 'Copy link').press('Enter');
-    await expect(page.locator('.share-dialog [role=status]')).toContainText('Link copied');
+    await expect(page.locator('.snapshot-dialog [role=status]')).toContainText('Link copied');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
     cloud.offline.add(page);
     await page
-      .locator('.share-dialog')
+      .locator('.snapshot-dialog')
       .getByRole('button', { name: /^Revoke/ })
       .press('Enter');
-    await expect(page.locator('.share-dialog [role=status]')).toContainText('cannot be reached');
+    await expect(page.locator('.snapshot-dialog [role=status]')).toContainText('cannot be reached');
     cloud.offline.delete(page);
     await page.keyboard.press('Escape');
-    await expect(page.locator('.share-dialog')).toHaveCount(0);
+    await expect(page.locator('.snapshot-dialog')).toHaveCount(0);
     await page.route('**/account/shared', (route) => route.abort());
     await page.goto(link);
     await expect(page.locator('.shared-page [role=alert]')).toContainText('cannot be reached');
@@ -342,7 +342,7 @@ if (
     await title(page).fill('Local edit');
     await button(page, 'Account').click();
     await button(page, 'Share this song').click();
-    await expect(page.locator('.share-dialog [role=status]')).toContainText(
+    await expect(page.locator('.snapshot-dialog [role=status]')).toContainText(
       'Choose a version first',
     );
     await expect(button(page, 'Create link')).toHaveCount(0);
@@ -372,5 +372,21 @@ if (
     } finally {
       await phone.close();
     }
+  });
+}
+
+if (process.env.STUDIO_SHARING !== 'true') {
+  test('disabled sharing keeps links private and makes no account requests', async ({ page }) => {
+    const calls: string[] = [];
+    page.on('request', (req) => {
+      const path = new URL(req.url()).pathname;
+      if (path.startsWith('/account/')) calls.push(path);
+    });
+    await page.goto('/shared#' + 'a'.repeat(32));
+    await expect(page.getByText('Song sharing is unavailable on this site.')).toBeVisible();
+    await page.getByLabel('Language').selectOption('id');
+    await expect(page.getByText('Berbagi lagu tidak tersedia di situs ini.')).toBeVisible();
+    await expect(button(page, open)).toHaveCount(0);
+    expect(calls).toEqual([]);
   });
 }

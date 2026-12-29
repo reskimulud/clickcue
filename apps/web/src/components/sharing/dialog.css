@@ -1,4 +1,4 @@
-.share-dialog {
+.snapshot-dialog {
   width: min(620px, calc(100% - 24px));
   max-width: none;
   max-height: calc(100dvh - 28px);
@@ -12,42 +12,42 @@
   font-size: 14px;
   overflow-wrap: anywhere;
 }
-.share-dialog::backdrop {
+.snapshot-dialog::backdrop {
   background: rgb(2 6 23 / 78%);
 }
-.share-dialog[open] {
+.snapshot-dialog[open] {
   display: grid;
   gap: 14px;
   grid-template-columns: minmax(0, 1fr);
 }
-.share-dialog header,
-.share-row,
-.share-links li {
+.snapshot-dialog header,
+.snapshot-row,
+.snapshot-links li {
   display: flex;
   gap: 10px;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
 }
-.share-dialog h2 {
+.snapshot-dialog h2 {
   font-size: 20px;
 }
-.share-dialog p,
-.share-links span {
+.snapshot-dialog p,
+.snapshot-links span {
   color: #cbd5e1;
 }
-.share-dialog [role='status'] {
+.snapshot-dialog [role='status'] {
   color: var(--fg);
 }
-.share-dialog [role='status']:empty {
+.snapshot-dialog [role='status']:empty {
   display: none;
 }
-.share-dialog .btn,
-.share-dialog select {
+.snapshot-dialog .btn,
+.snapshot-dialog select {
   min-height: 44px;
   white-space: normal;
 }
-.share-preview {
+.snapshot-preview {
   overflow-y: auto;
   overscroll-behavior: contain;
   min-height: min(38dvh, 160px);
@@ -57,36 +57,36 @@
   border-radius: var(--radius-sm);
   padding: 16px;
 }
-.share-preview > strong {
+.snapshot-preview > strong {
   display: block;
   font-size: 20px;
   margin: 4px 0;
 }
-.share-preview .song-summary h3 {
+.snapshot-preview .snapshot-summary h3 {
   margin-top: 16px;
 }
-.share-row input {
+.snapshot-row input {
   flex: 1 1 180px;
   min-width: 0;
 }
-.share-links {
+.snapshot-links {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.share-links li {
+.snapshot-links li {
   border-top: 1px solid var(--border);
   padding-block: 10px;
 }
-.share-links span {
+.snapshot-links span {
   flex: 1 1 150px;
   font-size: 13px;
 }
 @media (max-width: 480px) {
-  .share-row .btn {
+  .snapshot-row .btn {
     width: 100%;
   }
-  .share-row label {
+  .snapshot-row label {
     width: 100%;
     display: flex;
     justify-content: space-between;

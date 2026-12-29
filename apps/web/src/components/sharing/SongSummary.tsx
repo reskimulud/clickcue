@@ -14,8 +14,8 @@ export default function SongSummary({ content, tt }: { content: CloudSong; tt: T
     else cues.set(cue.sectionId, [cue]);
   }
   return (
-    <div className="song-summary">
-      <p className="song-stats">
+    <div className="snapshot-summary">
+      <p className="snapshot-stats">
         {tt('summary.stats', song.sections.length, bars, formatTime(duration))}
       </p>
       <h3>{tt('summary.arrangement')}</h3>

@@ -2,8 +2,6 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import Brand from '@/components/Brand';
-import LanguageToggle from '@/components/LanguageToggle';
 import { downloadBytes, slugify } from '@/components/studio/files';
 import { buildMcue, MCUE_EXTENSION } from '@/lib/mcue';
 import { sharedApi, SyncError } from '@/lib/cloudApi';
@@ -35,29 +33,13 @@ function watchCode(changed: () => void) {
 }
 
 export default function SharedSong() {
-  const { tt, locale, changeLocale } = useText();
   const code = useSyncExternalStore(
     watchCode,
     () => location.hash.slice(1),
     () => '',
   );
   const [tries, setTries] = useState(0);
-  return (
-    <main className="shared-page">
-      <header>
-        <Brand locale={locale} />
-        <LanguageToggle locale={locale} onChange={changeLocale} label={tt('shared.language')} />
-      </header>
-      <Version key={tries + ':' + code} code={code} retry={() => setTries(tries + 1)} />
-      <footer>
-        <details>
-          <summary>{tt('shared.privacy')}</summary>
-          <p>{tt('shared.notice')}</p>
-        </details>
-        <a href="mailto:reski.mulud@gmail.com">{tt('shared.report')}</a>
-      </footer>
-    </main>
-  );
+  return <Version key={tries + ':' + code} code={code} retry={() => setTries(tries + 1)} />;
 }
 
 function Version({ code, retry }: { code: string; retry: () => void }) {
@@ -77,11 +59,7 @@ function Version({ code, retry }: { code: string; retry: () => void }) {
     const { signal } = controller;
     async function load() {
       if (!code) throw new SyncError('removed');
-      if (
-        process.env.CLICKCUE_SHARING !== 'on' ||
-        !['localhost', '127.0.0.1'].includes(location.hostname)
-      )
-        throw new SyncError('waiting');
+      if (!['localhost', '127.0.0.1'].includes(location.hostname)) throw new SyncError('waiting');
       return sharedApi(code, signal).song();
     }
     void load().then(

@@ -122,9 +122,9 @@ function ShareDialog({ sync, close }: { sync: StudioSync; close: () => void }) {
   }
   return (
     <dialog
-      className="share-dialog"
+      className="snapshot-dialog"
       ref={dialog}
-      aria-labelledby="share-title"
+      aria-labelledby="snapshot-title"
       aria-busy={busy}
       onClose={(e) => e.stopPropagation()}
       onCancel={(e) => {
@@ -133,7 +133,7 @@ function ShareDialog({ sync, close }: { sync: StudioSync; close: () => void }) {
       }}
     >
       <header>
-        <h2 id="share-title" tabIndex={-1} ref={heading}>
+        <h2 id="snapshot-title" tabIndex={-1} ref={heading}>
           {tt('share.title')}
         </h2>
         <button type="button" className="btn subtle" onClick={close}>
@@ -145,15 +145,15 @@ function ShareDialog({ sync, close }: { sync: StudioSync; close: () => void }) {
           <p>
             {tt('share.intro')} {tt('share.fixed')}
           </p>
-          <section className="share-preview" aria-labelledby="share-preview" tabIndex={0}>
-            <h3 className="eyebrow" id="share-preview">
+          <section className="snapshot-preview" aria-labelledby="snapshot-preview" tabIndex={0}>
+            <h3 className="eyebrow" id="snapshot-preview">
               {tt('share.preview')}
             </h3>
             <strong>{ready.content.song.title || tt('sync.untitled')}</strong>
             <SongSummary content={ready.content} tt={tt} />
           </section>
           <p>{tt('share.limits')}</p>
-          <div className="share-row">
+          <div className="snapshot-row">
             <label>
               {tt('share.days')}{' '}
               <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
@@ -169,7 +169,7 @@ function ShareDialog({ sync, close }: { sync: StudioSync; close: () => void }) {
             </button>
           </div>
           {link && (
-            <div className="share-row">
+            <div className="snapshot-row">
               <input
                 readOnly
                 ref={field}
@@ -188,7 +188,7 @@ function ShareDialog({ sync, close }: { sync: StudioSync; close: () => void }) {
       {links.length > 0 && (
         <>
           <h3>{tt('share.active')}</h3>
-          <ul className="share-links">
+          <ul className="snapshot-links">
             {links.map(({ id, createdAt, expiresAt }) => (
               <li key={id}>
                 <span>{tt('share.dates', date(createdAt), date(expiresAt))}</span>
