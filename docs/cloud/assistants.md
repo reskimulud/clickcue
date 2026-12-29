@@ -8,7 +8,7 @@ Design decision for [#40](https://github.com/reskimulud/clickcue/issues/40), par
 
 **Speech.** An assistant can only place a cue precisely when it knows how long the words take. #40 asks for explicit confirmation of paid speech. The maintainer decided that a separate permission with a character limit is that confirmation, because asking for each text would interrupt every placement.
 
-**Current status.** The API supports discovery, OAuth and revocable connections for local tests. The default is off. The browser screens and tools below describe the planned experience. Public activation waits for release testing.
+**Current status.** Local tests can use discovery, OAuth, the [connection page](../../apps/web/src/components/assistants/ConnectPage.tsx) and [Connected assistants](../../apps/web/src/components/assistants/ConnectedAssistants.tsx) in Studio’s Account dialog. The default is off. Song tools, draft review and generated speech are planned. Public activation waits for release testing.
 
 The [prototype](../../apps/prototype/src/assistantTools.ts) contains the server, the [draft rules](../../apps/prototype/src/draft.ts) and three screens: [connect](../../apps/prototype/src/assistant/ConnectPage.tsx), [review a draft](../../apps/prototype/src/assistant/DraftReview.tsx) and [connected assistants](../../apps/prototype/src/assistant/ConnectedAssistants.tsx). It is never deployed.
 
@@ -196,13 +196,19 @@ The [NestJS module](../../apps/api/src/mcp/mcp.module.ts) uses the existing API 
 | `GET /.well-known/oauth-protected-resource/mcp` | Advertise the resource, issuer and scopes. |
 | `GET /.well-known/oauth-authorization-server/account` and `GET /account/jwks` | Discover the OAuth server and public verification keys. |
 | `GET /account/oauth2/authorize` | Verify client metadata and redirect to `/assistant/connect` for a fresh choice. |
+| `POST /account/assistants/request` | Check the signed `oauth_query` with Better Auth before showing the name, domain and available permissions. No session is needed. |
+| `POST /account/assistants/sign-in` | Verify that same query and start Google sign-in with a server-built return to the connect page. |
 | `GET /account/oauth2/public-client` and `POST /account/oauth2/consent` | Look up the app and answer the signed request as the current account. |
 | `POST /account/oauth2/token` | Exchange an authorization code with PKCE, using form encoding. No refresh or identity token. |
 | `POST /account/assistants` | Replace this musician's choice for one client. Send `client`, up to 50 distinct synced project IDs in `songs` and optional `drafts` and `speech` booleans. Speech requires drafts. |
 | `GET /account/assistants` and `POST /account/assistants/:id/delete` | List live connections or disconnect one. Send an empty JSON object for deletion. |
 | `POST /mcp` | Use a bearer token. Both protocol versions currently return an empty tool list. Anonymous requests receive a discovery challenge. |
 
-Browser requests for app details, consent and connections need the session cookie and `X-ClickCue-Account`. The consent handler checks the signed query and the return origin. The app must supply an HTTPS identity document and use a registered HTTPS callback on that same origin. The [CIMD transport](../../apps/api/src/mcp/provider.ts) validates DNS answers, pins the connection and refuses redirects. Open registration stays disabled.
+The signed request and sign-in endpoints require a same-origin JSON POST. The authenticated client lookup, consent, song list and connection controls require a session cookie and `X-ClickCue-Account`. The consent handler checks the signed query and the return origin. The app must supply an HTTPS identity document and use a registered HTTPS callback on that same origin. The [CIMD transport](../../apps/api/src/mcp/provider.ts) validates DNS answers, pins the connection and refuses redirects. Open registration stays disabled.
+
+The [connect page](../../apps/web/src/app/assistant/connect/page.tsx) starts with an empty selection. It shows the verified host separately from the app's own name. The API and browser check the return origin. The browser waits for the saved selection before forwarding an authorization code. Declining does not replace a previous grant. A new approval replaces the previous selection even for a still-valid token. The connect route rejects framing, search indexing and referrers. The service worker never substitutes Studio for it.
+
+The dev launcher sets `STUDIO_MCP` for the web build. Other isolated builds also require `STUDIO_SYNC=true` and `ACCOUNT_API_ORIGIN`. The API advertises read access by default. `MCP_DRAFTS_ENABLED=true` enables draft permission when the client requests it. `MCP_SPEECH_ENABLED=true` additionally allows a separate speech choice with drafts. These are permission switches for testing while the tool list is empty.
 
 Every call verifies the token and checks the [stored grant](../../apps/api/src/mcp/connection.service.ts), live session, client status and surviving owned songs. The token and the musician's choice must both permit draft access. The grant lasts at most eight hours and ends earlier if the session expires. The [migration](../../apps/api/prisma/migrations/20270102000000_assistant_connections/migration.sql) adds the OAuth provider schema, signing keys, connections and song selections. All API replicas must use the same stable `AUTH_SECRET` to decrypt signing keys. Plan key rotation with a session and connection reset.
 
@@ -212,7 +218,7 @@ PostgreSQL counters limit requests to 120 per minute per address before authenti
 
 1. Complete the [sync steps](sync.md#turning-on-sync-later).
 2. Verify discovery and callback handling through the deployed HTTPS origin. Keep `/assistant/connect` out of frames, search indexes, referrers and the offline Studio fallback.
-3. Finish the consent and connection screens, update the privacy notice and check disconnect and re-consent on real clients.
+3. Review the bilingual account notice and check disconnect and re-consent on real clients.
 4. Add scoped song tools, waiting drafts, review in Studio and daily cleanup for drafts and speech. Keep acceptance and undo inside Studio.
 5. Give assistant speech an independent switch and request limit. Count its characters in the same daily voice budget.
 6. Verify the address limits, logging, expiry, revocation and rollback on the target service.
@@ -226,6 +232,8 @@ Set `MCP_ENABLED=false` and restart the API. Discovery, authorization and calls 
 ## Evidence
 
 [API tests](../../apps/api/tests/mcp.test.ts) cover disabled routes, trusted origins, validation and authentication boundaries. [PostgreSQL tests](../../apps/api/tests/mcp.integration.ts) exercise the official client with protocol revisions 2026-07-28 and 2025-11-25, controlled metadata, two accounts, two clients, concurrent limits, redacted errors, expiry and revocation across API replicas.
+
+[Consent tests](../../apps/api/tests/assistantConsent.integration.ts) exercise verified sign-in and read-only discovery. [Browser tests](../../apps/web/e2e/assistants.spec.ts) check the two languages, keyboard and phone layouts, permission changes, rejection, failed saves and disconnect.
 
 ### Prototype evidence
 

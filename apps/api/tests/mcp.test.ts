@@ -17,7 +17,12 @@ const resource = '/.well-known/oauth-protected-resource/mcp';
 const authorization = '/.well-known/oauth-authorization-server/account';
 
 async function setup(t: TestContext) {
-  t.mock.property(process, 'env', { ...settings(), MCP_ENABLED: 'true' });
+  t.mock.property(process, 'env', {
+    ...settings(),
+    MCP_ENABLED: 'true',
+    MCP_DRAFTS_ENABLED: 'true',
+    MCP_SPEECH_ENABLED: 'true',
+  });
   const app = await start(t);
   const browser = new Browser(app);
   browser.account = 'owner';
@@ -184,11 +189,19 @@ test('connection routes bind choices to a live session and verified client conse
   assert.equal(remove.mock.callCount(), 0);
   state.count = 1;
   assert.deepEqual((await send({ drafts: true, speech: true })).json(), { id: 'grant' });
+  process.env.MCP_SPEECH_ENABLED = 'false';
+  assert.equal((await send({ drafts: true, speech: true })).statusCode, 422);
+  process.env.MCP_DRAFTS_ENABLED = 'false';
+  assert.equal((await send({ drafts: true })).statusCode, 422);
   assert.equal(create.mock.callCount(), 1);
   const [saved] = (await browser.send(path)).json();
   assert.deepEqual(saved.songs, ['Chosen']);
   assert.equal(saved.client, client);
   assert.equal(saved.sessionId, undefined);
+  assert.equal(saved.speech, false);
+  assert.equal(saved.drafts, false);
+  process.env.MCP_DRAFTS_ENABLED = 'true';
+  process.env.MCP_SPEECH_ENABLED = 'true';
   const connections = app.get(ConnectionService);
   const admit = (scope: string) => connections.admit(browser.account, client, scope);
   assert.equal(await admit('drafts:write'), undefined);

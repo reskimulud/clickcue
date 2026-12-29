@@ -1,3 +1,4 @@
+import * as assistants from '../content/i18n/assistants';
 import * as sharing from '../content/i18n/sharing';
 import * as account from '../content/i18n/account';
 import * as midi from '../content/i18n/midi';
@@ -27,6 +28,7 @@ export const translations = {
   en: {
     ...account.en,
     ...sharing.en,
+    ...assistants.en,
     ...preflight.en,
     ...midi.en,
     ...cueEditing.en,
@@ -41,6 +43,7 @@ export const translations = {
   id: {
     ...account.id,
     ...sharing.id,
+    ...assistants.id,
     ...preflight.id,
     ...midi.id,
     ...cueEditing.id,

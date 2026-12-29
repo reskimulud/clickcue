@@ -6,8 +6,8 @@ import { AccountDatabase } from '../accounts/account-database.js';
 import { AccountService } from '../accounts/account.service.js';
 import { googleAuth, type GoogleAuth } from '../accounts/google.js';
 import { ConnectionService } from './connection.service.js';
-import { consent, returnOrigin } from './mcp.dto.js';
-import { DRAFT_SCOPE, READ_SCOPE } from './mcp.model.js';
+import { consent, requestedClient, returnOrigin } from './mcp.dto.js';
+import { assistantScopes, assistantPermissions, READ_SCOPE } from './mcp.model.js';
 import { ClientMetadata, plugins } from './provider.js';
 
 @Injectable()
@@ -47,6 +47,36 @@ export class McpService {
         throw new BadRequestException();
     }
     return response;
+  }
+
+  // Better Auth checks the signature, expiry and client binding before we show a name.
+  private async verify(input: unknown) {
+    const { oauth_query, client_id, drafts } = requestedClient(input);
+    const result = await this.auth.handler(
+      new Request(this.accounts.origin + '/account/oauth2/public-client-prelogin', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: this.accounts.origin },
+        body: JSON.stringify({ oauth_query, client_id }),
+      }),
+    );
+    if (!result.ok) throw new BadRequestException({ code: 'INVALID_ASSISTANT' });
+    const info = (await result.json()) as { client_id?: unknown; client_name?: unknown };
+    if (info.client_id !== client_id) throw new BadRequestException();
+    const name = typeof info.client_name === 'string' ? info.client_name : '';
+    const app = { client: client_id, name, ...assistantPermissions(drafts, true) };
+    return { app, query: new URLSearchParams(oauth_query).toString() };
+  }
+
+  async describe(input: unknown) {
+    return (await this.verify(input)).app;
+  }
+
+  async signIn(cookie: string, input: unknown) {
+    const { query } = await this.verify(input);
+    return this.accounts.signIn(cookie, {
+      provider: 'google',
+      callbackURL: `/assistant/connect?${query}`,
+    });
   }
 
   async answer(cookie: string, input: unknown) {
@@ -97,7 +127,7 @@ export class McpService {
       {
         resource: this.accounts.origin + '/mcp',
         requiredScopes: [READ_SCOPE],
-        challengeScopes: [READ_SCOPE, DRAFT_SCOPE],
+        challengeScopes: assistantScopes(),
       },
     )(request);
   }

@@ -14,20 +14,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { sendResult } from './account-response.js';
 import { AccountExceptionFilter } from './account-exception.filter.js';
 import { GoogleSignInPipe, type GoogleSignInDto } from './account.dto.js';
 import { AccountGuard, CurrentSession, OwnerGuard } from './account.guard.js';
 import type { AccountSession } from './account.model.js';
 import { AccountService } from './account.service.js';
-
-function sendResult(
-  reply: FastifyReply,
-  result: { status: number; cookies: string[]; body: unknown },
-) {
-  if (result.cookies.length) reply.header('set-cookie', result.cookies);
-  reply.code(result.status);
-  return result.body;
-}
 
 @Controller('account')
 @UseFilters(AccountExceptionFilter)

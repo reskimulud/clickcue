@@ -242,3 +242,30 @@
 .cloud-library [role='alert'] {
   color: var(--warn);
 }
+
+.assistant-list summary {
+  min-height: 44px;
+  display: list-item;
+  padding-block: 11px;
+}
+.assistant-list ul {
+  padding: 0;
+  list-style: none;
+  margin: 0;
+}
+.assistant-list li {
+  padding: 14px;
+  margin-top: 12px;
+  background: var(--bg-deep);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.assistant-list strong,
+.assistant-list [role='status'] {
+  color: var(--ok);
+}
+.assistant-list time {
+  display: block;
+  margin-block: 10px;
+  color: #cbd5e1;
+}

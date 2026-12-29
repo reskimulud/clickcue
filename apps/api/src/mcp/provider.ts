@@ -5,7 +5,7 @@ import { Injectable } from '@nestjs/common';
 import type { BetterAuthPlugin } from 'better-auth';
 import { createAuthMiddleware } from 'better-auth/api';
 import { jwt } from 'better-auth/plugins';
-import { ACCESS_SECONDS, DRAFT_SCOPE, READ_SCOPE } from './mcp.model.js';
+import { ACCESS_SECONDS, assistantScopes } from './mcp.model.js';
 
 @Injectable()
 export class ClientMetadata {
@@ -29,15 +29,17 @@ const askEveryTime: BetterAuthPlugin = {
 };
 
 export function plugins(resource: string, metadata: ClientMetadata) {
+  const scopes = assistantScopes();
   return [
     askEveryTime,
     jwt({ disableSettingJwtHeader: true }),
     mcp({
       resource,
-      resources: [{ identifier: resource, allowedScopes: [READ_SCOPE, DRAFT_SCOPE] }],
+      resources: [{ identifier: resource, allowedScopes: scopes }],
+      allowPublicClientPrelogin: true,
       loginPage: '/assistant/connect',
       consentPage: '/assistant/connect',
-      scopes: [READ_SCOPE, DRAFT_SCOPE],
+      scopes,
       grantTypes: ['authorization_code'],
       accessTokenExpiresIn: ACCESS_SECONDS,
       clientPrivileges: () => Promise.resolve(false),

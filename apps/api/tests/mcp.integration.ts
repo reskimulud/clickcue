@@ -25,7 +25,7 @@ test('two clients and two accounts keep independent song grants across replicas'
   const foreign = (await b.send('/projects', { localId: 'foreign' })).json().id;
   assert.equal((await a.send('/projects/' + second + '/revisions', attempt())).statusCode, 200);
   assert.equal((await b.send('/projects/' + foreign + '/revisions', attempt())).statusCode, 200);
-  await one.connect(a, [id], true);
+  await one.connect(a, [id, second], true);
   await two.connect(a, [second]);
   const otherClient = new Assistant(serve(app, '192.0.2.88'), new URL(one.clientMetadataUrl).host);
   await otherClient.connect(b, [foreign]);
@@ -35,7 +35,7 @@ test('two clients and two accounts keep independent song grants across replicas'
       .admit(a.account, client.clientMetadataUrl, 'songs:read drafts:write');
   const access = await read(one);
   assert.ok(access && access !== 'busy' && access.drafts);
-  assert.deepEqual(access.projects, [id]);
+  assert.deepEqual(access.projects.sort(), [id, second].sort());
   const readonly = await read(two);
   assert.ok(readonly && readonly !== 'busy' && !readonly.drafts);
   assert.deepEqual(readonly.projects, [second]);

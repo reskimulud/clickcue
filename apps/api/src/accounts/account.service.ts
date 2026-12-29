@@ -27,7 +27,11 @@ export class AccountService {
     return (this.provider ??= googleAuth(this.origin, this.store.required));
   }
 
-  private async post(path: string, cookie: string, input: GoogleSignInDto | Record<string, never>) {
+  private async post(
+    path: string,
+    cookie: string,
+    input: { provider: 'google'; callbackURL: string } | Record<string, never>,
+  ) {
     const origin = this.origin;
     const response = await this.auth.handler(
       new Request(origin + '/account/' + path, {
@@ -45,7 +49,10 @@ export class AccountService {
     };
   }
 
-  async signIn(cookie: string, input: GoogleSignInDto) {
+  async signIn(
+    cookie: string,
+    input: GoogleSignInDto | { provider: 'google'; callbackURL: `/assistant/connect?${string}` },
+  ) {
     const result = await this.post('sign-in/social', cookie, input);
     if (result.status >= 400)
       throw new ServiceUnavailableException({ code: 'ACCOUNT_UNAVAILABLE' });
@@ -61,6 +68,15 @@ export class AccountService {
     const location = response.headers.get('location');
     if (location === '/studio' || location === origin + '/studio')
       return { cookies, url: '/studio' };
+    if (location) {
+      const target = new URL(location, origin);
+      if (
+        target.origin === origin &&
+        target.pathname === '/assistant/connect' &&
+        target.searchParams.has('sig')
+      )
+        return { cookies, url: target.pathname + target.search };
+    }
     const cancelled =
       location && new URL(location, origin).searchParams.get('error') === 'access_denied';
     return { cookies, url: cancelled ? '/studio?account=cancelled' : '/studio?account=error' };

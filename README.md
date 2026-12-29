@@ -227,7 +227,9 @@ For accounts, create a local PostgreSQL database and set the four values in [loc
 | --- | --- | --- | --- |
 | `ACCOUNT_API_ORIGIN` | Web build, root `.env` for Compose | — | Trusted HTTPS API origin. Enables the Studio account dialog and same-origin `/account` proxy outside previews. Rebuild after changes. |
 | `SHARING_ENABLED` | API only | `false` | Enables [fixed-version links](docs/local-development.md#optional-snapshot-links) in the API and local Studio. Creating a link also requires sync. Keep off in production. |
-| `MCP_ENABLED` | API only | `false` | Enables [MCP discovery and connections](docs/local-development.md#optional-mcp-discovery) with accounts and sync. Keep off in production. |
+| `MCP_ENABLED` | API only | `false` | Enables [MCP discovery and connection screens](docs/local-development.md#optional-mcp-discovery) with accounts and sync in local development. Keep off in production. |
+| `MCP_DRAFTS_ENABLED`, `MCP_SPEECH_ENABLED` | API only | `false` | Optional permissions for consent testing. Speech also requires drafts. No assistant tools run yet. |
+| `STUDIO_SYNC`, `STUDIO_MCP` | Web build | `false` | For isolated tests, enable sync and assistant controls with `ACCOUNT_API_ORIGIN`. The dev launcher sets these from API switches. |
 | `SYNC_ENABLED` | API only | `false` | Enables [local Studio sync](docs/local-development.md#optional-song-sync) through the dev launcher and the [owner-only project API](docs/cloud/sync.md#project-api) for isolated testing with a [32 MiB account limit](docs/cloud/sync.md#limits-and-cost). Keep off in production. |
 | `ACCOUNT_ORIGIN` | API only | — | Single HTTPS Studio origin for deployment. The dev launcher selects the local origin. |
 | `CRON_SECRET` | API only | — | Independent random bearer secret of at least 32 characters for daily session, history and unused clip cleanup. |

@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import ConnectedAssistants from '@/components/assistants/ConnectedAssistants';
+import AccountNotice from './AccountNotice';
 import ShareButton from '@/components/sharing/ShareDialog';
 import CloudPanel, { type CloudActions } from './CloudPanel';
 import SyncPanel from './SyncPanel';
@@ -32,13 +34,7 @@ function Consent({ tt, account }: { tt: Translate; account: Account }) {
     <>
       <p>{tt('account.intro')}</p>
       {account.user && <p>{tt('account.switchInfo')}</p>}
-      <details>
-        <summary>{tt('account.privacy')}</summary>
-        <p>{tt('account.data')}</p>
-        <p>{tt('account.retention')}</p>
-        <p>{tt('account.recovery')}</p>
-        {process.env.CLICKCUE_SHARING === 'on' && <p>{tt('share.privacy')}</p>}
-      </details>
+      <AccountNotice tt={tt} />
       <label className="account-consent">
         <input
           type="checkbox"
@@ -147,6 +143,7 @@ function AccountPanel({
               {...cloud}
             />
           )}
+          {process.env.CLICKCUE_MCP === 'on' && <ConnectedAssistants owner={user.id} />}
           <button type="button" className="btn subtle" onClick={() => setMode('switch')}>
             {tt('account.switch')}
           </button>

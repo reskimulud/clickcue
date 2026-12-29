@@ -14,6 +14,7 @@ import {
   ACCESS_SECONDS,
   DRAFT_SCOPE,
   READ_SCOPE,
+  assistantPermissions,
   type Access,
   type Connection,
 } from './mcp.model.js';
@@ -28,6 +29,9 @@ export class ConnectionService {
   connect(session: AccountSession, input: ConnectionDto) {
     const userId = session.user.id;
     const { client: clientId, drafts, speech, songs } = input;
+    const enabled = assistantPermissions(drafts, speech);
+    if (drafts !== enabled.drafts || speech !== enabled.speech)
+      throw new UnprocessableEntityException({ code: 'INVALID_ASSISTANT' });
     return this.store.required.client.$transaction(async (tx) => {
       // Serialize replacement with other choices by this musician.
       await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${userId} FOR UPDATE`;
@@ -90,6 +94,7 @@ export class ConnectionService {
     });
     return rows.map(({ clientId, client, songs, ...data }) => ({
       ...data,
+      ...assistantPermissions(data.drafts, data.speech),
       client: clientId,
       name: client.name ?? '',
       songs: songs.map((row) => row.project.title),
@@ -133,8 +138,7 @@ export class ConnectionService {
       id: row.id,
       userId,
       projects: row.songs.map((s) => s.projectId),
-      drafts,
-      speech: drafts && row.speech,
+      ...assistantPermissions(drafts, row.speech),
     };
   }
 }

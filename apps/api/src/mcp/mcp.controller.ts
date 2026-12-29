@@ -13,6 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { sendResult } from '../accounts/account-response.js';
 import { AccountExceptionFilter } from '../accounts/account-exception.filter.js';
 import { AccountGuard, OwnerGuard } from '../accounts/account.guard.js';
 import { AccountService } from '../accounts/account.service.js';
@@ -69,6 +70,24 @@ export class McpController {
       headers: { cookie: req.headers.cookie ?? '' },
     });
     return send(reply, await this.mcp.oauth(request));
+  }
+
+  @Post('account/assistants/request')
+  @HttpCode(200)
+  @UseGuards(AccountGuard)
+  describe(@Body() input: unknown) {
+    return this.mcp.describe(input);
+  }
+
+  @Post('account/assistants/sign-in')
+  @HttpCode(200)
+  @UseGuards(AccountGuard)
+  async signIn(
+    @Body() input: unknown,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @RequestHeader('cookie') cookie = '',
+  ) {
+    return sendResult(reply, await this.mcp.signIn(cookie, input));
   }
 
   @Post('account/oauth2/consent')

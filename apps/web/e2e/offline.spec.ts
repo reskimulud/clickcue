@@ -152,6 +152,7 @@ test('in-memory clips do not guarantee recovery from IndexedDB', async ({ page, 
 
 for (const path of [
   '/shared#unavailable',
+  '/assistant/connect?sig=fixture',
   '/mcp',
   '/.well-known/oauth-protected-resource/mcp',
   '/.well-known/oauth-authorization-server/account',

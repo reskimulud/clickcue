@@ -19,14 +19,29 @@ function accountApiOrigin() {
 }
 
 const nextConfig: NextConfig = {
+  // Signed OAuth requests must stay out of the dev server console.
+  logging: { incomingRequests: { ignore: [/^\/assistant\/connect/, /^\/account\//] } },
   // Inline only the switch in the static Studio bundle. Identity stays client-side.
   env: {
     CLICKCUE_ACCOUNTS: accountApiOrigin() ? 'on' : 'off',
     CLICKCUE_SHARING: accountApiOrigin() && process.env.STUDIO_SHARING === 'true' ? 'on' : 'off',
+    CLICKCUE_MCP:
+      accountApiOrigin() && process.env.STUDIO_SYNC === 'true' && process.env.STUDIO_MCP === 'true'
+        ? 'on'
+        : 'off',
     CLICKCUE_SYNC: accountApiOrigin() && process.env.STUDIO_SYNC === 'true' ? 'on' : 'off',
   },
   async headers() {
     return [
+      {
+        source: '/assistant/connect',
+        headers: [
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Cache-Control', value: 'private, no-store' },
+        ],
+      },
       {
         source: '/shared',
         headers: [
