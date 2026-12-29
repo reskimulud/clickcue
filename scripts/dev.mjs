@@ -20,6 +20,7 @@ const commands = [
     env: {
       NODE_ENV: 'development',
       ACCOUNT_API_ORIGIN: accounts ? api : '',
+      STUDIO_SYNC: accounts && accounts.sync ? 'true' : 'false',
       NEXT_PUBLIC_SITE_URL: site,
       NEXT_PUBLIC_API_URL: api,
       // Next proxies /account over TLS. Trust the local CA installed by caddy trust.

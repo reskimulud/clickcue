@@ -16,7 +16,8 @@ test('local startup migrates configured PostgreSQL and only enables complete acc
     GOOGLE_OAUTH_CLIENT_ID: 'id',
     GOOGLE_OAUTH_CLIENT_SECRET: 'secret',
   };
-  assert.equal(prepareLocalApi(env, migrate), true);
+  assert.deepEqual(prepareLocalApi(env, migrate), { sync: false });
+  assert.deepEqual(prepareLocalApi({ ...env, SYNC_ENABLED: 'true' }, migrate), { sync: true });
   assert.deepEqual(migrate.mock.calls[1].arguments, [env.DATABASE_URL]);
   assert.throws(
     () =>

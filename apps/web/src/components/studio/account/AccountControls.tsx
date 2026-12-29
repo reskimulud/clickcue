@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import SyncPanel from './SyncPanel';
 import { useAccount } from '../hooks/useAccount';
 import type { StudioProject } from '../hooks/useProject';
 import type { Translate } from '../types';
 
-type Props = { tt: Translate; flushSave: StudioProject['flushSave']; backup: () => void };
+type Props = { tt: Translate; state: StudioProject; backup: () => void };
 type Account = ReturnType<typeof useAccount>;
 
 function Person() {
@@ -55,7 +56,15 @@ function Consent({ tt, account }: { tt: Translate; account: Account }) {
   );
 }
 
-function AccountPanel({ tt, account }: { tt: Translate; account: Account }) {
+function AccountPanel({
+  tt,
+  account,
+  state,
+}: {
+  tt: Translate;
+  account: Account;
+  state: StudioProject;
+}) {
   const { user, message, session, run, check } = account;
   const [mode, setMode] = useState<'manage' | 'switch' | 'delete'>('manage');
   if (!user)
@@ -108,6 +117,15 @@ function AccountPanel({ tt, account }: { tt: Translate; account: Account }) {
         </>
       ) : (
         <>
+          {state.sync && (
+            <SyncPanel
+              key={state.project.id}
+              sync={state.sync}
+              status={state.syncStatus}
+              title={state.project.song.title}
+              tt={tt}
+            />
+          )}
           <button type="button" className="btn subtle" onClick={() => setMode('switch')}>
             {tt('account.switch')}
           </button>
@@ -130,8 +148,8 @@ function AccountPanel({ tt, account }: { tt: Translate; account: Account }) {
   );
 }
 
-export default function AccountControls({ tt, flushSave, backup }: Props) {
-  const account = useAccount(flushSave);
+export default function AccountControls({ tt, state, backup }: Props) {
+  const account = useAccount(state.flushSave, state.sync);
   const { user, message, busy } = account;
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(Boolean(message));
@@ -146,6 +164,8 @@ export default function AccountControls({ tt, flushSave, backup }: Props) {
         className="btn subtle small account-trigger"
         aria-haspopup="dialog"
         data-active={!!user}
+        data-sync={state.sync && user ? state.syncStatus : undefined}
+        title={state.sync && user ? tt('sync.' + state.syncStatus) : undefined}
         onClick={() => {
           setOpen(true);
           account.check();
@@ -186,7 +206,9 @@ export default function AccountControls({ tt, flushSave, backup }: Props) {
           </button>
         )}
         <fieldset disabled={busy} aria-label={tt('account.title')}>
-          {open && <AccountPanel key={user?.id ?? 'guest'} tt={tt} account={account} />}
+          {open && (
+            <AccountPanel key={user?.id ?? 'guest'} tt={tt} account={account} state={state} />
+          )}
         </fieldset>
         <footer>
           <strong>{tt('account.device')}</strong>

@@ -27,7 +27,7 @@ function callbackMessage() {
   return '';
 }
 
-export function useAccount(flushSave: StudioProject['flushSave']) {
+export function useAccount(flushSave: StudioProject['flushSave'], sync: StudioProject['sync']) {
   const [session, setSession] = useState<Session>('checking');
   const [message, setMessage] = useState(callbackMessage);
   const [busy, setBusy] = useState(false);
@@ -54,13 +54,18 @@ export function useAccount(flushSave: StudioProject['flushSave']) {
       (user) => {
         if (controller.signal.aborted) return;
         if (user) remember(true);
+        const ready =
+          !user && hadSession.current ? sync?.offline(true) : sync?.session(user?.id ?? null);
+        void ready?.catch(() => setMessage('syncFailed'));
         setSession(user ?? (hadSession.current ? 'expired' : 'signedOut'));
       },
       () => {
-        if (!controller.signal.aborted) setSession('unavailable');
+        if (controller.signal.aborted) return;
+        setSession('unavailable');
+        void sync?.offline().catch(() => setMessage('syncFailed'));
       },
     );
-  }, [remember]);
+  }, [remember, sync]);
 
   useEffect(() => {
     hadSession.current = remembered();
@@ -117,10 +122,18 @@ export function useAccount(flushSave: StudioProject['flushSave']) {
           return void refresh();
         }
         if (result === 'recent') return setMessage('recent');
-        if (result === 'expired') return setSession('expired');
+        if (result === 'expired') {
+          void sync?.offline(true).catch(() => setMessage('syncFailed'));
+          return setSession('expired');
+        }
         if (action === 'revoke-other-sessions') return setMessage('revoked');
         remember(false);
         setSession('signedOut');
+        try {
+          await sync?.session(null, action === 'delete-user' ? user.id : undefined);
+        } catch {
+          return setMessage('syncFailed');
+        }
         if (action === 'delete-user') return setMessage('deleted');
       }
       if (saved) {

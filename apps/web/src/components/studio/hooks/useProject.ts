@@ -4,6 +4,8 @@ import type { Direction } from '@/lib/projectHistory';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createDefaultProject, type Cue, type CueAudio, type Project } from '@/lib/types';
 import { getLocale } from '@/lib/i18n';
+import { StudioSync } from '@/lib/studioSync';
+import type { SyncStatus } from '@/lib/songSync';
 import { idbGet } from '@/lib/storage';
 import { cleanProject, sanitizeSong } from '@/lib/mcue';
 import { restoreReferences } from '../files';
@@ -11,6 +13,16 @@ import { SAVE_KEY, useProjectSave } from './useProjectSave';
 
 export function useProject() {
   const history = useProjectHistory();
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('off');
+  // Keep public activation gated until Studio has conflict recovery.
+  const [sync] = useState(() =>
+    process.env.CLICKCUE_SYNC === 'on' &&
+    typeof window !== 'undefined' &&
+    ['localhost', '127.0.0.1'].includes(location.hostname)
+      ? new StudioSync(setSyncStatus)
+      : undefined,
+  );
+  useEffect(() => () => sync?.dispose(), [sync]);
   const { reset, project: rawProject, dragging } = history;
   const [renders, setRenders] = useState(new Map<string, string>());
   const project = useMemo(
@@ -30,6 +42,7 @@ export function useProject() {
       const controller = new AbortController();
       const pending = new Set(next.song.references.map((track) => track.sha256));
       session.current = { controller, pending, revision: 0 };
+      sync?.load({ project: next, audio });
       reset(next);
       setRenders(new Map());
       setAudioMap(audio);
@@ -41,7 +54,7 @@ export function useProject() {
       setRefFiles((current) => ({ ...resolved, ...current }));
       pending.clear();
     },
-    [reset],
+    [reset, sync],
   );
   function fileSession() {
     return session.current!;
@@ -90,7 +103,7 @@ export function useProject() {
     };
   }, [loadProject]);
 
-  const flushSave = useProjectSave(project, audioMap, dragging);
+  const flushSave = useProjectSave(project, audioMap, dragging, sync);
 
   function saveRender(cue: Cue, key: string, item: CueAudio) {
     setAudioMap((prev) => ({ ...prev, [key]: item }));
@@ -118,6 +131,8 @@ export function useProject() {
         audioMap,
         saveRender,
         flushSave,
+        sync,
+        syncStatus,
         refFiles,
         setRefFiles,
         updateSong: history.updateSong,

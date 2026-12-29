@@ -38,5 +38,5 @@ export function prepareLocalApi(
     console.warn(
       'Accounts disabled. Check AUTH_SECRET and Google OAuth credentials in apps/api/.env.',
     );
-  return accounts;
+  return accounts && { sync: env.SYNC_ENABLED === 'true' };
 }
