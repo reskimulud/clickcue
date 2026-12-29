@@ -23,6 +23,9 @@
   border-bottom: 1px solid var(--border-strong);
   padding: 20px 0;
 }
+.connect-page > .connect-info {
+  margin-top: clamp(34px, 7vw, 86px);
+}
 .connect-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(350px, 45%);
