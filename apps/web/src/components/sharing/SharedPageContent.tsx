@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import Brand from '@/components/Brand';
 import LanguageToggle from '@/components/LanguageToggle';
-import { useText } from './useText';
+import { useText } from '@/components/hooks/useText';
 
 // Keep the sharing client out of the offline shell when sharing is disabled.
 const SharedSong =

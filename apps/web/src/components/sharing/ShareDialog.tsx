@@ -5,7 +5,7 @@ import { shareDays, shareLink } from '@/lib/sharing';
 import { failure } from '@/lib/songSync';
 import type { StudioSync } from '@/lib/studioSync';
 import SongSummary from './SongSummary';
-import { useText } from './useText';
+import { useText } from '@/components/hooks/useText';
 import './dialog.css';
 
 type Preview = Awaited<ReturnType<StudioSync['preview']>>;

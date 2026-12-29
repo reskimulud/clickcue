@@ -56,12 +56,14 @@ export class Browser {
     return result;
   }
 
-  async callback(query: string) {
-    const start = await this.send('/sign-in/social', {
-      provider: 'google',
-      callbackURL: '/studio',
-      scopes: ['profile'],
-    });
+  async callback(query: string, oauth_query?: string) {
+    const start = oauth_query
+      ? await this.send('/assistants/sign-in', { oauth_query })
+      : await this.send('/sign-in/social', {
+          provider: 'google',
+          callbackURL: '/studio',
+          scopes: ['profile'],
+        });
     assert.equal(start.statusCode, 200, start.body);
     const url = new URL(start.json().url);
     assert.equal(url.origin, 'https://accounts.google.com');
@@ -75,9 +77,12 @@ export class Browser {
     return result;
   }
 
-  async login(code: string) {
-    const result = await this.callback('code=' + code);
-    assert.equal(result.headers.location, '/studio');
+  async login(code: string, oauth_query?: string) {
+    const result = await this.callback('code=' + code, oauth_query);
+    assert.equal(
+      result.headers.location,
+      oauth_query ? '/assistant/connect?' + new URLSearchParams(oauth_query).toString() : '/studio',
+    );
     const token = result.cookies.find((c) => c.name.includes('session_token'));
     assert.ok(token?.httpOnly && token.sameSite === 'Lax' && !token.domain);
     assert.equal(Boolean(token.secure), this.site.startsWith('https:'));

@@ -57,8 +57,21 @@ export function returnOrigin(query: URLSearchParams) {
   return new URL(client).origin;
 }
 
+const signedQuery = z.string().min(1).max(16384);
+
+export function requestedClient(input: unknown) {
+  const result = z.strictObject({ oauth_query: signedQuery }).safeParse(input);
+  if (!result.success) invalid();
+  const { oauth_query } = result.data;
+  const query = new URLSearchParams(oauth_query);
+  returnOrigin(query);
+  const scopes = query.get('scope')?.split(' ') ?? [];
+  if (!query.get('sig') || !scopes.includes(READ_SCOPE)) invalid();
+  return { oauth_query, client_id: query.get('client_id')!, drafts: scopes.includes(DRAFT_SCOPE) };
+}
+
 const answer = z.strictObject({
-  oauth_query: z.string().min(1).max(16384),
+  oauth_query: signedQuery,
   accept: z.boolean(),
   scope: z.enum([READ_SCOPE, READ_SCOPE + ' ' + DRAFT_SCOPE]).optional(),
 });

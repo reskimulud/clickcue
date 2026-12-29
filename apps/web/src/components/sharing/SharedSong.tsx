@@ -9,7 +9,7 @@ import { backupLocal, copyShared, readLocal, saveCopy } from '@/lib/sharing';
 import type { Loaded } from '@/lib/songSync';
 import { ProjectChanged } from '@/lib/storage';
 import SongSummary from './SongSummary';
-import { useText } from './useText';
+import { useText } from '@/components/hooks/useText';
 
 type Local = Awaited<ReturnType<typeof readLocal>>;
 type Shared = Awaited<ReturnType<ReturnType<typeof sharedApi>['song']>>;

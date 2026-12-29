@@ -97,7 +97,9 @@ After setting up accounts and sync, set `MCP_ENABLED=true` in `apps/api/.env` an
 
 - Open [protected resource metadata](http://localhost:3000/.well-known/oauth-protected-resource/mcp) and [authorization server metadata](http://localhost:3000/.well-known/oauth-authorization-server/account). The advertised resource should be `http://localhost:3000/mcp` and the issuer should be `http://localhost:3000/account`.
 - An anonymous request to [the MCP endpoint](http://localhost:3000/mcp) returns HTTP 401 and a discovery challenge. For optional HTTPS use port 3443 and `https` throughout.
-- Use the [database tests](testing.md#account-database-checks) for consent and revocation. The browser consent screen and song tools are separate work. Keep the feature off in production.
+- Start a connection from a test assistant. Only a signed request opens the consent form on `/assistant/connect`. Check the domain, choose synced songs and allow or deny access. Reconnecting starts with no songs selected. Open **Account → Connected assistants** in Studio to check permissions, expiry or disconnect.
+- Read access is the default capability. To test optional permissions, enable `MCP_DRAFTS_ENABLED=true` and optionally `MCP_SPEECH_ENABLED=true` in the API file and restart. The app must also ask for draft access. These settings exercise consent only. Song tools and speech generation are pending.
+- Use the [browser tests](testing.md#studio-accounts) without credentials or the [database tests](testing.md#account-database-checks) with the official MCP client. Keep all switches off in production.
 
 Set `MCP_ENABLED=false` and restart to disable [assistant access](cloud/assistants.md#connection-api) while keeping sync and playback available.
 

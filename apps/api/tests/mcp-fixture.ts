@@ -176,6 +176,7 @@ export async function setup(t: TestContext) {
   const address = '2001:db8::' + randomUUID().slice(0, 4) + ':' + randomUUID().slice(0, 4);
   const ctx = await setupProject(t, { secret: 'disposable-fixture-only-signing-key-74', address });
   process.env.MCP_ENABLED = 'true';
+  process.env.MCP_DRAFTS_ENABLED = 'true';
   for (const api of [ctx.app, ctx.peer])
     api.get(ClientMetadata).fetch = fetchClientMetadataResource;
   const save = await ctx.a.send(ctx.path + '/revisions', attempt());

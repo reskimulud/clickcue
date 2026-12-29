@@ -97,6 +97,7 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (/^\/assistant(?:\/|$)/.test(url.pathname)) return;
   if (url.pathname === '/mcp' || url.pathname.startsWith('/.well-known/oauth-')) return;
   // A snapshot URL must never open an unrelated offline Studio project.
   if (url.pathname.startsWith('/account/') || /^\/shared(?:\/|$)/.test(url.pathname)) return;

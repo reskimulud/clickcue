@@ -20,6 +20,7 @@ const commands = [
     env: {
       NODE_ENV: 'development',
       ACCOUNT_API_ORIGIN: accounts ? api : '',
+      STUDIO_MCP: accounts && accounts.mcp ? 'true' : 'false',
       STUDIO_SHARING: accounts && accounts.sharing ? 'true' : 'false',
       STUDIO_SYNC: accounts && accounts.sync ? 'true' : 'false',
       NEXT_PUBLIC_SITE_URL: site,
