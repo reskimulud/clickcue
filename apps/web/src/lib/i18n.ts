@@ -1,3 +1,4 @@
+import * as sharing from '../content/i18n/sharing';
 import * as account from '../content/i18n/account';
 import * as midi from '../content/i18n/midi';
 import * as rehearsal from '../content/i18n/rehearsal';
@@ -25,6 +26,7 @@ const LANGUAGE_NAMES: Record<Locale, string> = {
 export const translations = {
   en: {
     ...account.en,
+    ...sharing.en,
     ...preflight.en,
     ...midi.en,
     ...cueEditing.en,
@@ -38,6 +40,7 @@ export const translations = {
   },
   id: {
     ...account.id,
+    ...sharing.id,
     ...preflight.id,
     ...midi.id,
     ...cueEditing.id,
@@ -72,11 +75,11 @@ export function getLanguageName(locale: Locale): string {
 export function t(key: string, locale: Locale, ...args: unknown[]): string {
   if (!Object.hasOwn(translations.en, key)) return key;
   const dict: Record<string, string> = translations[locale] ?? translations.en;
-  let text = dict[key] ?? translations.en[key as MessageKey] ?? key;
+  const text = dict[key] ?? translations.en[key as MessageKey] ?? key;
 
-  for (const arg of args) {
-    text = text.replace(/%s|%d/, String(arg));
-  }
-
-  return text.replace(/%%/g, '%');
+  let index = 0;
+  return text.replace(/%[sd%]/g, (token) => {
+    if (token === '%%') return '%';
+    return index < args.length ? String(args[index++]) : token;
+  });
 }

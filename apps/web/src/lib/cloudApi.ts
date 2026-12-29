@@ -29,6 +29,8 @@ export type CloudProject = {
   head: string;
   schema: number;
 };
+export type CloudShare = { id: string; createdAt: string; expiresAt: string };
+export type SharedVersion = { schema: number; expiresAt: string; content: CloudSong };
 export type History = CloudProject & {
   revisions: { id: string; createdAt: string; conflict: boolean }[];
 };
@@ -41,20 +43,30 @@ function path(id: string) {
 function failure(status: number, data: { code?: string; head?: string; missing?: string[] }) {
   if (data?.code === 'ACCOUNT_CHANGED') return new SyncError('signed-out');
   if (!data?.code || status >= 500 || status === 429) return new SyncError('waiting');
-  if (data.code === 'PROJECT_NOT_FOUND') return new SyncError('removed', data.code);
+  if (data.code === 'PROJECT_NOT_FOUND' || data.code === 'SHARE_NOT_FOUND')
+    return new SyncError('removed', data.code);
   if (data.code === 'OUTDATED') return new SyncError('outdated', data.code);
   return new SyncError('rejected', data.code, { head: data.head, missing: data.missing });
 }
 
-export function cloudApi(account: string, send: typeof fetch = fetch, session?: AbortSignal) {
+function request(
+  send: typeof fetch,
+  session: AbortSignal | undefined,
+  identity: { account: string } | { code: string },
+) {
+  const shared = 'code' in identity;
+  const root = shared ? '/account/shared' : '/account/projects';
   async function call<T>(suffix: string, body?: object): Promise<T> {
     try {
       const timeout = AbortSignal.timeout(30_000);
-      const response = await send('/account/projects' + suffix, {
+      const response = await send(root + suffix, {
         method: body ? 'POST' : 'GET',
-        headers: { 'Content-Type': 'application/json', 'X-ClickCue-Account': account },
+        headers: shared
+          ? { 'X-ClickCue-Share': identity.code }
+          : { 'Content-Type': 'application/json', 'X-ClickCue-Account': identity.account },
         body: body && JSON.stringify(body),
-        credentials: 'same-origin',
+        credentials: shared ? 'omit' : 'same-origin',
+        ...(shared && { referrerPolicy: 'no-referrer' as const }),
         cache: 'no-store',
         redirect: 'error',
         signal: session ? AbortSignal.any([session, timeout]) : timeout,
@@ -69,6 +81,36 @@ export function cloudApi(account: string, send: typeof fetch = fetch, session?: 
     }
   }
 
+  return call;
+}
+
+async function readClip(call: ReturnType<typeof request>, prefix: string, hash: string) {
+  if (!hashPattern.test(hash)) throw new SyncError('rejected');
+  const { base64 } = await call<{ base64: string }>(prefix + '/clips/' + hash);
+  if ((await clipHash(base64)) !== hash) throw new SyncError('waiting');
+  return { base64 };
+}
+
+const codePattern = /^[A-Za-z0-9_-]{32}$/;
+
+export function sharedApi(code: string, session: AbortSignal, send: typeof fetch = fetch) {
+  const call = request(send, session, { code });
+  return {
+    async song() {
+      if (!codePattern.test(code)) throw new SyncError('removed');
+      const row = await call<SharedVersion>('');
+      if (row.schema !== SONG_SCHEMA) throw new SyncError('outdated');
+      return {
+        expiresAt: row.expiresAt,
+        content: toCloudSong(row.content.song, row.content.clips),
+      };
+    },
+    clip: (hash: string) => readClip(call, '', hash),
+  };
+}
+
+export function cloudApi(account: string, send: typeof fetch = fetch, session?: AbortSignal) {
+  const call = request(send, session, { account });
   return {
     list: async () => (await call<CloudProject[]>('')).filter((p) => p.head),
     create: (localId: string) => call<CloudProject>('', { localId }),
@@ -111,11 +153,22 @@ export function cloudApi(account: string, send: typeof fetch = fetch, session?: 
       if (stored.hash !== hash) throw new SyncError('waiting');
       return stored;
     },
-    async clip(id: string, hash: string) {
-      if (!hashPattern.test(hash)) throw new SyncError('rejected');
-      const { base64 } = await call<{ base64: string }>(path(id) + '/clips/' + hash);
-      if ((await clipHash(base64)) !== hash) throw new SyncError('waiting');
-      return { base64 };
+    clip: (id: string, hash: string) => readClip(call, path(id), hash),
+    shares: (id: string) => call<CloudShare[]>(path(id) + '/shares'),
+    async share(id: string, revision: string, days: number) {
+      const result = await call<CloudShare & { code: string }>(path(id) + '/shares', {
+        revision,
+        days,
+      });
+      if (!codePattern.test(result.code)) throw new SyncError('waiting');
+      return result;
+    },
+    async revoke(id: string, share: string) {
+      const result = await call<{ success: true }>(
+        path(id) + '/shares' + path(share) + '/delete',
+        {},
+      );
+      if (!result?.success) throw new SyncError('waiting');
     },
   };
 }

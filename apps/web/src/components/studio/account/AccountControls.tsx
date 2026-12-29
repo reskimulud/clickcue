@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import ShareButton from '@/components/sharing/ShareDialog';
 import CloudPanel, { type CloudActions } from './CloudPanel';
 import SyncPanel from './SyncPanel';
 import { useAccount } from '../hooks/useAccount';
@@ -36,6 +37,7 @@ function Consent({ tt, account }: { tt: Translate; account: Account }) {
         <p>{tt('account.data')}</p>
         <p>{tt('account.retention')}</p>
         <p>{tt('account.recovery')}</p>
+        {process.env.CLICKCUE_SHARING === 'on' && <p>{tt('share.privacy')}</p>}
       </details>
       <label className="account-consent">
         <input
@@ -129,6 +131,12 @@ function AccountPanel({
               tt={tt}
             />
           )}
+          {process.env.CLICKCUE_SHARING === 'on' &&
+            state.sync &&
+            cloud.openCloud &&
+            !['off', 'setupFailed', 'removed'].includes(state.syncStatus) && (
+              <ShareButton key={state.project.id} sync={state.sync} />
+            )}
           {state.sync && (
             <CloudPanel
               key={state.project.id}

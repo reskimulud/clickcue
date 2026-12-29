@@ -22,7 +22,19 @@ const nextConfig: NextConfig = {
   // Inline only the switch in the static Studio bundle. Identity stays client-side.
   env: {
     CLICKCUE_ACCOUNTS: accountApiOrigin() ? 'on' : 'off',
+    CLICKCUE_SHARING: accountApiOrigin() && process.env.STUDIO_SHARING === 'true' ? 'on' : 'off',
     CLICKCUE_SYNC: accountApiOrigin() && process.env.STUDIO_SYNC === 'true' ? 'on' : 'off',
+  },
+  async headers() {
+    return [
+      {
+        source: '/shared',
+        headers: [
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
+      },
+    ];
   },
   async rewrites() {
     const origin = accountApiOrigin();

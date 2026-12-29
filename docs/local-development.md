@@ -84,7 +84,12 @@ Keep sync disabled on public deployments. See the [sync design](cloud/sync.md).
 
 ## Optional snapshot links
 
-After setting up sync, set `SHARING_ENABLED=true` in `apps/api/.env` and restart `npm run dev`. This enables the [link API](cloud/sharing.md#snapshot-api) for local testing through the account proxy. Studio controls and the recipient page are tracked in [#73](https://github.com/reskimulud/clickcue/issues/73). Use the [database tests](testing.md#account-database-checks) to exercise links with synthetic songs. Leave sharing disabled in production.
+After setting up sync, set `SHARING_ENABLED=true` in `apps/api/.env` and restart `npm run dev`. The launcher enables the [link API](cloud/sharing.md#snapshot-api) and the Studio controls together. Leave sharing disabled in production.
+
+1. Open a demo song, sign in and sync it. Choose **Account → Share this song**. Resolve any conflict first.
+2. Check the stored version, including cue text and reference file names. Pick an expiry and create a link. Copy it before closing the dialog.
+3. Open the link in a private window on the same computer. Localhost links only reach this server on your machine. Preview without signing in, download a separate `.mcue` or open a copy with a new ID. Save a backup first if Studio already has a song.
+4. Revoke the link in the original window. Reload the shared page to verify it no longer opens. Saved copies remain usable. Never include links in reports or screenshots.
 
 ## Optional HTTPS with Caddy
 

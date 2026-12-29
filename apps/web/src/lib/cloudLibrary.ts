@@ -1,10 +1,9 @@
 import { SyncError, type CloudApi, type CloudProject, type History } from './cloudApi';
-import { validateCueKeys } from './cueRenders';
-import { runLimited } from './decodeQueue';
-import { clipHash, SONG_SCHEMA, type CloudSong } from './songPayload';
+import { restoreSong } from './restoreSong';
+import { songDigest, SONG_SCHEMA, type CloudSong } from './songPayload';
 import { describe, failure, SongSync, type Loaded, type SyncStatus } from './songSync';
 import { LinkChanged, type SyncRecord, type SyncStore } from './syncStore';
-import { newId, type CueAudio } from './types';
+import { newId } from './types';
 
 export type Selection = {
   project: CloudProject;
@@ -41,6 +40,38 @@ export class CloudLibrary {
     const project = await this.api.project(id);
     supported(project);
     return project;
+  }
+
+  // Older Studio builds or a different account may have saved a different
+  // local version. Never silently replace an owner's queued snapshot on login.
+  async compare(open: Loaded) {
+    const song = this.links.get(open.project.id);
+    if (song) song.mismatch = (await describe(open)).digest !== song.record.digest;
+  }
+
+  async preview(open: Loaded, valid: () => boolean) {
+    const song = this.links.get(open.project.id);
+    if (!song) throw new LinkChanged();
+    const status = song.mismatch ? 'conflict' : await song.run();
+    if (!valid()) throw new LinkChanged();
+    const { project, base, sent } = song.record;
+    const revoke = (id: string) => this.api.revoke(project, id);
+    const shares = project && status !== 'removed' ? await this.api.shares(project) : [];
+    if (status !== 'synced' && status !== 'update') return { status, shares, revoke };
+    const { content } = await this.api.revision(project, base);
+    if ((await songDigest(content)) !== sent || (await describe(open)).digest !== sent || !valid())
+      throw new LinkChanged();
+    const create = (days: number) => {
+      if (
+        !valid() ||
+        this.links.get(open.project.id) !== song ||
+        song.record.conflict ||
+        song.record.base !== base
+      )
+        throw new LinkChanged();
+      return this.api.share(project, base, days);
+    };
+    return { status, shares, revoke, content, create };
   }
 
   private async record(open: Loaded): Promise<SyncRecord> {
@@ -88,39 +119,15 @@ export class CloudLibrary {
     return retry;
   }
 
-  private async restore(
-    project: CloudProject,
-    content: CloudSong,
-    time: string,
-    signal: AbortSignal,
-  ): Promise<Loaded> {
-    const audio: Record<string, CueAudio> = Object.create(null);
-    const downloads = new Map<string, Promise<CueAudio>>();
-    await runLimited(Object.entries(content.clips), 4, signal, async ([key, hash]) => {
-      const cached = await this.store.audio(key);
-      if (cached && (await clipHash(cached.base64)) === hash) {
-        audio[key] = cached;
-        return;
-      }
-      const clip =
-        downloads.get(hash) ??
-        this.api.clip(project.id, hash).then(({ base64 }) => ({ base64, mimeType: 'audio/mpeg' }));
-      downloads.set(hash, clip);
-      audio[key] = await clip;
-    });
-    signal.throwIfAborted();
-    const projectData = await validateCueKeys({
-      id: project.localId,
-      updatedAt: time,
-      format: 1,
-      song: structuredClone(content.song),
-      audio: Object.fromEntries(
-        Object.entries(audio).map(([key, item]) => [key, { mimeType: item.mimeType }]),
-      ),
-    });
-    if (projectData.song.cues.some((cue, i) => !cue.audioKey && 'audioKey' in content.song.cues[i]))
-      throw new SyncError('rejected');
-    return { project: projectData, audio };
+  private restore(project: CloudProject, content: CloudSong, time: string, signal: AbortSignal) {
+    return restoreSong(
+      project.localId,
+      this.store.audio,
+      (hash) => this.api.clip(project.id, hash),
+      content,
+      time,
+      signal,
+    );
   }
 
   private async checkHead(project: CloudProject) {

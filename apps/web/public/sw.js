@@ -97,7 +97,8 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/account/')) return;
+  // A snapshot URL must never open an unrelated offline Studio project.
+  if (url.pathname.startsWith('/account/') || /^\/shared(?:\/|$)/.test(url.pathname)) return;
   const navigation = request.mode === 'navigate';
   if (!navigation && !url.pathname.startsWith('/_next/static/') && !CORE.includes(url.pathname))
     return;

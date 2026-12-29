@@ -1,5 +1,5 @@
 import { cloudApi } from './cloudApi';
-import { describe, failure, type Loaded, type SyncStatus } from './songSync';
+import { failure, type Loaded, type SyncStatus } from './songSync';
 import { scheduleSync } from './syncSchedule';
 import { browserStore, LinkChanged } from './syncStore';
 import { CloudLibrary, type Selection } from './cloudLibrary';
@@ -73,19 +73,12 @@ export class StudioSync {
     return this.writes;
   }
 
-  // Older Studio builds or a different account may have saved a different
-  // local version. Never silently replace an owner's queued snapshot on login.
-  private async compare(open: Loaded) {
-    const song = this.library?.links.get(open.project.id);
-    if (song) song.mismatch = (await describe(open)).digest !== song.record.digest;
-  }
-
   private resume(open: Loaded) {
     const version = this.version;
     void this.queue(async () => {
       const song = this.library?.links.get(open.project.id);
       if (version !== this.version) return;
-      await this.compare(open);
+      await this.library?.compare(open);
       if (version !== this.version) return;
       this.show(song ? 'waiting' : 'off');
       this.schedule?.now();
@@ -143,15 +136,14 @@ export class StudioSync {
   private start(owner: string, online: boolean) {
     this.owner = owner;
     const epoch = this.epoch;
-    const controller = new AbortController();
-    this.controller = controller;
-    const api = cloudApi(owner, fetch, controller.signal);
+    this.controller = new AbortController();
+    const api = cloudApi(owner, fetch, this.controller.signal);
     const library = new CloudLibrary(owner, api, browserStore);
     this.library = library;
     return this.queue(async () => {
       await library.start();
       if (epoch !== this.epoch) return;
-      if (this.saved) await this.compare(this.saved);
+      if (this.saved) await library.compare(this.saved);
       if (epoch !== this.epoch) return;
       if (online) {
         await browserStore.remember(library.links.size ? owner : '');
@@ -168,32 +160,43 @@ export class StudioSync {
     return (this.running = this.flush().then(() => {
       if (!active() || !this.library || !this.saved) return false;
       const version = this.version;
-      return this.library.send(
-        this.link,
-        (status) => {
-          if (version === this.version) this.show(status);
-        },
-        active,
-      );
+      const present = (status: SyncStatus) => {
+        if (version === this.version) this.show(status);
+      };
+      return this.library.send(this.link, present, active);
     }));
   }
 
   async list() {
+    return (await this.connected()).list();
+  }
+  async history() {
+    const library = await this.connected();
+    if (!this.link?.record.project) throw new LinkChanged();
+    return library.history(this.link.record.project);
+  }
+  private async connected() {
     await this.writes;
     if (!this.schedule || !this.library) throw new LinkChanged();
-    return this.library.list();
+    return this.library;
+  }
+  preview(signal: AbortSignal) {
+    return this.exclusive(signal, (library, open, valid) => library.preview(open, valid));
   }
 
-  async history() {
-    await this.writes;
-    if (!this.schedule || !this.library || !this.link?.record.project) throw new LinkChanged();
-    return this.library.history(this.link.record.project);
+  recover(selection: Selection, signal: AbortSignal, load: (next: Loaded) => void) {
+    return this.exclusive(signal, async (library, open, valid) => {
+      const next = await library.recover(selection, open, signal, valid);
+      if (!valid()) throw new LinkChanged();
+      if (next) load(next);
+    });
   }
 
-  async recover(selection: Selection, signal: AbortSignal, load: (next: Loaded) => void) {
-    const open = this.current;
-    const library = this.library;
-    const version = this.version;
+  private async exclusive<T>(
+    signal: AbortSignal,
+    work: (library: CloudLibrary, open: Loaded, valid: () => boolean) => Promise<T>,
+  ) {
+    const { current: open, library, version } = this;
     const valid = () => !signal.aborted && this.version === version && this.library === library;
     if (this.busy || !open || !library || !this.schedule) throw new LinkChanged();
     this.busy = true;
@@ -201,9 +204,7 @@ export class StudioSync {
       await this.running;
       await this.flush();
       if (!valid() || !this.saved) throw new LinkChanged();
-      const next = await library.recover(selection, open, signal, valid);
-      if (!valid()) throw new LinkChanged();
-      if (next) load(next);
+      return await work(library, open, valid);
     } finally {
       this.busy = false;
       this.schedule?.now();

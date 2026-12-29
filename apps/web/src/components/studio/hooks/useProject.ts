@@ -6,10 +6,10 @@ import { createDefaultProject, type Cue, type CueAudio, type Project } from '@/l
 import { getLocale } from '@/lib/i18n';
 import { StudioSync } from '@/lib/studioSync';
 import type { SyncStatus } from '@/lib/songSync';
-import { idbGet } from '@/lib/storage';
+import { idbGet, SAVE_KEY } from '@/lib/storage';
 import { cleanProject, sanitizeSong } from '@/lib/mcue';
 import { restoreReferences } from '../files';
-import { SAVE_KEY, useProjectSave } from './useProjectSave';
+import { useProjectSave } from './useProjectSave';
 
 export function useProject() {
   const history = useProjectHistory();

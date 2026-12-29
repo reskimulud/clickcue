@@ -1,5 +1,6 @@
 import type { CueAudio, Project } from './types';
 
+export const SAVE_KEY = 'current';
 const DB_NAME = 'clickcue';
 const DB_VERSION = 1;
 
@@ -68,12 +69,15 @@ export async function idbDel(store: StoreName, key: string): Promise<void> {
   }
 }
 
+export class ProjectChanged extends Error {}
+
 // Commit the song and its referenced cues together before leaving Studio.
 // Unlike best-effort background saves, missing IndexedDB must reject this operation.
 export async function saveForRedirect(
   key: string,
   project: Project,
   audio: Record<string, CueAudio>,
+  expected?: { current: Project | undefined; signal: AbortSignal },
 ) {
   const db = await openDb();
   try {
@@ -81,14 +85,32 @@ export async function saveForRedirect(
       const tx = db.transaction(['kv', 'tts'], 'readwrite');
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error);
-      try {
-        tx.objectStore('kv').put(project, key);
-        const clips = tx.objectStore('tts');
-        for (const id of Object.keys(project.audio)) clips.put(audio[id], id);
-      } catch (error) {
-        tx.abort();
-        reject(error);
+      const songs = tx.objectStore('kv');
+      function commit() {
+        try {
+          songs.put(project, key);
+          const clips = tx.objectStore('tts');
+          for (const id of Object.keys(project.audio)) clips.put(audio[id], id);
+        } catch (error) {
+          tx.abort();
+          reject(error);
+        }
       }
+      if (!expected) return commit();
+      // Check the exact autosave shown to the recipient inside the write lock.
+      // A second tab may have saved even when the title and ID are unchanged.
+      const read = songs.get(key);
+      read.onsuccess = () => {
+        if (
+          expected.signal.aborted ||
+          JSON.stringify(read.result) !== JSON.stringify(expected.current)
+        ) {
+          tx.abort();
+          reject(new ProjectChanged());
+          return;
+        }
+        commit();
+      };
     });
   } finally {
     db.close();

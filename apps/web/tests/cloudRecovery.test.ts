@@ -83,9 +83,14 @@ async function setup(t: TestContext) {
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
     const path = url.split('/').slice(4);
     requests.push(url);
+    if (path[0] === 'shares' && init.method === 'GET') return Response.json([]);
     if (path[0] === 'revisions' && init.method === 'GET') {
       await delay('revision');
-      return Response.json({ schema: state.schema, createdAt: project.updatedAt, content });
+      return Response.json({
+        schema: state.schema,
+        createdAt: project.updatedAt,
+        content: path[1] === record.base ? row.local : content,
+      });
     }
     if (path[0] === 'clips') {
       await delay('clip');
@@ -203,3 +208,24 @@ for (const change of ['head', 'schema', 'close', 'session']) {
     assert.deepEqual(saved, []);
   });
 }
+
+test('a preview only offers the exact stored version and expires on local edits', async (t) => {
+  const { sync, controller, local, requests, record } = await setup(t);
+  const preview = await sync.preview(controller.signal);
+  assert.equal(preview.content?.song.title, local.project.song.title);
+  assert.ok(requests.includes('/account/projects/cloud/revisions/' + record.base));
+  assert.ok(preview.create);
+  sync.track(edit(local, 'New edit'));
+  assert.throws(() => preview.create!(7), LinkChanged);
+  assert.equal(requests.filter((path) => path.endsWith('/shares')).length, 1);
+});
+
+test('edits during preview invalidate the revision before any link can be offered', async (t) => {
+  const { sync, controller, local, started, release, state } = await setup(t);
+  state.delay = 'revision';
+  const pending = sync.preview(controller.signal);
+  await started.promise;
+  sync.track(edit(local, 'Never preview the wrong title'));
+  release.resolve();
+  await assert.rejects(pending, LinkChanged);
+});
