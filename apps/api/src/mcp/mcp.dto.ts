@@ -1,24 +1,14 @@
 import { Injectable, UnprocessableEntityException, type PipeTransform } from '@nestjs/common';
 import { z } from 'zod';
+import { assistantClient, assistantRedirect } from '../contracts/assistant-redirect.js';
 import { DRAFT_SCOPE, READ_SCOPE } from './mcp.model.js';
 
 function invalid(): never {
   throw new UnprocessableEntityException({ code: 'INVALID_ASSISTANT' });
 }
 
-function identity(value: string) {
-  const url = URL.parse(value);
-  return (
-    url?.protocol === 'https:' &&
-    !url.username &&
-    !url.password &&
-    !value.includes('#') &&
-    !value.includes('\\')
-  );
-}
-
 const choice = z.strictObject({
-  client: z.string().max(2048).refine(identity),
+  client: z.string().refine(assistantClient),
   songs: z
     .array(z.uuid())
     .min(1)
@@ -38,23 +28,8 @@ export class ConnectionPipe implements PipeTransform<unknown, ConnectionDto> {
   }
 }
 
-// CIMD validates the document and the exact redirect URI. ClickCue also requires
-// an HTTPS callback on the identity's own origin, including the port.
-export function returnOrigin(query: URLSearchParams) {
-  const client = query.get('client_id');
-  const redirect = query.get('redirect_uri');
-  if (
-    !client ||
-    !redirect ||
-    client.length > 2048 ||
-    !identity(client) ||
-    !identity(redirect) ||
-    query.getAll('client_id').length !== 1 ||
-    query.getAll('redirect_uri').length !== 1 ||
-    new URL(client).origin !== new URL(redirect).origin
-  )
-    invalid();
-  return new URL(client).origin;
+export function requireRedirect(query: URLSearchParams) {
+  return assistantRedirect(query) ?? invalid();
 }
 
 const signedQuery = z.string().min(1).max(16384);
@@ -64,10 +39,10 @@ export function requestedClient(input: unknown) {
   if (!result.success) invalid();
   const { oauth_query } = result.data;
   const query = new URLSearchParams(oauth_query);
-  returnOrigin(query);
+  const { clientId } = requireRedirect(query);
   const scopes = query.get('scope')?.split(' ') ?? [];
   if (!query.get('sig') || !scopes.includes(READ_SCOPE)) invalid();
-  return { oauth_query, client_id: query.get('client_id')!, drafts: scopes.includes(DRAFT_SCOPE) };
+  return { oauth_query, client_id: clientId, drafts: scopes.includes(DRAFT_SCOPE) };
 }
 
 const answer = z.strictObject({
@@ -81,7 +56,7 @@ export function consent(value: unknown) {
   if (!result.success || result.data.accept !== !!result.data.scope) invalid();
   const query = new URLSearchParams(result.data.oauth_query);
   if (!query.has('sig')) invalid();
-  return { body: result.data, origin: returnOrigin(query) };
+  return { body: result.data, callback: requireRedirect(query).callback };
 }
 
 // Preserve individual OAuth form values. Never coerce duplicate fields into a single value.

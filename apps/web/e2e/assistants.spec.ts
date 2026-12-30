@@ -20,7 +20,8 @@ const enabled =
   process.env.STUDIO_SYNC === 'true' &&
   process.env.STUDIO_MCP === 'true';
 
-async function mock(page: Page) {
+async function mock(page: Page, request = { client, callback, query }) {
+  const { client, callback, query } = request;
   const app = { client, name: 'Setlist Helper', drafts: true, speech: true };
   const user = { id: 'owner', email: 'artist@example.test' };
   const state = {
@@ -116,6 +117,39 @@ test('the connect route refuses framing, indexing and referrers', async ({ page 
 });
 
 if (enabled) {
+  test('@mobile @a11y OpenCode shows its verified domain and returns to the local app', async ({
+    page,
+    isMobile,
+  }, info) => {
+    const client = 'https://opencode.ai/oauth/opencode/client.json';
+    const callback = 'http://127.0.0.1:49152/callback';
+    const params = new URLSearchParams(query);
+    params.set('client_id', client);
+    params.set('redirect_uri', callback);
+    params.set('code_challenge_method', 'S256');
+    params.set('code_challenge', 'a'.repeat(43));
+    const state = await mock(page, { client, callback, query: params.toString() });
+    state.app.name = 'opencode';
+    await page.goto('/assistant/connect?' + params);
+    if (isMobile) await page.locator('.lang-toggle select').selectOption('id');
+    await expect(page.locator('.connect-identity strong')).toHaveText('opencode.ai');
+    const local = page.locator('.connect-warning').filter({ hasText: '127.0.0.1:49152' });
+    await expect(local).toContainText(isMobile ? 'aplikasi lokal' : 'local app');
+    const song = page.getByRole('checkbox', { name: 'Sound Check' });
+    await expect(song).not.toBeChecked();
+    if (isMobile) await song.tap();
+    else await song.press('Space');
+    await scan(page, 'main');
+    await info.attach('opencode-consent', {
+      body: await page.screenshot({ fullPage: true }),
+      contentType: 'image/png',
+    });
+    const allow = button(page, isMobile ? 'Izinkan akses' : 'Allow access');
+    if (isMobile) await allow.tap();
+    else await allow.press('Enter');
+    await expect(page).toHaveURL(callback + '?code=fixture');
+    expect(state.requests).toEqual(['songs:read', 'saved', 'returned']);
+  });
   for (const id of [false, true])
     test(
       '@mobile @a11y approve, reconnect, deny and disconnect in ' + (id ? 'Indonesian' : 'English'),

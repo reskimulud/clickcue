@@ -6,7 +6,7 @@ import { AccountDatabase } from '../src/accounts/account-database.js';
 import { AccountService } from '../src/accounts/account.service.js';
 import { MaintenanceService } from '../src/accounts/maintenance.service.js';
 import { ConnectionService } from '../src/mcp/connection.service.js';
-import { consent, returnOrigin } from '../src/mcp/mcp.dto.js';
+import { consent, requireRedirect } from '../src/mcp/mcp.dto.js';
 import { ClientMetadata } from '../src/mcp/provider.js';
 import { Browser, origin, settings, start } from './account-fixture.js';
 
@@ -98,11 +98,11 @@ test('discovery advertises the configured web origin, two scopes and no refresh'
   assert.equal(app.get(ClientMetadata).fetch, fetchClientMetadataResource);
 });
 
-test('only signed requests for the exact same HTTPS origin can reach consent', () => {
+test('web callbacks must stay on the HTTPS client origin', () => {
   const query = new URLSearchParams({ client_id: client, redirect_uri: redirect, sig: 'fixture' });
-  assert.equal(returnOrigin(query), 'https://client.example.com');
+  assert.equal(requireRedirect(query).callback.href, redirect);
   const accept = { accept: true, scope: 'songs:read', oauth_query: query.toString() };
-  assert.equal(consent(accept).origin, new URL(client).origin);
+  assert.equal(consent(accept).callback.origin, new URL(client).origin);
   for (const invalid of [
     { accept: false },
     { scope: 'openid' },
@@ -121,11 +121,57 @@ test('only signed requests for the exact same HTTPS origin can reach consent', (
     'invalid',
   ]) {
     query.set('redirect_uri', url);
-    assert.throws(() => returnOrigin(query));
+    assert.throws(() => requireRedirect(query));
   }
   query.set('redirect_uri', redirect);
   query.append('client_id', client);
-  assert.throws(() => returnOrigin(query));
+  assert.throws(() => requireRedirect(query));
+});
+
+test('native callbacks require a literal loopback IP, a port and a single S256 challenge', () => {
+  const params = new URLSearchParams({
+    client_id: client,
+    redirect_uri: 'http://127.0.0.1:49152/callback',
+    code_challenge_method: 'S256',
+    code_challenge: 'a'.repeat(43),
+  });
+  for (const host of ['127.0.0.1:49152', '[::1]:51000']) {
+    const uri = 'http://' + host + '/callback';
+    params.set('redirect_uri', uri);
+    assert.equal(requireRedirect(params).callback.href, uri);
+  }
+  for (const field of ['client_id', 'redirect_uri', 'code_challenge_method', 'code_challenge']) {
+    const duplicate = new URLSearchParams(params);
+    duplicate.append(field, params.get(field)!);
+    assert.throws(() => requireRedirect(duplicate));
+    duplicate.delete(field);
+    assert.throws(() => requireRedirect(duplicate));
+  }
+  for (const host of [
+    '127.0.0.1',
+    '127.0.0.1:0',
+    '127.0.0.1:65536',
+    '127.1:49152',
+    'localhost:49152',
+    '127.0.0.2:49152',
+    '127.0.0.1.example.test:49152',
+    'user@127.0.0.1:49152',
+    '[::2]:49152',
+  ]) {
+    const bad = new URLSearchParams(params);
+    bad.set('redirect_uri', 'http://' + host + '/callback');
+    assert.throws(() => requireRedirect(bad));
+  }
+  for (const patch of [
+    { client_id: 'http://127.0.0.1:49152/client.json' },
+    { redirect_uri: 'http://127.0.0.1:49152/callback#' },
+    { code_challenge_method: 'plain' },
+    { code_challenge: 'short' },
+  ]) {
+    const bad = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(patch)) bad.set(key, value);
+    assert.throws(() => requireRedirect(bad));
+  }
 });
 
 test('connection routes bind choices to a live session and verified client consent', async (t) => {

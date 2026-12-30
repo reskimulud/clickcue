@@ -37,7 +37,7 @@ TEST_DATABASE_URL="$DATABASE_URL" npm run test:database -w @clickcue/api
 
 CI starts `npm run dev` against empty PostgreSQL in `verify`, checks the account proxy, then runs the second deploy and schema comparison. Confirm the second deploy has no pending migrations, the database matches the schema, and Better Auth can persist a test session and roll back a failed transaction. The [Fastify tests](../apps/api/tests/handlers.integration.ts) use mocked Google and two API instances against the same database. They cover fixed expiry, cleanup, revocation, account deletion, stored fields, project isolation, concurrent creation and throttling. The [version tests](../apps/api/tests/revisions.integration.ts) start two API instances and apply a temporary failing constraint. The [storage tests](../apps/api/tests/storage.integration.ts) fill the 32 MiB account quota with synthetic data and run scheduled cleanup during a save. The [link tests](../apps/api/tests/shares.integration.ts) race two API instances for the last slot, check access to individual clips, exercise both rate limits and verify scheduled cleanup without a save. Run these suites only on a disposable database with DDL permission. The cleanup test deletes expired rows. Regular unit tests cover disabled, partial and preview configuration without a database. Rehearse [rollback](cloud/accounts.md#database-deployment) on disposable data.
 
-[MCP integration tests](../apps/api/tests/mcp.integration.ts) use the official client with two NestJS instances and a controlled metadata transport. The disposable database stores encrypted signing keys, so the test replicas share a fixture secret. Test both protocol revisions, disconnect, sign-out, re-consent, deletion, expiry and simultaneous requests across replicas. Use [local discovery](local-development.md#optional-mcp-discovery) to verify the proxy separately.
+[MCP integration tests](../apps/api/tests/mcp.integration.ts) use the official client with two NestJS instances and a controlled metadata transport. The disposable database stores encrypted signing keys, so the test replicas share a fixture secret. Test both protocol revisions, disconnect, sign-out, re-consent, deletion, expiry and simultaneous requests across replicas. The [OpenCode integration test](../apps/api/tests/loopback.integration.ts) exercises a native callback with a dynamic port, signed consent, denial and PKCE exchange against a fixture metadata document. Use [local discovery](local-development.md#optional-mcp-discovery) to verify the proxy separately.
 
 [Draft tests](../apps/api/tests/drafts.integration.ts) check the fields visible to each assistant, owner access, atomic validation and seven-day expiry. [Race tests](../apps/api/tests/draftRaces.integration.ts) pause real Prisma queries in one pool while another answers or saves. Verify that a late retry returns `answered` and leaves only the replacement draft. The final-write test observes the lock wait in PostgreSQL through `pg_stat_activity`.
 
@@ -104,7 +104,18 @@ The [guidance check](../scripts/check-guidance.mjs) limits `AGENTS.md` to 5,000 
 | `npm run test:a11y` | axe scans on desktop and mobile Chromium |
 | `FULL_BROWSER_SUITE=1 npm run test:e2e` | Extended Firefox and WebKit flows plus mobile WebKit emulation |
 
-Pull requests and pushes to `main` or `development` run the default suite. The [staging job](cloud/release.md#private-staging) runs only after both checks on a development push. Run `node --test scripts/staging.test.mjs` for its mocked deployment checks. Weekly and manual GitHub Actions runs use the extended suite. Offline recovery and visual comparisons run only on Chromium. If you already have Chromium installed, you can set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` for local diagnostics. Use the pinned browser when reviewing visual changes.
+The [CI workflow](../.github/workflows/ci.yml) runs the default browser suite only when a PR into `development` opens, reopens or receives new commits. Use `FULL_BROWSER_SUITE=1` locally for the extended matrix.
+
+| Event | GitHub Actions jobs |
+| --- | --- |
+| PR into `development` | `verify` and `browser` |
+| Push to `development` after merge | `verify`, then [staging](cloud/release.md#private-staging) with environment approval |
+| PR into `main` | One verification job named `verify (development to main)`, which fails unless the head is this repository's `development` branch |
+| Push to `main`, other PRs, scheduled or manual runs | `verify` only |
+
+The branch rulesets require the matching GitHub Actions checks and Vercel checks. After changing a PR's target, reopen the PR or push a commit to trigger checks for the new base. Run `node --test scripts/staging.test.mjs` for mocked deployment checks.
+
+Offline recovery and visual comparisons run only on Chromium. If you already have Chromium installed, you can set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` for local diagnostics. Use the pinned browser when reviewing visual changes.
 
 The [fixtures](../apps/web/e2e/fixtures.ts) use the bundled Sound Check project and short WAV pulses. Tests stub TTS, YouTube and external font requests. Unexpected TTS calls and uncaught page errors fail the test. The offline scenario enables the service worker and checks an IndexedDB autosave before reloading without network access.
 

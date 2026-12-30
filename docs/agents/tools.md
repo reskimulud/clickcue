@@ -12,7 +12,7 @@ Check only the tools the current step needs, for example with `command -v gh`.
 
 1. Ask once for a mandatory tool. Give its name, install command and reason. Install only after a yes. If declined, finish what you can and mark the change as unverified.
 2. Skip an optional tool only when a required CI job runs the same check. Record it as "not run locally, covered by CI job `browser`".
-3. CI runs on pull requests and `main`, not on other branch pushes. Confirm the job passed on the latest commit before calling the work done.
+3. CI runs on pull requests and pushes to `development` and `main`. Only PRs targeting `development` run `browser`. Confirm the job passed on the latest commit before calling the work done.
 4. If CI fails a check you skipped, its tool becomes mandatory. Ask to install it instead of guessing through repeated pushes.
 
 CI does not cover physical audio, touch, screen readers or the audio benchmark. Report those as manual checks. A passing job proves only what its tests assert. If no test covers a criterion, such as a visible focus ring, report it as not verified and say how to check it by hand.

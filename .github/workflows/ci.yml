@@ -4,6 +4,7 @@ on:
   push:
     branches: [main, development]
   pull_request:
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
   schedule:
     - cron: '23 2 * * 1'
@@ -21,6 +22,8 @@ env:
 
 jobs:
   verify:
+    # The main ruleset requires this distinct check so a normal verify cannot satisfy it.
+    name: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' && 'verify (development to main)' || 'verify' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     services:
@@ -34,6 +37,15 @@ jobs:
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
+      - name: Require the upstream development branch for releases
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        env:
+          HEAD_REPOSITORY_ID: ${{ github.event.pull_request.head.repo.id }}
+        run: |
+          if [[ "$GITHUB_HEAD_REF" != development || "$HEAD_REPOSITORY_ID" != "$GITHUB_REPOSITORY_ID" ]]; then
+            echo "::error::Only this repository's development branch can merge into main. Target development instead."
+            exit 1
+          fi
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -101,10 +113,9 @@ jobs:
           retention-days: 7
 
   browser:
+    if: github.event_name == 'pull_request' && github.base_ref == 'development'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    env:
-      FULL_BROWSER_SUITE: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1' || '0' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -154,7 +165,7 @@ jobs:
 
   staging:
     if: github.repository == 'reskimulud/clickcue' && github.event_name == 'push' && github.ref == 'refs/heads/development'
-    needs: [verify, browser]
+    needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     environment:
