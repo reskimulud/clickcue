@@ -18,7 +18,7 @@ A passing build alone does not verify hosted login. Use synthetic accounts and k
 
 ## Private staging
 
-The [workflow](../../.github/workflows/ci.yml) runs `verify` and `browser` on a push to `development`. Only this repository's push to that branch can enter the `staging` job. PRs, tags, schedules, manual runs and `main` never run it. Keep skip directives out of the **merge commit** so the push starts CI.
+The [workflow](../../.github/workflows/ci.yml) requires `verify` and `browser` on PRs into `development`. After merge, a push to this repository's `development` branch runs `verify` again. Its success unlocks the protected `staging` job. PRs, tags, schedules, manual runs and `main` never run it. Keep skip directives out of the **merge commit** so the push starts CI.
 
 1. In GitHub, restrict the `staging` environment to the single branch `development`, with no tag rule. Require trusted reviews on the branch. Set environment secrets `DATABASE_URL` (direct TLS connection to the isolated staging database with migration permissions) and `VERCEL_TOKEN` (minimum access to read and deploy both projects in the Vercel team). Remove duplicate repository secrets after moving them. Back up the database before changing its schema.
 2. Keep both projects protected by Vercel Authentication. Expose system environment variables including `VERCEL_BRANCH_URL` and `VERCEL_GIT_COMMIT_REF`. Set app variables only for **Preview → development**, using the [stable branch URLs](../../apps/api/src/contracts/staging.ts). Do not give PR builds the staging database or Google credentials.
@@ -32,7 +32,7 @@ On failure, inspect the failed stage and the migration ledger. A migration or sc
 
 ## Before staging
 
-- [ ] Run `npm ci`, `npm run check`, `npm run test:coverage`, `npm run build` and the [production browser suites](../testing.md). Use disposable PostgreSQL for the [database checks](../testing.md#account-database-checks). Require the restore drill and both CI jobs on the exact candidate. Keep real credentials out of tests and PR previews. Deploy only the web and API workspaces.
+- [ ] Run `npm ci`, `npm run check`, `npm run test:coverage`, `npm run build` and the [production browser suites](../testing.md). Use disposable PostgreSQL for the [database checks](../testing.md#account-database-checks). Confirm the restore drill and verification on the candidate commit. Check the browser results on the incoming development PRs and run the production suites locally on the release candidate. Keep real credentials out of tests and PR previews. Deploy only the web and API workspaces.
 - [ ] Check the web build with no account origin, an existing format-1 file and an older cached Studio. Edit and play offline, open Live Mode, export and reopen the file. Reconnect with a signed-in account and verify no upload of a local-only song. Previously opted-in songs may resume under the same verified owner.
 - [ ] Confirm a separate protected HTTPS environment, dedicated users A and B, an isolated database, mock providers by default, approved quotas and an operator able to stop writers. Prepare one synthetic song with two generated cue clips and a local WAV. Never use personal recordings.
 - [ ] Obtain legal review of the [data map](accounts.md#data-map), consent in English and Indonesian, storage regions, provider terms, retention and erasure. Record reviewer and date privately. Publish and test a monitored support and abuse contact before inviting users. [Security reports](../../SECURITY.md#reporting-a-vulnerability) have a separate private route.

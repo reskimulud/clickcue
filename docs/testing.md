@@ -104,7 +104,18 @@ The [guidance check](../scripts/check-guidance.mjs) limits `AGENTS.md` to 5,000 
 | `npm run test:a11y` | axe scans on desktop and mobile Chromium |
 | `FULL_BROWSER_SUITE=1 npm run test:e2e` | Extended Firefox and WebKit flows plus mobile WebKit emulation |
 
-Pull requests and pushes to `main` or `development` run the default suite. The [staging job](cloud/release.md#private-staging) runs only after both checks on a development push. Run `node --test scripts/staging.test.mjs` for its mocked deployment checks. Weekly and manual GitHub Actions runs use the extended suite. Offline recovery and visual comparisons run only on Chromium. If you already have Chromium installed, you can set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` for local diagnostics. Use the pinned browser when reviewing visual changes.
+The [CI workflow](../.github/workflows/ci.yml) runs the default browser suite only when a PR into `development` opens, reopens or receives new commits. Use `FULL_BROWSER_SUITE=1` locally for the extended matrix.
+
+| Event | GitHub Actions jobs |
+| --- | --- |
+| PR into `development` | `verify` and `browser` |
+| Push to `development` after merge | `verify`, then [staging](cloud/release.md#private-staging) with environment approval |
+| PR into `main` | One verification job named `verify (development to main)`, which fails unless the head is this repository's `development` branch |
+| Push to `main`, other PRs, scheduled or manual runs | `verify` only |
+
+The branch rulesets require the matching GitHub Actions checks and Vercel checks. After changing a PR's target, reopen the PR or push a commit to trigger checks for the new base. Run `node --test scripts/staging.test.mjs` for mocked deployment checks.
+
+Offline recovery and visual comparisons run only on Chromium. If you already have Chromium installed, you can set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` for local diagnostics. Use the pinned browser when reviewing visual changes.
 
 The [fixtures](../apps/web/e2e/fixtures.ts) use the bundled Sound Check project and short WAV pulses. Tests stub TTS, YouTube and external font requests. Unexpected TTS calls and uncaught page errors fail the test. The offline scenario enables the service worker and checks an IndexedDB autosave before reloading without network access.
 
