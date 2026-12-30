@@ -19,7 +19,7 @@ On Linux, install `fonts-dejavu-core` for the arrow symbols missing from the bun
 
 ## Local dev smoke test
 
-Run `npm run dev` with no settings. Check Studio at http://localhost:3000/studio and the API at http://localhost:3001/health. Account controls stay hidden. Follow [local setup](local-development.md) with a disposable database and restart. Confirm migrations apply on first launch, a second launch preserves data and the signed-out session at `/account/get-session` returns JSON `null`. Check that failed migrations stop startup.
+Run `npm run dev` with no settings. Check Studio at http://localhost:3000/studio and the API at http://localhost:3001/health. Account controls stay hidden. Follow [local setup](local-development.md) with a disposable database and restart. Confirm migrations apply on first launch and a second launch preserves data. Request `/account/get-session` as soon as port 3000 opens. The first response must be HTTP 200 with JSON `null` when signed out, including when the OS resolves localhost to IPv6 first. Check that failed migrations stop startup.
 
 For HTTPS, run `npm run dev:https` with the same env file. Trust the local Caddy CA once. Check Studio on 3443 and API health on 3444 without certificate warnings. Press Ctrl+C and verify ports 2019, 3000, 3001, 3443 and 3444 are free.
 
@@ -42,6 +42,12 @@ CI starts `npm run dev` against empty PostgreSQL in `verify`, checks the account
 [Draft tests](../apps/api/tests/drafts.integration.ts) check the fields visible to each assistant, owner access, atomic validation and seven-day expiry. [Race tests](../apps/api/tests/draftRaces.integration.ts) pause real Prisma queries in one pool while another answers or saves. Verify that a late retry returns `answered` and leaves only the replacement draft. The final-write test observes the lock wait in PostgreSQL through `pg_stat_activity`.
 
 With optional account settings absent run `npm run build` and `npm run test:e2e -- --project=chromium offline.spec.ts` to verify static offline Studio.
+
+### Release rehearsal
+
+[Release API tests](../apps/api/tests/release.integration.ts) toggle permissions and services in rollback order, delete a populated account and rerun cleanup. CI temporarily moves the prototype outside the checkout for the production build, then restores it for its own test suite. The CI `verify` job runs [the backup drill](../apps/api/tests/restore.sh) inside its disposable PostgreSQL 17 container. The drill creates synthetic data in separate databases, validates the retained clip, replays post-backup deletions and checks failure alerts using a fake curl command. Never run this fixture against a hosted database.
+
+[Rollback browser tests](../apps/web/e2e/release.spec.ts) run in both production builds. They open a format-1 file, play and export offline, then check that restoring an account leaves a local-only song private. Use the [release checklist](cloud/release.md) to record staging evidence separately.
 
 ## Fast checks
 
@@ -98,7 +104,7 @@ The [guidance check](../scripts/check-guidance.mjs) limits `AGENTS.md` to 5,000 
 | `npm run test:a11y` | axe scans on desktop and mobile Chromium |
 | `FULL_BROWSER_SUITE=1 npm run test:e2e` | Extended Firefox and WebKit flows plus mobile WebKit emulation |
 
-Pull requests and pushes to `main` run the default suite. Weekly and manual GitHub Actions runs use the extended suite. Offline recovery and visual comparisons run only on Chromium. If you already have Chromium installed, you can set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` for local diagnostics. Use the pinned browser when reviewing visual changes.
+Pull requests and pushes to `main` or `development` run the default suite. The [staging job](cloud/release.md#private-staging) runs only after both checks on a development push. Run `node --test scripts/staging.test.mjs` for its mocked deployment checks. Weekly and manual GitHub Actions runs use the extended suite. Offline recovery and visual comparisons run only on Chromium. If you already have Chromium installed, you can set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` for local diagnostics. Use the pinned browser when reviewing visual changes.
 
 The [fixtures](../apps/web/e2e/fixtures.ts) use the bundled Sound Check project and short WAV pulses. Tests stub TTS, YouTube and external font requests. Unexpected TTS calls and uncaught page errors fail the test. The offline scenario enables the service worker and checks an IndexedDB autosave before reloading without network access.
 
@@ -114,7 +120,7 @@ Run the regular browser suite with `ACCOUNT_API_ORIGIN` absent. [The account spe
 
 ```sh
 ACCOUNT_API_ORIGIN=https://api.example.test STUDIO_SYNC=true STUDIO_SHARING=true STUDIO_MCP=true npm run build -w @clickcue/web
-ACCOUNT_API_ORIGIN=https://api.example.test STUDIO_SYNC=true STUDIO_SHARING=true STUDIO_MCP=true npm run test:e2e -- --project=chromium --project=mobile accounts.spec.ts sync.spec.ts cloud-recovery.spec.ts sharing.spec.ts assistants.spec.ts drafts.spec.ts speech.spec.ts
+ACCOUNT_API_ORIGIN=https://api.example.test STUDIO_SYNC=true STUDIO_SHARING=true STUDIO_MCP=true npm run test:e2e -- --project=chromium --project=mobile accounts.spec.ts sync.spec.ts cloud-recovery.spec.ts sharing.spec.ts assistants.spec.ts drafts.spec.ts speech.spec.ts release.spec.ts
 ```
 
 The [sync tests](../apps/web/e2e/sync.spec.ts) cover per-song consent, missing MP3s, offline edits, restarting with a different account, playback during an outage and deletion. The [recovery tests](../apps/web/e2e/cloud-recovery.spec.ts) use separate browser profiles with a shared mock API. Check all three conflict choices, restore cue audio with an empty cache, download a backup and reconnect a renamed file. The Playwright report includes a screenshot with synthetic data. The [sharing tests](../apps/web/e2e/sharing.spec.ts) check fixed previews, independent copies, storage delays, concurrent edits and revocation during download. They attach desktop and phone screenshots with demo content. Run [offline navigation](../apps/web/e2e/offline.spec.ts) against the default build with service workers enabled. The [queue tests](../apps/web/tests/songSync.test.ts) control time and delay saves and downloads.

@@ -2,7 +2,19 @@ import { Injectable, NotFoundException, type OnModuleDestroy } from '@nestjs/com
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
+import { stagingApi, stagingDeployment, stagingWeb } from '../contracts/staging.js';
 import { settings } from './account-settings.js';
+
+export function blockedPreview(env: NodeJS.ProcessEnv) {
+  return (
+    env.VERCEL_ENV === 'preview' &&
+    !(
+      stagingDeployment(env, stagingApi) &&
+      env.ACCOUNT_ORIGIN === stagingWeb &&
+      env.WEB_ORIGIN === stagingWeb
+    )
+  );
+}
 
 /** Nest owns one lazy client per API instance. No connection or migration at startup. */
 @Injectable()
@@ -10,6 +22,7 @@ export class AccountDatabase implements OnModuleDestroy {
   private client?: PrismaClient;
 
   get options() {
+    if (blockedPreview(process.env)) return;
     const config = settings(process.env);
     if (!config) return;
     const { connectionString, secret, google } = config;

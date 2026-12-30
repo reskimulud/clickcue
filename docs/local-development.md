@@ -9,7 +9,11 @@ npm run dev
 
 Open [Studio](http://localhost:3000/studio) and check [API health](http://localhost:3001/health). Press **Ctrl+C** to stop both. For daily use, run **`npm run dev`**. The editor works with no env files, database, Caddy or Google credentials.
 
-The [launcher](../scripts/dev.mjs) sets both origins, the API port, CORS and the Next.js account proxy. No web env file or root `.env` is needed. Remove any old local account overrides in `apps/web/.env.local` before building for deployment. Keep secrets only in **`apps/api/.env`**. Restart the command after editing it.
+The [launcher](../scripts/dev.mjs) sets both origins, the API port, CORS and the Next.js account proxy. It waits for the ClickCue API health check before starting Next.js. The local HTTP proxy connects directly to `127.0.0.1:3001` even when `localhost` resolves to IPv6 first. Keep using `localhost` for Studio and the Google callback.
+
+The launcher prints `[api] Generating Prisma Client...` and runs generation directly in your terminal. If it stops there, press **Ctrl+C** and run `npm run db:generate -w @clickcue/api` to isolate Prisma. The one-minute [API health](http://127.0.0.1:3001/health) timeout starts only after `[api] Prisma Client ready`. If that times out, run `npm run dev:api` alone to check the NestJS output. Stop it before restarting `npm run dev`.
+
+No web env file or root `.env` is needed. Remove any old local account overrides in `apps/web/.env.local` before building for deployment. Keep secrets only in **`apps/api/.env`**. Restart the command after editing it.
 
 ## Optional Studio accounts
 

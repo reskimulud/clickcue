@@ -225,15 +225,16 @@ For accounts, create a local PostgreSQL database and set the four values in [loc
 
 | Variable | File | Default | Purpose |
 | --- | --- | --- | --- |
-| `ACCOUNT_API_ORIGIN` | Web build, root `.env` for Compose | — | Trusted HTTPS API origin. Enables the Studio account dialog and same-origin `/account` proxy outside previews. Rebuild after changes. |
+| `ACCOUNT_API_ORIGIN` | Web build, root `.env` for Compose | — | Trusted HTTPS API origin. Enables the Studio account dialog and same-origin `/account` proxy on trusted deployments. Rebuild after changes. |
+| `STAGING_API_BYPASS` | Web server, protected `development` Preview only | — | API automation secret for [private staging](docs/cloud/release.md#private-staging). Never expose it to the browser. |
 | `SHARING_ENABLED` | API only | `false` | Enables [fixed-version links](docs/local-development.md#optional-snapshot-links) in the API and local Studio. Creating a link also requires sync. Keep off in production. |
 | `MCP_ENABLED` | API only | `false` | Enables [MCP discovery, consent and scoped song reads](docs/local-development.md#optional-mcp-discovery) with accounts and sync in local development. Keep off in production. |
 | `MCP_DRAFTS_ENABLED`, `MCP_SPEECH_ENABLED` | API only | `false` | Drafts enable proposals for consenting connections. Speech also requires a separate grant and a configured Google voice key. |
 | `MCP_SPEECH_RATE_LIMIT` | API only | `6` | Batches needing new speech per account per minute. Each connection can use 5,000 characters. |
-| `STUDIO_SYNC`, `STUDIO_MCP` | Web build | `false` | For isolated tests, enable sync and assistant controls with `ACCOUNT_API_ORIGIN`. The dev launcher sets these from API switches. |
+| `STUDIO_SYNC`, `STUDIO_SHARING`, `STUDIO_MCP` | Web build | `false` | For isolated tests, enable sync and assistant controls with `ACCOUNT_API_ORIGIN`. The dev launcher sets these from API switches. |
 | `SYNC_ENABLED` | API only | `false` | Enables [local Studio sync](docs/local-development.md#optional-song-sync) through the dev launcher and the [owner-only project API](docs/cloud/sync.md#project-api) for isolated testing with a [32 MiB account limit](docs/cloud/sync.md#limits-and-cost). Keep off in production. |
 | `ACCOUNT_ORIGIN` | API only | — | Single HTTPS Studio origin for deployment. The dev launcher selects the local origin. |
-| `CRON_SECRET` | API only | — | Independent random bearer secret of at least 32 characters for daily session, history and unused clip cleanup. |
+| `CRON_SECRET` | API only | — | Independent random bearer secret of at least 32 characters for daily session, history, link, draft and unused clip cleanup. Monitor the job for HTTP 204. |
 | `DATABASE_URL` | API only | — | PostgreSQL runtime URL with host and database. Require certificate verification for remote connections. |
 | `AUTH_SECRET` | API only | — | Independent random signing secret, at least 32 characters. |
 | `GOOGLE_OAUTH_CLIENT_ID` | API only | — | Google web OAuth client for this environment. |
@@ -324,12 +325,14 @@ GitHub uses a separate [1280 × 640 social preview](docs/assets/github-social-pr
 
 ### Optional account database
 
+**Release status.** Keep optional cloud features disabled on public installations. Use the [release checklist](docs/cloud/release.md) for staging, per-feature decisions and rollback. Before enabling accounts, verify [scheduled cleanup, encrypted backups and deletion replay](docs/cloud/release.md#scheduled-operations) on the target infrastructure.
+
 Only `apps/api` owns Prisma and PostgreSQL. Studio and voice requests still work without account settings. Keep sign-in off in production until privacy review and project sync are complete. For isolated testing use a separate database, signing secret and Google OAuth client per environment. Register `<web origin>/account/callback/google` with Google. For deployment, set `ACCOUNT_ORIGIN` on the API and `ACCOUNT_API_ORIGIN` at web build time. Both require HTTPS. [Local development](docs/local-development.md) supplies these automatically.
 
 In a configured build, open **Account** in Studio to review the privacy notice and consent before continuing to Google. Studio saves the latest edit and rendered cues locally first. If saving fails, download a `.mcue` backup and retry. Signing out or deleting the account leaves songs and audio on the device. Use separate browser profiles on a shared device. See the [account test guide](docs/testing.md#studio-accounts) to try the flow with synthetic data.
 
 - **Local and Docker Compose** use [apps/api/.env](apps/api/.env.example) for API runtime settings. The API build generates Prisma Client without credentials. Keep credentials out of web configuration and build arguments. Schedule [daily cleanup](docs/cloud/accounts.md#account-endpoints-and-cleanup) on the API host.
-- **Vercel** uses the API project's Production environment only. Leave previews without account credentials. Use a separate release job for migrations.
+- **Vercel** uses [private staging](docs/cloud/release.md#private-staging) on the `development` branch. A push runs verification and browser tests, then migrates the isolated database and deploys the API before the web app. Other previews have no account credentials. Production migrations stay separate.
 - **Deployment** uses a trusted checkout with Node 26 and `npm ci`. Export the migration role's direct `DATABASE_URL` there and run `npm run db:migrate -w @clickcue/api`. Stop on failure. See [database deployment](docs/cloud/accounts.md#database-deployment) for permissions, rollback and credential rotation.
 - **Cost** starts at $0 on the proposed free tier. The [estimate](docs/cloud/accounts.md#options-compared) is $1.94/month for 15 CU-hours and 1 GB on the paid plan before backups. Review before exceeding $5/month.
 

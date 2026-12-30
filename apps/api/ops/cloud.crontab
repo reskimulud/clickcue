@@ -1,0 +1,8 @@
+# Private runner in UTC. Use a dedicated, unprivileged crontab.
+PGSERVICE=clickcue
+PGSERVICEFILE=/run/secrets/pg_service.conf
+PGPASSFILE=/run/secrets/pgpass
+BACKUP_DIR=/mnt/clickcue
+0 2 * * * /bin/sh /opt/clickcue/daily.sh backup
+# Omit the next line when using Vercel Cron with its own failure monitor.
+0 3 * * * /bin/sh /opt/clickcue/daily.sh cleanup

@@ -1,3 +1,4 @@
+import { cloudHost } from '@/lib/cloudApi';
 import { renderIdentity, validateCueKeys, withRenders } from '@/lib/cueRenders';
 import { useProjectHistory } from './useProjectHistory';
 import type { Direction } from '@/lib/projectHistory';
@@ -16,9 +17,7 @@ export function useProject() {
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('off');
   // Keep public activation gated until release testing.
   const [sync] = useState(() =>
-    process.env.CLICKCUE_SYNC === 'on' &&
-    typeof window !== 'undefined' &&
-    ['localhost', '127.0.0.1'].includes(location.hostname)
+    process.env.CLICKCUE_SYNC === 'on' && typeof window !== 'undefined' && cloudHost(location)
       ? new StudioSync(setSyncStatus)
       : undefined,
   );

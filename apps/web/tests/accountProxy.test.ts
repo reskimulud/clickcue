@@ -28,7 +28,7 @@ test('only the local dev server can proxy account requests over HTTP', async (t)
   const api = 'http://localhost:3001';
   t.mock.property(process, 'env', { NODE_ENV: 'development', ACCOUNT_API_ORIGIN: api });
   const routes = config.rewrites!;
-  assert.deepEqual(await routes(), expected(api));
+  assert.deepEqual(await routes(), expected('http://127.0.0.1:3001'));
   for (const value of [
     'http://api.test',
     api + '/path',

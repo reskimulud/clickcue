@@ -10,6 +10,7 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { blockedPreview } from './account-database.js';
 import type { AccountSession } from './account.model.js';
 import { AccountService } from './account.service.js';
 import { MaintenanceService } from './maintenance.service.js';
@@ -17,7 +18,7 @@ import { MaintenanceService } from './maintenance.service.js';
 @Injectable()
 export class SyncGuard implements CanActivate {
   canActivate() {
-    if (process.env.SYNC_ENABLED !== 'true' || process.env.VERCEL_ENV === 'preview')
+    if (process.env.SYNC_ENABLED !== 'true' || blockedPreview(process.env))
       throw new NotFoundException();
     return true;
   }

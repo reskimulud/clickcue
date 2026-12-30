@@ -7,6 +7,7 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
+import { blockedPreview } from '../accounts/account-database.js';
 import { rateLimited } from '../accounts/account.guard.js';
 import { AccountService } from '../accounts/account.service.js';
 import { MaintenanceService } from '../accounts/maintenance.service.js';
@@ -22,7 +23,7 @@ export class McpGuard implements CanActivate {
     if (
       process.env.MCP_ENABLED !== 'true' ||
       process.env.SYNC_ENABLED !== 'true' ||
-      process.env.VERCEL_ENV === 'preview'
+      blockedPreview(process.env)
     )
       throw new NotFoundException();
     const req = context.switchToHttp().getRequest<FastifyRequest>();

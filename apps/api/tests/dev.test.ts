@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { prepareLocalApi } from '../dev.js';
+import { waitForLocalApi } from '../wait-for-api.js';
 
 const local = 'postgresql://localhost/clickcue_dev';
 
@@ -55,4 +56,23 @@ test('local startup never migrates deployments or non-local databases', (t) => {
     assert.throws(() => prepareLocalApi({ DATABASE_URL }, migrate));
   }
   assert.equal(migrate.mock.callCount(), 0);
+});
+
+test('web startup waits for the API on IPv4 loopback after a refused connection', async (t) => {
+  const check = t.mock.method(globalThis, 'fetch', async () => {
+    return Response.json({ ok: true, service: 'clickcue-api' });
+  });
+  check.mock.mockImplementationOnce(async () => {
+    throw new TypeError('ECONNREFUSED');
+  });
+  await waitForLocalApi(3000);
+  assert.equal(check.mock.callCount(), 2);
+  for (const call of check.mock.calls)
+    assert.equal(call.arguments[0], 'http://127.0.0.1:3001/health');
+});
+
+test('web startup fails on a different service or a startup timeout', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ ok: true, service: 'other' }));
+  await assert.rejects(waitForLocalApi(), /Unexpected response/);
+  await assert.rejects(waitForLocalApi(0), /127\.0\.0\.1:3001\/health.*npm run dev:api/);
 });

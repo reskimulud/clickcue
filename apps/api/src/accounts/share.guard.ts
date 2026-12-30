@@ -9,6 +9,7 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
+import { blockedPreview } from './account-database.js';
 import { rateLimited } from './account.guard.js';
 import { AccountService } from './account.service.js';
 import { MaintenanceService } from './maintenance.service.js';
@@ -16,7 +17,7 @@ import { MaintenanceService } from './maintenance.service.js';
 @Injectable()
 export class SharingGuard implements CanActivate {
   canActivate() {
-    if (process.env.SHARING_ENABLED !== 'true' || process.env.VERCEL_ENV === 'preview')
+    if (process.env.SHARING_ENABLED !== 'true' || blockedPreview(process.env))
       throw new NotFoundException();
     return true;
   }

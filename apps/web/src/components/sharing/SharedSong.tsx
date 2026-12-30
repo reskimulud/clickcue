@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { downloadBytes, slugify } from '@/components/studio/files';
 import { buildMcue, MCUE_EXTENSION } from '@/lib/mcue';
-import { sharedApi, SyncError } from '@/lib/cloudApi';
+import { cloudHost, sharedApi, SyncError } from '@/lib/cloudApi';
 import { backupLocal, copyShared, readLocal, saveCopy } from '@/lib/sharing';
 import type { Loaded } from '@/lib/songSync';
 import { ProjectChanged } from '@/lib/storage';
@@ -59,7 +59,7 @@ function Version({ code, retry }: { code: string; retry: () => void }) {
     const { signal } = controller;
     async function load() {
       if (!code) throw new SyncError('removed');
-      if (!['localhost', '127.0.0.1'].includes(location.hostname)) throw new SyncError('waiting');
+      if (!cloudHost(location)) throw new SyncError('waiting');
       return sharedApi(code, signal).song();
     }
     void load().then(
