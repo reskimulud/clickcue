@@ -115,3 +115,52 @@ export async function observeMix(page: Page) {
   });
   return () => page.evaluate<number[]>('window.readMix()');
 }
+
+export async function openAccount(page: Page, destination = 'Library', id = false) {
+  await button(page, id ? 'Akun' : 'Account').click();
+  await page.getByRole('dialog').getByRole('button', { name: destination, exact: true }).click();
+  await expect(page.getByRole('heading', { name: destination, exact: true })).toBeVisible();
+}
+
+export async function accounts(page: Page) {
+  const api = {
+    user: '',
+    next: 'ani',
+    offline: false,
+    recent: true,
+    posts: [] as string[],
+    owners: [] as string[],
+    payloads: [] as unknown[],
+  };
+  await page.route('**/account/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.slice('/account/'.length);
+    if (api.offline) return route.fulfill({ status: 503 });
+    if (path === 'get-session') {
+      const user = { id: api.user, email: api.user + '@example.test' };
+      return route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify(api.user ? { user } : null),
+      });
+    }
+    api.posts.push(path);
+    api.payloads.push(request.postDataJSON());
+    if (path === 'sign-in/social')
+      return route.fulfill({ json: { url: 'https://accounts.google.com/select' } });
+    const owner = request.headers()['x-clickcue-account'];
+    api.owners.push(owner);
+    if (!api.user) return route.fulfill({ status: 401 });
+    if (owner !== api.user) return route.fulfill({ status: 409 });
+    if (path === 'delete-user' && !api.recent)
+      return route.fulfill({ status: 400, json: { code: 'SESSION_EXPIRED' } });
+    if (path === 'revoke-other-sessions') return route.fulfill({ json: { status: true } });
+    if (path === 'sign-out' || path === 'delete-user') api.user = '';
+    return route.fulfill({ json: { success: true } });
+  });
+  await page.route('https://accounts.google.com/**', (route) => {
+    if (api.next) api.user = api.next;
+    const path = api.next ? '/studio' : '/studio?account=cancelled';
+    return route.fulfill({ status: 302, headers: { location: new URL(path, page.url()).href } });
+  });
+  return api;
+}

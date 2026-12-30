@@ -46,19 +46,25 @@ export default function StudioHeader({
         </div>
       </div>
       <div className="studio-top-actions">
-        <Link
-          className="studio-help"
-          href="/tutorial"
-          target="_blank"
-          rel="noopener"
-          aria-label={tt('nav.tutorial')}
-          title={tt('nav.tutorial')}
-        >
-          ?
-        </Link>
+        <StudioHelp tt={tt} />
         {children}
         <LanguageToggle locale={locale} onChange={setAppLocale} label={tt('studio.language')} />
       </div>
     </header>
+  );
+}
+
+export function StudioHelp({ tt }: { tt: Translate }) {
+  return (
+    <Link
+      className="studio-help"
+      href="/tutorial"
+      target="_blank"
+      rel="noopener"
+      aria-label={tt('nav.tutorial')}
+      title={tt('nav.tutorial')}
+    >
+      ?
+    </Link>
   );
 }

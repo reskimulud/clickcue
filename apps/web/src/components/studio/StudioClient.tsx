@@ -94,6 +94,7 @@ function Studio({ state }: { state: StudioProject }) {
           <AccountControls
             tt={tt}
             state={state}
+            changeLocale={changeLocale}
             backup={files.saveMcue}
             openCloud={
               playback.mode === 'editor' && !playback.playing ? files.openCloud : undefined

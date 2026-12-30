@@ -2,12 +2,22 @@ import { readFile } from 'node:fs/promises';
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { parseMcue } from '../src/lib/mcue';
-import { test, expect, button, studio, demo, enterLive, drums, pick } from './fixtures';
+import {
+  test,
+  expect,
+  button,
+  studio,
+  demo,
+  enterLive,
+  drums,
+  pick,
+  openAccount,
+} from './fixtures';
 
 import { server, enable, title, wake } from './cloudServer';
 
 async function open(page: Page) {
-  await button(page, 'Account').click();
+  await openAccount(page);
   await button(page, 'Cloud songs').click();
   await button(page, 'Open song').click();
   await button(page, 'Open song').click();
@@ -47,7 +57,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
         await title(tablet).fill('Tablet final');
         await wake(tablet);
         await expect(button(tablet, 'Account')).toHaveAttribute('data-sync', 'conflict');
-        await button(tablet, 'Account').click();
+        await openAccount(tablet);
         await button(tablet, choice).click();
         await button(tablet, choice).click();
         await expect(tablet.getByRole('dialog')).toBeHidden();
@@ -69,7 +79,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
           await expect.poll(() => copy?.title).toBe('Second song');
           expect(project.title).toBe('Laptop');
         } else {
-          await button(tablet, 'Account').click();
+          await openAccount(tablet);
           await button(tablet, 'Version history').click();
           const unchosen = choice === 'Keep mine' ? 'Laptop' : 'Tablet final';
           const index = project.revisions.findIndex(
@@ -130,7 +140,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     expect(cloud.projects.get(demo.project.id)?.title).toBe('First tab');
     await expect(title(page)).toHaveValue('First tab');
     await expect(title(second)).toHaveValue('Second tab');
-    await button(second, 'Account').click();
+    await openAccount(second);
     await button(second, 'Use theirs').click();
     await button(second, 'Use theirs').click();
     await expect(title(second)).toHaveValue('First tab');
@@ -158,14 +168,14 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     cloud.versions.set(project.head, { ...before, song: { ...before.song, title: 'Remote' } });
     await wake(page);
     await expect(button(page, 'Account')).toHaveAttribute('data-sync', 'update');
-    await button(page, 'Account').click();
+    await openAccount(page);
     await expect(button(page, 'Load update')).toHaveCount(0);
     await expect(page.getByText('Now playing')).toBeVisible();
     await page.keyboard.press('Escape');
     await button(page, 'Stop').click();
     await page.getByRole('tab', { name: 'Editor' }).click();
     await expect(title(page)).toHaveValue(demo.project.song.title);
-    await button(page, 'Account').click();
+    await openAccount(page);
     await expect(page.locator('.cloud-library time')).toContainText('Saved');
     await button(page, 'Load update').click();
     const download = page.waitForEvent('download');
@@ -188,6 +198,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     await page.locator('.lang-toggle select').selectOption('id');
     const trigger = button(page, 'Akun');
     await trigger.press('Enter');
+    await button(page, 'Pustaka').press('Enter');
     const songs = button(page, 'Lagu di cloud');
     if (info.project.use.hasTouch) await songs.tap();
     else await songs.press('Enter');
@@ -198,7 +209,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
     await info.attach('riwayat', { body: await dialog.screenshot(), contentType: 'image/png' });
     const scan = await new AxeBuilder({ page })
-      .include('.account-dialog')
+      .include('.account-page')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
       .analyze();
     expect(scan.violations.map((v) => v.id)).toEqual([]);

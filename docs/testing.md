@@ -142,6 +142,8 @@ The [speech suite](../apps/web/e2e/speech.spec.ts) uses a demo MP3 and a simulat
 
 The [assistant suite](../apps/web/e2e/assistants.spec.ts) uses a synthetic signed request and a stub provider. Verify that approval starts empty, optional permissions follow the API, a smaller selection replaces the previous grant and disconnect returns keyboard focus. The [PostgreSQL tests](../apps/api/tests/assistantConsent.integration.ts) use Better Auth to validate actual signed queries. Test the connect page offline in the default build.
 
+The [navigation checks](../apps/web/e2e/navigation.accounts.spec.ts) also run with the `accounts.spec.ts` filter. To check the fallback menu, rebuild and rerun that filter with only `ACCOUNT_API_ORIGIN` set, then with `STUDIO_SYNC=true` as well. Leave both `STUDIO_MCP` and `STUDIO_SHARING` unset for those checks. Confirm Settings remains accessible and disabled services receive no requests.
+
 Check English and Indonesian consent, focus return, cancellation, switching, revocation and deletion. Verify the last edit survives an immediate redirect, a failed save offers a portable backup, an outage leaves playback running and an offline reload retains the cue cache. CI attaches consent screenshots from the synthetic project in the account Playwright report. Rebuild without these variables before running the normal layout baselines. Verify real Google callbacks, backup retention and device permissions separately before release.
 
 ### Snap and rehearsal

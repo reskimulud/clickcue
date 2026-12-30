@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { test, expect, button, openDemo, enterLive, demo } from './fixtures';
+import { test, expect, button, openDemo, enterLive, demo, openAccount } from './fixtures';
 
 async function cloud(page: Page) {
   const api = {
@@ -79,7 +79,7 @@ async function queue(page: Page) {
 
 async function enable(page: Page) {
   await openDemo(page);
-  await button(page, 'Account').click();
+  await openAccount(page);
   await button(page, 'Set up sync').click();
   await button(page, 'Sync this song').click();
   await expect(page.getByText('Synced', { exact: true })).toBeVisible();
@@ -97,7 +97,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
         const api = await cloud(page);
         await openDemo(page);
         await page.locator('.lang-toggle select').selectOption(id ? 'id' : 'en');
-        await button(page, id ? 'Akun' : 'Account').click();
+        await openAccount(page, id ? 'Pustaka' : 'Library', id);
         await button(page, id ? 'Atur sinkronisasi' : 'Set up sync').click();
         const panel = page.locator('.song-sync');
         await expect(panel).toContainText(
@@ -110,7 +110,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
           contentType: 'image/png',
         });
         const scan = await new AxeBuilder({ page })
-          .include('.account-dialog')
+          .include('.account-page')
           .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
           .analyze();
         expect(scan.violations.map((v) => v.id)).toEqual([]);
@@ -159,7 +159,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     api.owner = 'ani';
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     await expect.poll(() => api.saves.at(-1)).toEqual({ owner: 'ani', title: 'Waiting edit' });
-    await button(page, 'Account').click();
+    await openAccount(page, 'Settings');
     await button(page, 'Delete account').click();
     await button(page, 'Permanently delete account').click();
     await expect(page.getByText(/Account deleted/)).toBeVisible();
@@ -176,7 +176,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     await wake(page);
     await enterLive(page);
     await button(page, 'Start').click();
-    await button(page, 'Account').click();
+    await openAccount(page);
     await expect(page.getByText(/Waiting to sync/)).toBeVisible();
     const clock = page.locator('.live-position');
     await expect(clock).not.toHaveText((await clock.textContent())!);

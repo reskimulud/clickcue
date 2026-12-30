@@ -3,19 +3,8 @@ import { useText } from '@/components/hooks/useText';
 import { connections, disconnect, errorKey, speechLimit, type Connection } from '@/lib/assistants';
 
 export default function ConnectedAssistants({ owner }: { owner: string }) {
-  const { tt } = useText();
-  const summary = useRef<HTMLElement>(null);
-  const [open, setOpen] = useState(false);
-  return (
-    <details className="assistant-list" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary ref={summary}>{tt('assistant.list')}</summary>
-      {open && <Connections owner={owner} restore={() => summary.current?.focus()} />}
-    </details>
-  );
-}
-
-function Connections({ owner, restore }: { owner: string; restore: () => void }) {
   const { tt, locale, date } = useText();
+  const heading = useRef<HTMLHeadingElement>(null);
   const [rows, setRows] = useState<Connection[]>();
   const [removed, setRemoved] = useState('');
   const [failure, setFailure] = useState('');
@@ -53,7 +42,7 @@ function Connections({ owner, restore }: { owner: string; restore: () => void })
       setRemoved(host);
       setRows((current) => current?.filter((row) => row.id !== id));
       setVersion((v) => v + 1);
-      restore();
+      heading.current?.focus();
     } catch (error) {
       setFailure(errorKey(error));
     } finally {
@@ -61,8 +50,13 @@ function Connections({ owner, restore }: { owner: string; restore: () => void })
     }
   }
   return (
-    <>
-      <div role="status">{removed && tt('assistant.disconnected', removed)}</div>
+    <section className="assistant-list">
+      <h2 ref={heading} tabIndex={-1}>
+        {tt('assistant.list')}
+      </h2>
+      <div role="status">
+        {busy ? tt('account.busy') : removed && tt('assistant.disconnected', removed)}
+      </div>
       {failure ? (
         <div role="alert">
           <p>{tt(failure)}</p>
@@ -114,6 +108,6 @@ function Connections({ owner, restore }: { owner: string; restore: () => void })
           <p>{tt('assistant.privacy')}</p>
         </>
       )}
-    </>
+    </section>
   );
 }

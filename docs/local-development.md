@@ -72,15 +72,15 @@ When `DATABASE_URL` is set, the [API setup](../apps/api/dev.ts) runs `prisma mig
 
 Use a dedicated local database on `localhost`, `127.0.0.1` or `[::1]`. The launcher accepts the `schema` and `sslmode` query parameters. Check for an exported `DATABASE_URL` if the wrong database is selected. Shell settings take precedence over the file. Leave the URL empty to skip migrations and work without accounts.
 
-With all four settings present and a signing secret of at least 32 characters, [session lookup](http://localhost:3000/account/get-session) returns `null` when signed out. Open Studio, review consent, sign in and sign out. If the account button is missing, check the four settings and restart. A Google redirect mismatch usually means the callback was registered for a different origin.
+With all four settings present and a signing secret of at least 32 characters, [session lookup](http://localhost:3000/account/get-session) returns `null` when signed out. Open Studio, review consent, sign in and sign out. If the sign-in button is missing, check the four settings and restart. A Google redirect mismatch usually means the callback was registered for a different origin.
 
 ## Optional song sync
 
 With accounts configured, set `SYNC_ENABLED=true` in `apps/api/.env` and restart `npm run dev`. The launcher enables both the project API and the Studio controls on localhost. The same setting works with `npm run dev:https`. No additional setup or web variables are needed.
 
-Open **Account → Set up sync** in Studio. Review which data leaves your device, then choose **Sync this song**. Repeat only for songs you want to sync. Look in **Account** for status, retry, stop and cloud deletion. Stopping keeps the cloud copy. Deleting it also deletes its history. Both actions keep the local song.
+Open **Account → Library → Set up sync** in Studio. Review which data leaves your device, then choose **Sync this song**. Repeat only for songs you want to sync. Look in **Library** for status, retry, stop and cloud deletion. Stopping keeps the cloud copy. Deleting it also deletes its history. Both actions keep the local song.
 
-Use a test account. Stop playback and return to the editor. Choose **Account → Cloud songs** to open a song from another device. Check the saved time and download a local `.mcue` backup before replacing the open song. Updates wait for **Load update**.
+Use a test account. Stop playback and return to the editor. Choose **Account → Library → Cloud songs** to open a song from another device. Check the saved time and download a local `.mcue` backup before replacing the open song. Updates wait for **Load update**.
 
 If two devices edited the song, choose **Keep mine** to publish the open version, **Use theirs** to load the cloud version, or **Keep both** to continue editing a separate synced song. Use **Version history → Restore as copy** to recover either version with its cue audio. The copy stays local until you enable sync for it. Reconnect any missing reference recording with the same file, even if you renamed it.
 
@@ -90,7 +90,7 @@ Keep sync disabled on public deployments. See the [sync design](cloud/sync.md).
 
 After setting up sync, set `SHARING_ENABLED=true` in `apps/api/.env` and restart `npm run dev`. The launcher enables the [link API](cloud/sharing.md#snapshot-api) and the Studio controls together. Leave sharing disabled in production.
 
-1. Open a demo song, sign in and sync it. Choose **Account → Share this song**. Resolve any conflict first.
+1. Open a demo song, sign in and sync it. Choose **Song actions → Share this song**. Resolve any conflict first.
 2. Check the stored version, including cue text and reference file names. Pick an expiry and create a link. Copy it before closing the dialog.
 3. Open the link in a private window on the same computer. Localhost links only reach this server on your machine. Preview without signing in, download a separate `.mcue` or open a copy with a new ID. Save a backup first if Studio already has a song.
 4. Revoke the link in the original window. Reload the shared page to verify it no longer opens. Saved copies remain usable. Never include links in reports or screenshots.
@@ -101,11 +101,11 @@ After setting up accounts and sync, set `MCP_ENABLED=true` in `apps/api/.env` an
 
 - Open [protected resource metadata](http://localhost:3000/.well-known/oauth-protected-resource/mcp) and [authorization server metadata](http://localhost:3000/.well-known/oauth-authorization-server/account). The advertised resource should be `http://localhost:3000/mcp` and the issuer should be `http://localhost:3000/account`.
 - An anonymous request to [the MCP endpoint](http://localhost:3000/mcp) returns HTTP 401 and a discovery challenge. For optional HTTPS use port 3443 and `https` throughout.
-- Start a connection from a test assistant. Only a signed request opens the consent form on `/assistant/connect`. Check the domain, choose synced songs and allow or deny access. Reconnecting starts with no songs selected. Open **Account → Connected assistants** in Studio to check permissions, expiry or disconnect.
+- Start a connection from a test assistant. Only a signed request opens the consent form on `/assistant/connect`. Check the domain, choose synced songs and allow or deny access. Reconnecting starts with no songs selected. Open **Account → Assistants** in Studio to check permissions, expiry or disconnect.
 - For OpenCode, configure `clickcue` as a remote MCP server at the Studio origin plus `/mcp`. Leave the client ID and redirect URI unset so OpenCode uses its metadata document. Run `opencode mcp auth clickcue` and open the browser on the same computer. Check the verified domain `opencode.ai` and the local callback before approving. If the CLI times out, start a fresh login. Never share the authorization URL.
 - Use `list_songs` and `read_song` to check that only selected songs are visible. Song text leaves ClickCue when an assistant reads it. Use synthetic data.
 - To test proposals, set `MCP_DRAFTS_ENABLED=true` in the API file and restart. Reconnect with a client that requests draft access and approve it. Send `propose_changes` with the song ID, version and changes. Check the waiting draft via `read_song` or the [owner API](cloud/assistants.md#connection-api). The saved version stays the same.
-- Stop playback in the Studio editor and open **Account → Review assistant drafts** for the synced song. Compare the app domain, version, expiry, timing and cue changes. Reject a draft or accept it and use **Undo** in the editor. Refresh to look for a replacement.
+- Stop playback in the Studio editor and open **Song actions → Review assistant drafts** for the synced song. Compare the app domain, version, expiry, timing and cue changes. Reject a draft or accept it and use **Undo** in the editor. Refresh to look for a replacement.
 - Leave `MCP_SPEECH_ENABLED=false` for draft review without paid requests. Studio voice generation works independently.
 - To try assistant speech, set `GOOGLE_TTS_API_KEY`, `MCP_DRAFTS_ENABLED=true` and `MCP_SPEECH_ENABLED=true` in `apps/api/.env`, restart `npm run dev` and approve both choices on a new connection. New voices may incur [Google charges](cloud/assistants.md#limits-logs-and-cost). Each grant allows 5,000 characters. `MCP_SPEECH_RATE_LIMIT` defaults to 6 new batches per account per minute. Studio and assistants share `TTS_DAILY_CHAR_LIMIT`. Automated tests use a fake provider.
 - Use the [browser tests](testing.md#studio-accounts) without credentials or the [database tests](testing.md#account-database-checks) with the official MCP client. Keep all switches off in production.

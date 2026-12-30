@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { cueSignature } from '../src/lib/tts';
 import { server } from './cloudServer';
-import { button, demo, expect, studio, test } from './fixtures';
+import { button, demo, expect, studio, test, openAccount } from './fixtures';
 
 if (
   process.env.ACCOUNT_API_ORIGIN &&
@@ -16,7 +16,7 @@ if (
     const cloud = server();
     await cloud.connect(page);
     await studio(page);
-    await button(page, 'Account').click();
+    await openAccount(page);
     await button(page, 'Set up sync').click();
     await button(page, 'Sync this song').click();
     await expect(page.getByText('Synced', { exact: true })).toBeVisible();
@@ -57,6 +57,8 @@ if (
       answered = true;
       return route.fulfill({ json: { success: true } });
     });
+    await button(page, 'Back to Studio').click();
+    await button(page, 'Song actions').click();
     await button(page, 'Review assistant drafts').click();
     await expect(page.getByText('Changed cues with speech ready — 1')).toBeVisible();
     expect(project.head).toBe(version);
@@ -76,10 +78,11 @@ if (
       });
       await cloud.connect(device);
       await studio(device);
-      await button(device, 'Account').click();
+      await openAccount(device);
       await button(device, 'Cloud songs').click();
       await button(device, 'Open song').click();
       await button(device, 'Open song').click();
+      await expect(device.getByRole('dialog')).toBeHidden();
       await expect(button(device, 'Account')).toHaveAttribute('data-sync', 'synced');
       expect(cloud.downloads).toEqual([hash]);
       await device.context().setOffline(true);
