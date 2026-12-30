@@ -110,3 +110,44 @@ test('disconnect targets the current account and needs explicit confirmation', a
     await assert.rejects(connections(user.id, signal), (error) => errorKey(error) === expected);
   }
 });
+
+test('loopback authorization identifies the HTTPS client and binds the final callback to its port and path', async (t) => {
+  const params = new URLSearchParams(query);
+  const callback = 'http://127.0.0.1:49152/callback';
+  params.set('redirect_uri', callback);
+  params.set('code_challenge_method', 'S256');
+  params.set('code_challenge', 'a'.repeat(43));
+  let url = callback + '?code=fixture';
+  const fetch = t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+    switch (String(input)) {
+      case '/account/assistants/request':
+        return Response.json(app);
+      case '/account/get-session':
+        return Response.json({ user });
+      case '/account/projects':
+        return Response.json([{ id: 'one', head: 'v1' }]);
+      case '/account/oauth2/consent':
+        return Response.json({ url });
+      default:
+        throw new Error('No grant expected');
+    }
+  });
+  const request = await loadRequest(params.toString(), signal);
+  assert.equal(request.clientHost, 'assistant.example.test');
+  assert.equal(request.callback.href, callback);
+  for (const target of [
+    'http://127.0.0.1:49153/callback',
+    callback + '/other',
+    'http://[::1]:49152/callback',
+    'http://user@127.0.0.1:49152/callback',
+  ]) {
+    url = target + '?code=fixture';
+    await assert.rejects(
+      answer(request, choice, signal),
+      (error) => errorKey(error) === 'assistant.invalid',
+    );
+  }
+  assert.ok(!fetch.mock.calls.some((c) => c.arguments[0] === '/account/assistants'));
+  url = callback + '?error=access_denied';
+  assert.equal(await answer(request, null, signal), url);
+});

@@ -58,13 +58,16 @@ export default function ConnectRequest() {
               </svg>
               <div>
                 <h2>
-                  <bdi>{request.app.name || request.callback.host}</bdi>
+                  <bdi>{request.app.name || request.clientHost}</bdi>
                 </h2>
                 <p>
-                  {tt('assistant.domain')} · <strong dir="ltr">{request.callback.host}</strong>
+                  {tt('assistant.domain')} · <strong dir="ltr">{request.clientHost}</strong>
                 </p>
               </div>
             </div>
+            {request.callback.protocol === 'http:' && (
+              <p className="connect-warning">{tt('assistant.local', request.callback.host)}</p>
+            )}
             <p>{tt('assistant.read')}</p>
             <p className="connect-warning">{tt('assistant.warning')}</p>
             <p>{tt('assistant.duration')}</p>

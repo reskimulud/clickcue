@@ -3,6 +3,8 @@ export const en = {
   'assistant.reconnect':
     'Reconnecting replaces the songs and permissions for this app, even for existing access tokens.',
   'assistant.domain': 'Verified domain',
+  'assistant.local':
+    'Only allow access if you started this connection on this device. Your browser will return to the local app at %s.',
   'assistant.return': 'You’ll return to %s after you allow or deny access.',
   'assistant.read':
     'The app can read the titles, arrangements and cue text of the songs you select. Reference recordings, audio files and your email stay private.',
@@ -46,6 +48,8 @@ export const id = {
   'assistant.reconnect':
     'Jika kamu menghubungkan ulang aplikasi ini, pilihan lagu dan izin baru juga berlaku untuk token yang masih aktif.',
   'assistant.domain': 'Domain terverifikasi',
+  'assistant.local':
+    'Izinkan akses hanya jika kamu memulai koneksi ini di perangkat ini. Browser akan kembali ke aplikasi lokal di %s.',
   'assistant.return': 'Setelah mengizinkan atau menolak akses, kamu akan kembali ke %s.',
   'assistant.read':
     'Aplikasi bisa membaca judul, aransemen, dan teks cue lagu yang kamu pilih. Rekaman referensi, file audio, dan emailmu tetap pribadi.',

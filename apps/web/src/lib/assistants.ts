@@ -1,3 +1,8 @@
+import {
+  assistantClient,
+  assistantRedirect,
+  assistantReturn,
+} from '../../../api/src/contracts/assistant-redirect';
 import { accountRequest, readAccount } from './accounts';
 import { cloudApi } from './cloudApi';
 
@@ -31,24 +36,11 @@ async function call(path: string, signal: AbortSignal, body?: object, owner?: st
   return response.json();
 }
 
-function address(value: string) {
-  const url = URL.parse(value);
-  if (url?.protocol !== 'https:' || url.username || url.password || value.includes('#'))
-    throw new AssistantError('assistant.invalid');
-  return url;
-}
-
 export async function loadRequest(query: string, signal: AbortSignal) {
   const params = new URLSearchParams(query);
-  if (
-    !params.get('sig') ||
-    params.getAll('client_id').length !== 1 ||
-    params.getAll('redirect_uri').length !== 1
-  )
-    throw new AssistantError('assistant.invalid');
-  const client = params.get('client_id')!;
-  const callback = address(params.get('redirect_uri')!);
-  if (address(client).origin !== callback.origin) throw new AssistantError('assistant.invalid');
+  const redirect = assistantRedirect(params);
+  if (!params.get('sig') || !redirect) throw new AssistantError('assistant.invalid');
+  const { clientId: client, clientHost, callback } = redirect;
   const app: App = await call('assistants/request', signal, { oauth_query: query });
   if (app?.client !== client || typeof app.name !== 'string')
     throw new AssistantError('assistant.invalid');
@@ -58,6 +50,7 @@ export async function loadRequest(query: string, signal: AbortSignal) {
   return {
     query,
     callback,
+    clientHost,
     app: { client, name: app.name, drafts, speech: drafts && app.speech === true },
     user,
     songs,
@@ -81,10 +74,9 @@ export async function answer(request: ConsentRequest, choice: Choice | null, sig
     },
     user.id,
   );
-  const target = address(result.url);
+  const target = typeof result?.url === 'string' && assistantReturn(callback, result.url);
   if (
-    target.origin !== callback.origin ||
-    target.pathname !== callback.pathname ||
+    !target ||
     (choice
       ? !target.searchParams.get('code') || target.searchParams.has('error')
       : target.searchParams.get('error') !== 'access_denied' || target.searchParams.has('code'))
@@ -106,7 +98,9 @@ export async function answer(request: ConsentRequest, choice: Choice | null, sig
 export async function connections(owner: string, signal: AbortSignal): Promise<Connection[]> {
   const rows = await call('assistants', signal, undefined, owner);
   if (!Array.isArray(rows)) throw new AssistantError('assistant.unavailable');
-  for (const row of rows) address(row.client);
+  for (const row of rows)
+    if (typeof row?.client !== 'string' || !assistantClient(row.client))
+      throw new AssistantError('assistant.invalid');
   return rows;
 }
 

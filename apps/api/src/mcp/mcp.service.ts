@@ -5,11 +5,12 @@ import { createInsufficientScopeError } from 'better-auth/oauth2';
 import { AccountDatabase } from '../accounts/account-database.js';
 import { AccountService } from '../accounts/account.service.js';
 import { googleAuth, type GoogleAuth } from '../accounts/google.js';
+import { assistantReturn } from '../contracts/assistant-redirect.js';
 import { ConnectionService } from './connection.service.js';
 import { DraftService } from './draft.service.js';
 import { SpeechService } from './speech.service.js';
 import { createTools } from './tools.js';
-import { consent, requestedClient, returnOrigin } from './mcp.dto.js';
+import { consent, requestedClient, requireRedirect } from './mcp.dto.js';
 import { assistantScopes, assistantPermissions, READ_SCOPE } from './mcp.model.js';
 import { ClientMetadata, plugins } from './provider.js';
 
@@ -39,7 +40,7 @@ export class McpService {
   async oauth(request: Request) {
     const url = new URL(request.url);
     const authorize = url.pathname === '/account/oauth2/authorize';
-    if (authorize) returnOrigin(url.searchParams);
+    if (authorize) requireRedirect(url.searchParams);
     const response = await this.auth.handler(request);
     const location = response.headers.get('location');
     if (location) {
@@ -85,7 +86,7 @@ export class McpService {
   }
 
   async answer(cookie: string, input: unknown) {
-    const { body, origin } = consent(input);
+    const { body, callback } = consent(input);
     const result = await this.auth.handler(
       new Request(this.accounts.origin + '/account/oauth2/consent', {
         method: 'POST',
@@ -95,8 +96,7 @@ export class McpService {
     );
     if (!result.ok) throw new BadRequestException({ code: 'INVALID_CONSENT' });
     const { url } = (await result.json()) as { url?: unknown };
-    if (typeof url !== 'string' || URL.parse(url)?.origin !== origin)
-      throw new BadRequestException();
+    if (typeof url !== 'string' || !assistantReturn(callback, url)) throw new BadRequestException();
     return { url };
   }
 
