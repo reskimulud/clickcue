@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import { AccountDatabase } from './account-database.js';
+import { AccountDatabase, blockedPreview } from './account-database.js';
 import { StorageService } from './storage.service.js';
 
 // Allow a recipient to fetch a 200-cue song without consuming the account budget.
@@ -44,10 +44,9 @@ export class MaintenanceService {
   async cleanup(authorization?: string) {
     if (!cronAuthorized(authorization)) throw new NotFoundException();
     const db = this.store.options?.client;
-    // Previews never run against a real database. A configured scheduler on
-    // a live host must see a failure if its database settings are incomplete.
+    // Unconfigured PR previews are inert. A live scheduler needs to see a failure.
     if (!db) {
-      if (process.env.VERCEL_ENV === 'preview') return;
+      if (blockedPreview(process.env)) return;
       throw new ServiceUnavailableException();
     }
     const where = { expiresAt: { lte: new Date() } };

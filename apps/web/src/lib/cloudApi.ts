@@ -1,5 +1,13 @@
 import { hashPattern, revisionPattern } from '../../../api/src/contracts/song';
+import { stagingWeb } from '../../../api/src/contracts/staging';
 import { clipHash, SONG_SCHEMA, toCloudSong, type CloudSong } from './songPayload';
+
+export function cloudHost(site: Pick<Location, 'hostname' | 'origin'>) {
+  return (
+    ['localhost', '127.0.0.1'].includes(site.hostname) ||
+    (process.env.CLICKCUE_STAGING === 'on' && site.origin === stagingWeb)
+  );
+}
 
 export type Failure = 'waiting' | 'signed-out' | 'removed' | 'outdated' | 'rejected';
 
@@ -65,7 +73,8 @@ function request(
           ? { 'X-ClickCue-Share': identity.code }
           : { 'Content-Type': 'application/json', 'X-ClickCue-Account': identity.account },
         body: body && JSON.stringify(body),
-        credentials: shared ? 'omit' : 'same-origin',
+        // Vercel authenticates the web request. The staging proxy removes cookies on shared reads.
+        credentials: shared && process.env.CLICKCUE_STAGING !== 'on' ? 'omit' : 'same-origin',
         ...(shared && { referrerPolicy: 'no-referrer' as const }),
         cache: 'no-store',
         redirect: 'error',

@@ -37,3 +37,28 @@ test('complete settings prepare Better Auth without contacting PostgreSQL', asyn
   assert.equal(typeof options.database, 'function');
   await store.onModuleDestroy();
 });
+
+test('only the development API preview paired with the protected Studio can use PostgreSQL', async (t) => {
+  const studio = 'https://clickcue-git-development-reskimuluds-projects.vercel.app';
+  const env = {
+    ...settings,
+    VERCEL_ENV: 'preview',
+    VERCEL_GIT_COMMIT_REF: 'development',
+    VERCEL_BRANCH_URL: 'clickcue-api-git-development-reskimuluds-projects.vercel.app',
+    WEB_ORIGIN: studio,
+    ACCOUNT_ORIGIN: studio,
+  };
+  t.mock.property(process, 'env', { ...env });
+  const store = new AccountDatabase();
+  t.after(() => store.onModuleDestroy());
+  assert.ok(store.options);
+  for (const override of [
+    { VERCEL_GIT_COMMIT_REF: 'pull-request' },
+    { VERCEL_BRANCH_URL: 'api.example.test' },
+    { WEB_ORIGIN: '*' },
+    { ACCOUNT_ORIGIN: 'https://studio.example.test' },
+  ]) {
+    process.env = { ...env, ...override };
+    assert.equal(store.options, undefined);
+  }
+});

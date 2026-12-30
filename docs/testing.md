@@ -104,7 +104,7 @@ The [guidance check](../scripts/check-guidance.mjs) limits `AGENTS.md` to 5,000 
 | `npm run test:a11y` | axe scans on desktop and mobile Chromium |
 | `FULL_BROWSER_SUITE=1 npm run test:e2e` | Extended Firefox and WebKit flows plus mobile WebKit emulation |
 
-Pull requests and pushes to `main` run the default suite. Weekly and manual GitHub Actions runs use the extended suite. Offline recovery and visual comparisons run only on Chromium. If you already have Chromium installed, you can set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` for local diagnostics. Use the pinned browser when reviewing visual changes.
+Pull requests and pushes to `main` or `development` run the default suite. The [staging job](cloud/release.md#private-staging) runs only after both checks on a development push. Run `node --test scripts/staging.test.mjs` for its mocked deployment checks. Weekly and manual GitHub Actions runs use the extended suite. Offline recovery and visual comparisons run only on Chromium. If you already have Chromium installed, you can set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` for local diagnostics. Use the pinned browser when reviewing visual changes.
 
 The [fixtures](../apps/web/e2e/fixtures.ts) use the bundled Sound Check project and short WAV pulses. Tests stub TTS, YouTube and external font requests. Unexpected TTS calls and uncaught page errors fail the test. The offline scenario enables the service worker and checks an IndexedDB autosave before reloading without network access.
 

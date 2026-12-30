@@ -1,7 +1,10 @@
 import path from 'node:path';
 import type { NextConfig } from 'next';
+import { stagingApi, stagingWebEnabled } from '../api/src/contracts/staging';
 
 function accountApiOrigin() {
+  if (process.env.VERCEL_ENV === 'preview')
+    return stagingWebEnabled(process.env) ? stagingApi : undefined;
   const api = URL.parse(process.env.ACCOUNT_API_ORIGIN?.trim() ?? '');
   if (
     process.env.NODE_ENV === 'development' &&
@@ -12,12 +15,7 @@ function accountApiOrigin() {
     // Nest binds IPv4 loopback. The public Studio and OAuth URLs keep localhost.
     return 'http://127.0.0.1:3001';
   }
-  if (
-    process.env.VERCEL_ENV !== 'preview' &&
-    api?.protocol === 'https:' &&
-    api.href === api.origin + '/'
-  )
-    return api.origin;
+  if (api?.protocol === 'https:' && api.href === api.origin + '/') return api.origin;
 }
 
 const nextConfig: NextConfig = {
@@ -25,6 +23,7 @@ const nextConfig: NextConfig = {
   logging: { incomingRequests: { ignore: [/^\/assistant\/connect/, /^\/account\//] } },
   // Inline only the switch in the static Studio bundle. Identity stays client-side.
   env: {
+    CLICKCUE_STAGING: process.env.VERCEL_ENV === 'preview' && accountApiOrigin() ? 'on' : 'off',
     CLICKCUE_ACCOUNTS: accountApiOrigin() ? 'on' : 'off',
     CLICKCUE_SHARING: accountApiOrigin() && process.env.STUDIO_SHARING === 'true' ? 'on' : 'off',
     CLICKCUE_MCP:
@@ -55,7 +54,8 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     const origin = accountApiOrigin();
-    if (!origin) return [];
+    // Protected staging routes are handled by the server proxy, never a public rewrite.
+    if (!origin || process.env.VERCEL_ENV === 'preview') return [];
     return [
       '/account/:path*',
       '/mcp',

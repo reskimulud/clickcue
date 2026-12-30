@@ -20,7 +20,7 @@ Follow the [account module](../../../apps/api/src/accounts/account.module.ts). U
 
 Lock owner then project for sync writes. Check [quotas](../../../docs/cloud/sync.md#limits-and-cost) before commit. Prune and update [link expiry](../../../docs/cloud/sharing.md#snapshot-api) under the project lock. Never log or store raw codes.
 
-Prefer Node.js and installed tools for [`npm run dev`](../../../docs/local-development.md). Keep Caddy optional and auto-migration local. Require HTTPS and separate migrations in production.
+Use Node for [local dev](../../../docs/local-development.md), Caddy optional. Auto-migrate only locally and in protected staging. Require HTTPS and separate production migrations.
 
 ## Verify
 

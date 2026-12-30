@@ -159,7 +159,7 @@ The [link migration](../../apps/api/prisma/migrations/20270101000000_snapshot_li
 ## Turning on sharing later
 
 1. Complete the [sync steps](sync.md#turning-on-sync-later) and [database deployment](accounts.md#database-deployment).
-2. Review the localhost guards and build switches for the target origin. Confirm the privacy notice and reporting contact.
+2. Review the local and [staging](release.md#private-staging) origin checks and build switches. Confirm the privacy notice and reporting contact.
 3. Test the owner and recipient flows in both languages on physical devices, including recovery when another tab has the original open.
 4. Verify access limits, log redaction, cleanup, revocation and rollback on the deployed service before enabling public use.
 

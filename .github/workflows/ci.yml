@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, development]
   pull_request:
   workflow_dispatch:
   schedule:
@@ -13,7 +13,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Never interrupt Prisma while a staging push is applying a migration.
+  cancel-in-progress: ${{ github.event_name != 'push' || github.ref != 'refs/heads/development' }}
 
 env:
   NEXT_TELEMETRY_DISABLED: 1
@@ -44,6 +45,7 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run check:structure
+      - run: node --test scripts/staging.test.mjs
       - name: Start local development on empty PostgreSQL
         shell: bash
         run: |
@@ -149,3 +151,40 @@ jobs:
           path: apps/web/test-results/**/*.png
           if-no-files-found: ignore
           retention-days: 7
+
+  staging:
+    if: github.repository == 'reskimulud/clickcue' && github.event_name == 'push' && github.ref == 'refs/heads/development'
+    needs: [verify, browser]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment:
+      name: staging
+      url: https://clickcue-git-development-reskimuluds-projects.vercel.app/studio
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - name: Reject stale reruns before accessing staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/development" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Check staging projects and deployment access
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: node scripts/staging.mjs check
+      - run: npm ci --ignore-scripts
+      - name: Apply pending migrations and verify the staging schema
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          node scripts/staging.mjs database
+          npm run db:migrate -w @clickcue/api
+          npm run db:check -w @clickcue/api
+      - name: Deploy this commit to the API, then Studio
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: node scripts/staging.mjs deploy

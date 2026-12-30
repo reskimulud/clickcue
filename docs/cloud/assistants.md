@@ -194,7 +194,7 @@ Apps identify themselves with a [client ID metadata document](https://modelconte
 
 ## Connection API
 
-The [NestJS module](../../apps/api/src/mcp/mcp.module.ts) uses the existing API database and web origin. [Local setup](../local-development.md#optional-mcp-discovery) requires accounts, `SYNC_ENABLED=true` and `MCP_ENABLED=true`. Preview deployments keep it disabled. Only the API imports Better Auth MCP and CIMD 1.7.32, the MCP server SDK 2.6.0 and Zod 4.6.7 at runtime. The official client is a test dependency.
+The [NestJS module](../../apps/api/src/mcp/mcp.module.ts) uses the existing API database and web origin. [Local setup](../local-development.md#optional-mcp-discovery) requires accounts, `SYNC_ENABLED=true` and `MCP_ENABLED=true`. PR previews keep it disabled. [Private staging](release.md#private-staging) also requires an approved client that can reach the protected origin. Only the API imports Better Auth MCP and CIMD 1.7.32, the MCP server SDK 2.6.0 and Zod 4.6.7 at runtime. The official client is a test dependency.
 
 | Route on the web origin | Purpose |
 | --- | --- |

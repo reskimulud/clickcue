@@ -12,7 +12,7 @@ The [prototype](../../apps/prototype/src/songSync.ts) remains the reference for 
 
 ## Project API
 
-For isolated tests, complete [account setup](../local-development.md), set `SYNC_ENABLED=true` only on the API, and restart. The default, disabled and preview states return 404 for the project routes. Other account endpoints still work. Leave the switch off in production until release testing is complete.
+For isolated tests, complete [account setup](../local-development.md), set `SYNC_ENABLED=true` only on the API, and restart. The disabled state and PR previews return 404 for the project routes. [Private staging](release.md#private-staging) also needs the web build switch. Other account endpoints still work. Leave the switch off in production until release testing is complete.
 
 The [web client](../../apps/web/src/lib/cloudApi.ts) calls the [NestJS controller](../../apps/api/src/accounts/project.controller.ts) through the Studio origin. Every request needs the signed-in session and its user ID in `X-ClickCue-Account`. A different signed-in account returns `ACCOUNT_CHANGED` (409). POSTs require JSON and the matching origin. Use the paths below under `/account/projects`.
 

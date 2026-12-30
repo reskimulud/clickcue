@@ -1,5 +1,4 @@
 export function settings(env: NodeJS.ProcessEnv) {
-  if (env.VERCEL_ENV === 'preview') return;
   const connectionString = env.DATABASE_URL?.trim();
   const secret = env.AUTH_SECRET?.trim();
   const clientId = env.GOOGLE_OAUTH_CLIENT_ID?.trim();
