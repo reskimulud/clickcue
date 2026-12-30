@@ -2,7 +2,6 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const health = 'http://127.0.0.1:3001/health';
 
-// Prisma generation and Nest startup can take longer than Next.js startup.
 // Only release the web command when the expected local service is listening.
 export async function waitForLocalApi(timeoutMs = 60_000) {
   const deadline = Date.now() + timeoutMs;
@@ -27,7 +26,12 @@ export async function waitForLocalApi(timeoutMs = 60_000) {
     }
     await delay(200);
   }
-  throw new Error('ClickCue API did not start on 127.0.0.1:3001. Check the [api] logs above.');
+  throw new Error(
+    `NestJS did not respond at ${health} within ${timeoutMs / 1000}s. Run npm run dev:api alone to diagnose startup.`,
+  );
 }
 
-if (import.meta.main) await waitForLocalApi();
+if (import.meta.main) {
+  await waitForLocalApi();
+  console.log('ClickCue API ready. Starting Next.js...');
+}

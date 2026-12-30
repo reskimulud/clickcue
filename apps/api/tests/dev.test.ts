@@ -74,5 +74,5 @@ test('web startup waits for the API on IPv4 loopback after a refused connection'
 test('web startup fails on a different service or a startup timeout', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => Response.json({ ok: true, service: 'other' }));
   await assert.rejects(waitForLocalApi(), /Unexpected response/);
-  await assert.rejects(waitForLocalApi(0), /did not start/);
+  await assert.rejects(waitForLocalApi(0), /127\.0\.0\.1:3001\/health.*npm run dev:api/);
 });
