@@ -228,7 +228,8 @@ For accounts, create a local PostgreSQL database and set the four values in [loc
 | `ACCOUNT_API_ORIGIN` | Web build, root `.env` for Compose | — | Trusted HTTPS API origin. Enables the Studio account dialog and same-origin `/account` proxy outside previews. Rebuild after changes. |
 | `SHARING_ENABLED` | API only | `false` | Enables [fixed-version links](docs/local-development.md#optional-snapshot-links) in the API and local Studio. Creating a link also requires sync. Keep off in production. |
 | `MCP_ENABLED` | API only | `false` | Enables [MCP discovery, consent and scoped song reads](docs/local-development.md#optional-mcp-discovery) with accounts and sync in local development. Keep off in production. |
-| `MCP_DRAFTS_ENABLED`, `MCP_SPEECH_ENABLED` | API only | `false` | Drafts enable proposals for consenting connections. Speech requires drafts and currently tests consent only. |
+| `MCP_DRAFTS_ENABLED`, `MCP_SPEECH_ENABLED` | API only | `false` | Drafts enable proposals for consenting connections. Speech also requires a separate grant and a configured Google voice key. |
+| `MCP_SPEECH_RATE_LIMIT` | API only | `6` | Batches needing new speech per account per minute. Each connection can use 5,000 characters. |
 | `STUDIO_SYNC`, `STUDIO_MCP` | Web build | `false` | For isolated tests, enable sync and assistant controls with `ACCOUNT_API_ORIGIN`. The dev launcher sets these from API switches. |
 | `SYNC_ENABLED` | API only | `false` | Enables [local Studio sync](docs/local-development.md#optional-song-sync) through the dev launcher and the [owner-only project API](docs/cloud/sync.md#project-api) for isolated testing with a [32 MiB account limit](docs/cloud/sync.md#limits-and-cost). Keep off in production. |
 | `ACCOUNT_ORIGIN` | API only | — | Single HTTPS Studio origin for deployment. The dev launcher selects the local origin. |
@@ -241,7 +242,7 @@ For accounts, create a local PostgreSQL database and set the four values in [loc
 | `WEB_ORIGIN` | `apps/api/.env` | `http://localhost:3000` | Comma-separated allowed web origins. The combined dev commands set the matching Studio origin. |
 | `TTS_RATE_LIMIT` | `apps/api/.env` | `30` | Requests per IP per rate window. |
 | `TTS_RATE_WINDOW_SECONDS` | `apps/api/.env` | `600` | Rate-limit window length in seconds. |
-| `TTS_DAILY_CHAR_LIMIT` | `apps/api/.env` | `200000` | Global daily character budget for Google TTS. |
+| `TTS_DAILY_CHAR_LIMIT` | `apps/api/.env` | `200000` | Daily character budget across Studio and assistants, reset at UTC midnight. Use shared Upstash counters across API replicas. |
 | `UPSTASH_REDIS_REST_URL` | `apps/api/.env` | — | Upstash Redis REST endpoint for shared counter state. |
 | `UPSTASH_REDIS_REST_TOKEN` | `apps/api/.env` | — | Upstash Redis REST token. |
 | `PORT` | API runtime | `3001` | API listen port (set by Docker Compose/Vercel; not in `.env.example`). |
@@ -372,7 +373,7 @@ docker compose up -d --build
 ## Roadmap / ideas
 
 - Accounts and cross-device projects (prerequisite for any server-side features). The [account](docs/cloud/accounts.md), [sync](docs/cloud/sync.md) and [sharing](docs/cloud/sharing.md) designs are ready. Shipping them needs its own issue.
-- [MCP connections](docs/cloud/assistants.md#connection-api) are available for local protocol tests. Connected apps can read chosen songs and propose drafts with permission. With playback stopped, open **Account → Review assistant drafts** in the Studio editor. Compare, accept or reject the proposal there. Undo restores an accepted draft in one step. Assistant speech generation is pending.
+- [MCP connections](docs/cloud/assistants.md#connection-api) are available for local protocol tests. Connected apps can read chosen songs and propose drafts with permission. With playback stopped, open **Account → Review assistant drafts** in the Studio editor. Compare, accept or reject the proposal there. Undo restores an accepted draft in one step. With [speech permission](docs/cloud/assistants.md#limits-logs-and-cost), an assistant can generate cues before proposing a draft. Accepted recordings sync and play offline.
 
 ## Contributing
 

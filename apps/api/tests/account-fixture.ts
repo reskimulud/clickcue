@@ -118,12 +118,16 @@ export async function fakeGoogle(
   });
 }
 
-export async function setupProject(t: TestContext, options?: { secret: string; address: string }) {
+export async function setupProject(
+  t: TestContext,
+  options?: { secret: string; address: string; voice?: boolean },
+) {
   assert.ok(process.env.TEST_DATABASE_URL, 'Use a migrated disposable PostgreSQL database');
   const config = settings();
   t.mock.property(process, 'env', {
     ...config,
     AUTH_SECRET: options?.secret ?? config.AUTH_SECRET,
+    ...(options?.voice && { GOOGLE_TTS_API_KEY: 'fixture-only' }),
   });
   t.mock.method(globalThis, 'fetch', fakeGoogle);
   const app = await start(t);

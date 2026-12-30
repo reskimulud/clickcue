@@ -8,7 +8,7 @@ Design decision for [#40](https://github.com/reskimulud/clickcue/issues/40), par
 
 **Speech.** An assistant can only place a cue precisely when it knows how long the words take. #40 asks for explicit confirmation of paid speech. The maintainer decided that a separate permission with a character limit is that confirmation, because asking for each text would interrupt every placement.
 
-**Current status.** Local tests can use discovery, OAuth, the [connection page](../../apps/web/src/components/assistants/ConnectPage.tsx) and [Connected assistants](../../apps/web/src/components/assistants/ConnectedAssistants.tsx) in Studio’s Account dialog. The default is off. The [API tools](../../apps/api/src/mcp/tools.ts) read selected songs and collect drafts with permission. The [Studio review dialog](../../apps/web/src/components/assistants/DraftReview.tsx) supports acceptance, rejection and one-step undo. Assistant speech generation (#78) is planned. Public activation waits for release testing.
+**Current status.** Local tests can use discovery, OAuth, the [connection page](../../apps/web/src/components/assistants/ConnectPage.tsx) and [Connected assistants](../../apps/web/src/components/assistants/ConnectedAssistants.tsx) in Studio’s Account dialog. The default is off. The [API tools](../../apps/api/src/mcp/tools.ts) read selected songs and collect drafts with permission. The [Studio review dialog](../../apps/web/src/components/assistants/DraftReview.tsx) supports acceptance, rejection and one-step undo. The [speech service](../../apps/api/src/mcp/speech.service.ts) requires separate consent and shares Studio’s voice budget. Public activation waits for release testing.
 
 The [prototype](../../apps/prototype/src/assistantTools.ts) contains the server, the [draft rules](../../apps/prototype/src/draft.ts) and three screens: [connect](../../apps/prototype/src/assistant/ConnectPage.tsx), [review a draft](../../apps/prototype/src/assistant/DraftReview.tsx) and [connected assistants](../../apps/prototype/src/assistant/ConnectedAssistants.tsx). It is never deployed.
 
@@ -61,7 +61,7 @@ What the assistant reads leaves ClickCue for the company behind it. The connect 
 | --- | --- | --- | --- |
 | `list_songs` | Nothing | ID, title and version of each chosen song | Nothing |
 | `read_song` | Song ID | Title, version, sections, cues and its own waiting draft | Nothing |
-| `generate_speech` | Song ID and 1 to 20 texts with their language | Length of each text and the characters left | Speech beside the song |
+| `generate_speech` | `song` and 1–20 `lines` with `text`, `language` and optionally an existing `cue` ID | Length of each text and the characters left | Speech beside the song |
 | `propose_changes` | Song ID, version and 1 to 200 changes | Draft ID, whether it waits or was answered, and where changed cues end | A draft |
 
 A [change](../../apps/api/src/mcp/draft.dto.ts) adds, updates, moves or removes a section, or adds, updates or removes a cue. The schema accepts no other field, so a draft cannot name a voice, a volume, a recording or a file.
@@ -105,10 +105,10 @@ A cue starts at a bar and beat, but its speech has a length in seconds. `read_so
 
 The usual order is to read the song, generate the new texts, choose positions and send the draft. The answer to the draft shows the ends and overlaps once more, so the assistant can correct it.
 
-- **Length.** The server adds up [the frames of the MP3 file](../../apps/prototype/src/mp3.ts) and needs no audio decoder. It stores the length with each recording. The two demo cues give 0.936 and 1.032 seconds, the same as macOS reports. Silence at the end of a recording counts.
+- **Length.** The server adds up [the frames of the MP3 file](../../apps/api/src/contracts/mp3.ts) and needs no audio decoder. It stores the length with each recording. The two demo cues give 0.936 and 1.032 seconds, the same as macOS reports. Silence at the end of a recording counts.
 - **Voice.** A new cue uses the default voice of its language. An existing cue keeps its own voice and speed, which the assistant never sees. If the musician picks another voice later, the length changes and the position needs another look.
-- **Storage.** Generated speech waits in its own table under the [key that Studio uses](../../apps/web/src/lib/tts.ts) for the same words and voice. An accepted draft brings the recording along, so nobody pays for it twice. A draft never adds speech to a cue that it leaves alone.
-- **Known texts are free.** Words with a recording in the song, or generated in the last 7 days, are not generated again.
+- **Storage.** Generated speech waits in its own table under the [same signature as Studio](../../apps/api/src/contracts/speech.ts) for the same words and voice. An accepted draft brings the recording along, so nobody pays for it twice. A draft never adds speech to a cue that it leaves alone.
+- **Known texts are free.** The server checks normalized text, language, voice and speed against recordings in this song and its unexpired draft speech. Matching lines within a batch share one request. Google receives only the text, voice parameters and MP3 settings. Account IDs, song files and reference recordings stay out of provider requests.
 
 ## Drafts
 
@@ -123,6 +123,8 @@ The usual order is to read the song, generate the new texts, choose positions an
 | Another draft for the same song | It replaces the waiting one of this assistant, never one of another assistant |
 | Same draft sent again after a lost answer | The same draft. One that was answered does not come back for 7 days, and repeating it does not replace a newer draft. |
 | Speech without its permission | `SPEECH_NOT_ALLOWED` |
+| Another request is generating the same speech | `SPEECH_BUSY`. Wait for that batch before retrying. |
+| Minute or daily limit reached | `SPEECH_THROTTLED`. The connection keeps its remaining characters. |
 | More characters than are left | `SPEECH_LIMIT` with the number left. Nothing is generated. |
 | Voice service fails for some texts | `SPEECH_UNAVAILABLE`. What worked is kept, so the same call only generates the rest. |
 
@@ -161,7 +163,8 @@ A title or cue can contain text that tries to steer the assistant, for example i
 | Waiting drafts per song | 1 for each connected assistant |
 | Lifetime of a draft and of generated speech | 7 days. A draft renews the speech it uses. |
 | Speech per connection | 5,000 characters |
-| Texts per speech request | 20 |
+| Texts per speech request | 1–20, up to 300 characters each |
+| Batches needing new speech | `MCP_SPEECH_RATE_LIMIT` defaults to 6 per account per minute, separate from Studio’s IP limit |
 
 A log entry has the tool, a result code and the duration. It never has titles, texts, IDs, addresses or tokens.
 
@@ -172,10 +175,10 @@ A log entry has the tool, a result code and the duration. It never has titles, t
 
 ClickCue pays no AI provider. The musician uses their own assistant and its plan. The integration adds no service, only requests and small rows in the account database, so it stays inside the [$5 review limit](accounts.md#options-compared). A thousand reads of a typical song transfer about 12 MB.
 
-Speech is the only paid part. [Google charges](https://cloud.google.com/text-to-speech/pricing) $4 per million characters for Standard and WaveNet voices and $30 for Chirp 3 HD, after a free monthly amount. One connection can therefore cost up to $0.02, or $0.15 when existing cues use a Chirp voice. Its recordings take about 10 MB in the database for 7 days.
+Check [Google’s current voice prices](https://cloud.google.com/text-to-speech/pricing) before enabling speech. At example rates of $4 and $30 per million characters, 5,000 billable characters cost $0.02 and $0.15 respectively. At those rates the default 200,000-character day costs $0.80 or $6 before free allowances, storage and transfer. Set provider quotas and billing alerts separately.
 
-- **The count is taken before the request.** Calls at the same moment share what is left. A failed request still counts, because the provider may charge for it.
-- **The daily limit matters more than the price.** `TTS_DAILY_CHAR_LIMIT` is 200,000 characters for all users together. One connection can use 2.5% of it. Musicians can connect again for another 5,000, so this limit stays the ceiling.
+- **The count is taken before the request.** Calls at the same moment share what is left. A provider failure still counts because it may be billed. Retry the batch to request only missing recordings. A refusal before synthesis releases the connection reservation.
+- **The daily limit matters more than the price.** `TTS_DAILY_CHAR_LIMIT` is 200,000 characters for all users together. One connection can use 2.5% of it. Studio and assistants use the same UTC day counter. Reconnecting renews the connection allowance. Configure the same `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` on every API replica. The memory fallback limits only one process and resets on restart.
 
 ## Options compared
 
@@ -205,18 +208,21 @@ The [NestJS module](../../apps/api/src/mcp/mcp.module.ts) uses the existing API 
 | `POST /account/assistants` | Replace this musician's choice for one client. Send `client`, up to 50 distinct synced project IDs in `songs` and optional `drafts` and `speech` booleans. Speech requires drafts. |
 | `GET /account/assistants` and `POST /account/assistants/:id/delete` | List live connections or disconnect one. Send an empty JSON object for deletion. |
 | `POST /mcp` | Use a bearer token. Both protocol versions offer `list_songs` and `read_song`. Only connections with draft permission get `propose_changes`. Anonymous requests receive a discovery challenge. |
-| `GET /account/projects/:id/drafts` | The signed-in owner receives waiting drafts with `id`, `version`, `client`, `name`, `createdAt` and `changes`. |
+| `GET /account/projects/:id/drafts` | The signed-in owner receives waiting drafts with `id`, `version`, `client`, `name`, `createdAt`, `changes` and optional `speech` keys. |
+| `GET /account/projects/:id/drafts/:digest/speech/:offset` | The owner reads verified draft MP3s from offset zero, advancing by the number of returned clips. Each page contains up to 20 clips and 2 MiB of raw audio. |
 | `POST /account/projects/:id/drafts/:digest/answer` | The owner sends `{}` with the reviewed draft ID in the path. Returns `{"success":true}` without applying changes. |
 
 The signed request and sign-in endpoints require a same-origin JSON POST. The authenticated client lookup, consent, song list and connection controls require a session cookie and `X-ClickCue-Account`. The consent handler checks the signed query and the return origin. The app must supply an HTTPS identity document and use a registered HTTPS callback on that same origin. The [CIMD transport](../../apps/api/src/mcp/provider.ts) validates DNS answers, pins the connection and refuses redirects. Open registration stays disabled.
 
 The [connect page](../../apps/web/src/app/assistant/connect/page.tsx) starts with an empty selection. It shows the verified host separately from the app's own name. The API and browser check the return origin. The browser waits for the saved selection before forwarding an authorization code. Declining does not replace a previous grant. A new approval replaces the previous selection even for a still-valid token. The connect route rejects framing, search indexing and referrers. The service worker never substitutes Studio for it.
 
-The dev launcher sets `STUDIO_MCP` for the web build. Other isolated builds also require `STUDIO_SYNC=true` and `ACCOUNT_API_ORIGIN`. The API advertises read access by default. `MCP_DRAFTS_ENABLED=true` enables draft permission when the client requests it. `MCP_SPEECH_ENABLED=true` additionally allows a separate speech choice with drafts. Speech consent does not enable generation yet.
+The dev launcher sets `STUDIO_MCP` for the web build. Other isolated builds also require `STUDIO_SYNC=true` and `ACCOUNT_API_ORIGIN`. The API advertises read access by default. `MCP_DRAFTS_ENABLED=true` enables draft permission when the client requests it. `MCP_SPEECH_ENABLED=true` additionally allows a separate speech choice with drafts. Generation also requires `GOOGLE_TTS_API_KEY`.
 
 [Song reads](../../apps/api/src/contracts/song-view.ts) use stored clip durations for timing. They return arrangement data and only the calling client's waiting draft. Song text is untrusted. The server offers no tool to apply, share or delete a song.
 
 The [draft migration](../../apps/api/prisma/migrations/20270103000000_assistant_drafts/migration.sql) stores one pending proposal per client and project. The [service](../../apps/api/src/mcp/draft.service.ts) validates 1–200 changes on a copy and locks the project before writing. It checks access, the answered digest and the current version again under that lock. An answer takes the same lock and removes only the reviewed digest. A retry of an answered proposal returns `answered` even if a replacement is waiting.
+
+The [speech migration](../../apps/api/prisma/migrations/20270104000000_assistant_speech/migration.sql) adds project-scoped MP3s and their lengths. A short transaction locks the project, checks the live grant, claims missing keys for two minutes and reserves characters across all chosen songs. Only then does the [voice service](../../apps/api/src/tts/tts.service.ts) check shared counters and contact Google outside the transaction. A new proposal renews only its recordings for seven days. Project or account deletion cascades to the recordings. Studio verifies the MP3s and their hashes in memory. Acceptance saves them with the local song and answer receipt, then normal sync uploads the referenced clips.
 
 Pending changes expire after seven days. An answer stores only the project ID, a digest of the project, client, version and changes, and a seven-day expiry. Repeating the same request does not extend either lifetime. Expired records are ignored immediately and removed by daily cleanup.
 
@@ -230,20 +236,24 @@ PostgreSQL counters limit requests to 120 per minute per address before authenti
 2. Verify discovery and callback handling through the deployed HTTPS origin. Keep `/assistant/connect` out of frames, search indexes, referrers and the offline Studio fallback.
 3. Review the bilingual account notice and check disconnect and re-consent on real clients.
 4. Test Studio review, undo and conflict recovery on real devices. Verify pending drafts and answers expire on the deployed database.
-5. Implement speech generation with its own switch, request limit and daily cleanup. Count its characters in the same daily voice budget.
+5. Verify shared voice counters, costs and daily cleanup. Accept a spoken cue, sync it to a second device and play it offline.
 6. Verify the address limits, logging, expiry, revocation and rollback on the target service.
 
 Listing ClickCue in the directory of an assistant is a separate decision.
 
 ## Turning it off
 
-Set `MCP_ENABLED=false` and restart the API. Discovery, authorization and calls return 404. This suspends access without deleting existing grants. Re-enabling the switch restores access to grants that are still valid. To revoke a connection permanently, disconnect it. Keep the additive tables and scheduled cleanup across rollback. Song sync, snapshot links and local playback have independent switches or operate locally.
+To stop new assistant speech only, set `MCP_SPEECH_ENABLED=false` and restart the API. Proposals, existing recordings and Studio voice remain available.
+
+To disable all assistant access, set `MCP_ENABLED=false` and restart the API. Discovery, authorization and calls return 404. This suspends access without deleting existing grants. Re-enabling the switch restores access to grants that are still valid. To revoke a connection permanently, disconnect it. Keep the additive tables and scheduled cleanup across rollback. Song sync, snapshot links and local playback have independent switches or operate locally.
 
 ## Evidence
 
 [API tests](../../apps/api/tests/mcp.test.ts) cover disabled routes, trusted origins, validation and authentication boundaries. [PostgreSQL tests](../../apps/api/tests/mcp.integration.ts) exercise the official client with protocol revisions 2026-07-28 and 2025-11-25, controlled metadata, two accounts, two clients, concurrent limits, redacted errors, expiry and revocation across API replicas.
 
 [Consent tests](../../apps/api/tests/assistantConsent.integration.ts) exercise verified sign-in and read-only discovery. [Browser tests](../../apps/web/e2e/assistants.spec.ts) check the two languages, keyboard and phone layouts, permission changes, rejection, failed saves and disconnect.
+
+[Speech tests](../../apps/api/tests/speech.integration.ts) exercise concurrent grants, provider failures, reuse, timing, expiry and owner access. [Voice counter tests](../../apps/api/tests/tts.service.test.ts) cover the shared daily budget in memory and with mocked Redis. The [two-device test](../../apps/web/e2e/speech.spec.ts) checks sync and offline Web Audio playback.
 
 [Studio tests](../../apps/web/tests/draftReview.test.ts) cover a read-only preview, cue timing, audio preservation on undo and unsafe versions. [Browser tests](../../apps/web/e2e/drafts.spec.ts) cover keyboard, touch, another tab, a replaced draft and offline acceptance with and without a conflict.
 

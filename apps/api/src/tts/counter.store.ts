@@ -45,7 +45,8 @@ class UpstashCounter implements CounterStore {
     });
     if (!res.ok) throw new Error(`Upstash HTTP ${res.status}`);
     const data = (await res.json()) as { result?: unknown; error?: string };
-    if (data.error) throw new Error(data.error);
+    if (data.error || !Number.isSafeInteger(data.result))
+      throw new Error('Invalid counter response');
     return data.result;
   }
 

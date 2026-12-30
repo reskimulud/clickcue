@@ -1,6 +1,7 @@
 import { applyDraft } from '../../../api/src/contracts/draft';
 import { hashPattern, revisionPattern } from '../../../api/src/contracts/song';
 import { cloudApi, draftApi, SyncError, type WaitingDraft } from './cloudApi';
+import { draftAudio } from './draftSpeech';
 import { cleanProject } from './mcue';
 import { SONG_SCHEMA, toCloudSong } from './songPayload';
 import { describe } from './songSync';
@@ -54,65 +55,74 @@ export async function reviewDrafts(
 
   // No flushing, saving, voice calls or sync retries on a preview.
   const before = local.song;
-  return drafts.map((draft) => {
-    const meta = metadata(draft);
-    const reject = () => api.answer(project, meta.id);
-    const row = { ...meta, reject };
-    const status = draftStatus(record, draft.version, remote.head, digest);
-    if (meta.expires <= Date.now()) return { ...row, status: 'expired' as const };
-    if (link.mismatch) return { ...row, status: 'conflict' as const };
-    if (status !== 'ready') return { ...row, status } as const;
-    let after: typeof local.song;
-    try {
-      // The owner endpoint validates every change. Rebuild through the wire
-      // contract too, keeping original local references rather than wire names.
-      if (!draft.changes.length || draft.changes.length > 200) throw new LinkChanged();
-      const next = applyDraft(local.song, draft.changes, newId);
-      const clean = toCloudSong(next, local.clips).song;
-      after = preview({ ...open.project.song, sections: clean.sections, cues: clean.cues });
-    } catch {
-      return { ...row, status: 'invalid' as const };
-    }
-
-    async function accept(apply: (song: Song) => void) {
-      if (!check()) throw new LinkChanged();
-      // A known newer head always blocks. After losing connectivity the last
-      // verified base is still protected by the server's normal conflict check.
-      if (navigator.onLine) {
-        try {
-          const current = await history();
-          if (current.head !== meta.version || current.schema !== SONG_SCHEMA)
-            throw new LinkChanged();
-        } catch (error) {
-          if (!(error instanceof SyncError && error.reason === 'waiting')) throw error;
-        }
+  return Promise.all(
+    drafts.map(async (draft) => {
+      const meta = metadata(draft);
+      const reject = () => api.answer(project, meta.id);
+      const row = { ...meta, reject };
+      const status = draftStatus(record, draft.version, remote.head, digest);
+      if (meta.expires <= Date.now()) return { ...row, status: 'expired' as const };
+      if (link.mismatch) return { ...row, status: 'conflict' as const };
+      if (status !== 'ready') return { ...row, status } as const;
+      let after: typeof local.song;
+      let audio = open.audio;
+      try {
+        // The owner endpoint validates every change. Rebuild through the wire
+        // contract too, keeping original local references rather than wire names.
+        if (!draft.changes.length || draft.changes.length > 200) throw new LinkChanged();
+        const next = applyDraft(local.song, draft.changes, newId);
+        const clean = toCloudSong(next, local.clips).song;
+        after = { ...open.project.song, sections: clean.sections, cues: clean.cues };
+        audio = await draftAudio(api, project, draft, before, after, open.audio);
+        after = preview(after);
+      } catch (error) {
+        if (error instanceof SyncError && error.reason !== 'rejected') throw error;
+        return { ...row, status: 'invalid' as const };
       }
-      const [saved, links] = await Promise.all([
-        idbGet<Project>('kv', SAVE_KEY),
-        browserStore.list(owner),
-      ]);
-      const durable = links.find((r) => r.localId === record.localId);
-      const safe = () => check() && !link.mismatch && Date.now() < meta.expires;
-      if (
-        !safe() ||
-        !matches(durable, record) ||
-        !durable ||
-        durable.sent !== record.sent ||
-        durable.unknownBase ||
-        saved?.id !== open.project.id ||
-        JSON.stringify(saved.song) !== JSON.stringify(cleanProject(open.project, open.audio).song)
-      )
-        throw new ProjectChanged();
-      const next = cleanProject({ ...open.project, song: after }, open.audio);
-      await saveForRedirect(SAVE_KEY, next, open.audio, {
-        current: saved,
-        signal,
-        draft: { valid: safe, answer: { owner, project, digest: meta.id, expires: meta.expires } },
-      });
-      apply(after);
-    }
-    return { ...row, status: 'ready' as const, before, after, accept };
-  });
+
+      async function accept(apply: (song: Song, audio: typeof open.audio) => void) {
+        if (!check()) throw new LinkChanged();
+        // A known newer head always blocks. After losing connectivity the last
+        // verified base is still protected by the server's normal conflict check.
+        if (navigator.onLine) {
+          try {
+            const current = await history();
+            if (current.head !== meta.version || current.schema !== SONG_SCHEMA)
+              throw new LinkChanged();
+          } catch (error) {
+            if (!(error instanceof SyncError && error.reason === 'waiting')) throw error;
+          }
+        }
+        const [saved, links] = await Promise.all([
+          idbGet<Project>('kv', SAVE_KEY),
+          browserStore.list(owner),
+        ]);
+        const durable = links.find((r) => r.localId === record.localId);
+        const safe = () => check() && !link.mismatch && Date.now() < meta.expires;
+        if (
+          !safe() ||
+          !matches(durable, record) ||
+          !durable ||
+          durable.sent !== record.sent ||
+          durable.unknownBase ||
+          saved?.id !== open.project.id ||
+          JSON.stringify(saved.song) !== JSON.stringify(cleanProject(open.project, open.audio).song)
+        )
+          throw new ProjectChanged();
+        const next = cleanProject({ ...open.project, song: after }, audio);
+        await saveForRedirect(SAVE_KEY, next, audio, {
+          current: saved,
+          signal,
+          draft: {
+            valid: safe,
+            answer: { owner, project, digest: meta.id, expires: meta.expires },
+          },
+        });
+        apply(after, audio);
+      }
+      return { ...row, status: 'ready' as const, before, after, audio, accept };
+    }),
+  );
 }
 
 export type Review = Awaited<ReturnType<typeof reviewDrafts>>[number];

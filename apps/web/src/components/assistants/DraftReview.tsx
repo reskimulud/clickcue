@@ -118,7 +118,7 @@ export default function DraftReview({ state, owner, locale, tt }: Props) {
               )}
             </p>
             {row.status === 'ready' ? (
-              <SongDiff row={row} audio={state.audioMap} tt={tt} />
+              <SongDiff row={row} audio={row.audio} tt={tt} />
             ) : (
               <p className="draft-warning">{tt('draft.' + row.status)}</p>
             )}

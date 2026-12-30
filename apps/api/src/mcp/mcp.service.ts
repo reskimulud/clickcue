@@ -7,6 +7,7 @@ import { AccountService } from '../accounts/account.service.js';
 import { googleAuth, type GoogleAuth } from '../accounts/google.js';
 import { ConnectionService } from './connection.service.js';
 import { DraftService } from './draft.service.js';
+import { SpeechService } from './speech.service.js';
 import { createTools } from './tools.js';
 import { consent, requestedClient, returnOrigin } from './mcp.dto.js';
 import { assistantScopes, assistantPermissions, READ_SCOPE } from './mcp.model.js';
@@ -21,6 +22,7 @@ export class McpService {
     @Inject(AccountDatabase) private readonly store: AccountDatabase,
     @Inject(ClientMetadata) private readonly metadata: ClientMetadata,
     @Inject(DraftService) private readonly drafts: DraftService,
+    @Inject(SpeechService) private readonly speech: SpeechService,
     @Inject(ConnectionService) private readonly connections: ConnectionService,
   ) {}
 
@@ -114,7 +116,7 @@ export class McpService {
         // Stateless transport. No persistent server-to-client event stream.
         if (req.method === 'GET')
           return new Response(null, { status: 405, headers: { Allow: 'POST' } });
-        const handler = createMcpHandler(() => createTools(this.drafts, access), {
+        const handler = createMcpHandler(() => createTools(this.drafts, access, this.speech), {
           maxRequestBodySize: 256 * 1024,
           onerror: () => {
             /* Never log request data. */

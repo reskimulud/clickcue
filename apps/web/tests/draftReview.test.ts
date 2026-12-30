@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 import { applyDraft } from '../../api/src/contracts/draft';
+import { cueCacheKey } from '../src/lib/tts';
+import { clipHash } from '../src/lib/songPayload';
 import { draftDiff } from '../src/lib/draftDiff';
 import { draftStatus, reviewDrafts } from '../src/lib/draftReview';
 import { describe, SongSync } from '../src/lib/songSync';
@@ -40,10 +42,12 @@ async function fixture(t: TestContext) {
       { action: 'update_cue', id: project.song.cues[0].id, text: 'Bridge' },
     ],
   };
+  const clips: { key: string; hash: string; base64: string }[] = [];
   const calls: string[] = [];
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
     calls.push(init.method + ' ' + url);
     assert.equal(new Headers(init.headers).get('x-clickcue-account'), 'owner');
+    if (url.endsWith('/speech/0')) return Response.json({ clips });
     if (url.endsWith('/drafts')) return Response.json([draft]);
     if (url.endsWith('/answer')) return Response.json({ success: true });
     return Response.json({ schema: 1, head: base });
@@ -52,7 +56,7 @@ async function fixture(t: TestContext) {
   const controller = new AbortController();
   const review = async () =>
     (await reviewDrafts({ open, link, valid: () => true }, controller.signal))[0];
-  return { project, section, open, local, record, draft, calls, review, link, controller };
+  return { project, section, open, local, record, draft, calls, review, link, controller, clips };
 }
 
 test('a preview only reads, changed text loses audio and a single history step restores everything', async (t) => {
@@ -136,4 +140,26 @@ test('answer is bound to the reviewed digest, and closing cancels acceptance', a
     row.accept(() => assert.fail()),
     LinkChanged,
   );
+});
+
+test('speech previews match the changed voice, verify MP3 bytes and keep the open cache untouched', async (t) => {
+  const { open, draft, review, clips } = await fixture(t);
+  const key = await cueCacheKey({ ...open.project.song.cues[0], text: 'Bridge' });
+  const { base64 } = open.audio.old;
+  const original = structuredClone(open);
+  const hash = await clipHash(base64);
+  assert.ok(hash);
+  draft.speech = [hash];
+  assert.equal((await review()).status, 'invalid');
+  draft.speech = [key];
+  assert.equal((await review()).status, 'invalid');
+  clips.push({ key, hash: '0'.repeat(64), base64 });
+  assert.equal((await review()).status, 'invalid');
+  clips[0].hash = hash;
+  const row = await review();
+  assert.equal(row.status, 'ready');
+  assert.ok('audioKey' in row.after.cues[0]);
+  assert.equal(row.after.cues[0].audioKey, key);
+  assert.deepEqual(row.audio[key], open.audio.old);
+  assert.deepEqual(open, original);
 });
