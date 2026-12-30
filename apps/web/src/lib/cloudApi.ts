@@ -181,6 +181,7 @@ export type WaitingDraft = {
   name: string;
   client: string;
   createdAt: string;
+  speech?: string[];
   changes: import('../../../api/src/contracts/draft').Change[];
 };
 
@@ -188,6 +189,12 @@ export function draftApi(account: string, signal: AbortSignal) {
   const call = request(fetch, signal, { account });
   return {
     list: (id: string) => call<WaitingDraft[]>(path(id) + '/drafts'),
+    speech(id: string, digest: string, offset: number) {
+      if (!hashPattern.test(digest)) throw new SyncError('rejected');
+      return call<{ clips: { key: string; hash: string; base64: string }[] }>(
+        path(id) + '/drafts/' + digest + '/speech/' + offset,
+      );
+    },
     async answer(id: string, digest: string) {
       if (!hashPattern.test(digest)) throw new SyncError('rejected');
       const result = await call<{ success: true }>(path(id) + '/drafts/' + digest + '/answer', {});

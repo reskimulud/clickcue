@@ -101,7 +101,8 @@ After setting up accounts and sync, set `MCP_ENABLED=true` in `apps/api/.env` an
 - Use `list_songs` and `read_song` to check that only selected songs are visible. Song text leaves ClickCue when an assistant reads it. Use synthetic data.
 - To test proposals, set `MCP_DRAFTS_ENABLED=true` in the API file and restart. Reconnect with a client that requests draft access and approve it. Send `propose_changes` with the song ID, version and changes. Check the waiting draft via `read_song` or the [owner API](cloud/assistants.md#connection-api). The saved version stays the same.
 - Stop playback in the Studio editor and open **Account → Review assistant drafts** for the synced song. Compare the app domain, version, expiry, timing and cue changes. Reject a draft or accept it and use **Undo** in the editor. Refresh to look for a replacement.
-- Review works with speech off. `MCP_SPEECH_ENABLED=true` only tests speech consent and requires draft access.
+- Leave `MCP_SPEECH_ENABLED=false` for draft review without paid requests. Studio voice generation works independently.
+- To try assistant speech, set `GOOGLE_TTS_API_KEY`, `MCP_DRAFTS_ENABLED=true` and `MCP_SPEECH_ENABLED=true` in `apps/api/.env`, restart `npm run dev` and approve both choices on a new connection. New voices may incur [Google charges](cloud/assistants.md#limits-logs-and-cost). Each grant allows 5,000 characters. `MCP_SPEECH_RATE_LIMIT` defaults to 6 new batches per account per minute. Studio and assistants share `TTS_DAILY_CHAR_LIMIT`. Automated tests use a fake provider.
 - Use the [browser tests](testing.md#studio-accounts) without credentials or the [database tests](testing.md#account-database-checks) with the official MCP client. Keep all switches off in production.
 
 Set `MCP_ENABLED=false` and restart to disable [assistant access](cloud/assistants.md#connection-api) while keeping sync and playback available.

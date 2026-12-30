@@ -154,7 +154,8 @@ export function useProject() {
         previewDraft(song: Project['song']) {
           return withRenders({ ...project, song }, renders).song;
         },
-        acceptDraft(song: Project['song']) {
+        acceptDraft(song: Project['song'], audio: Record<string, CueAudio>) {
+          setAudioMap(audio);
           fileSession().revision++;
           markAccepted(song);
           history.updateSong(() => song);

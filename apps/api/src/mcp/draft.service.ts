@@ -8,7 +8,7 @@ import { changesSchema, type Proposal } from './draft.dto.js';
 import type { Access } from './mcp.model.js';
 import { describeSong } from '../contracts/song-view.js';
 
-const lifetime = 7 * 24 * 60 * 60 * 1000;
+import { proposalSpeech, speechLifetime as lifetime } from './speech.model.js';
 
 export class ToolError extends Error {
   constructor(
@@ -41,7 +41,7 @@ function selected(access: Access, write = false): Prisma.ProjectWhereInput {
   };
 }
 
-async function lock(tx: Prisma.TransactionClient, userId: string, id: string) {
+export async function lockProject(tx: Prisma.TransactionClient, userId: string, id: string) {
   // The same project row serializes head updates, proposals and owner answers.
   // Draft writes never change the account's song/clip budget.
   const [project] = await tx.$queryRaw<{ head: string }[]>`
@@ -104,6 +104,11 @@ export class DraftService {
     return { song, clips, lengths };
   }
 
+  async speechSource(access: Access, id: string) {
+    const { head } = await this.project(access, id);
+    return { head, ...(await this.arrangement(id, head)) };
+  }
+
   async read(access: Access, id: string) {
     const { head: version, title } = await this.project(access, id);
     const { song, lengths } = await this.arrangement(id, version);
@@ -135,6 +140,29 @@ export class DraftService {
     // Do the expensive work before locking. No proposed edits reach a revision.
     const { song, clips, lengths } = await this.arrangement(projectId, version);
     const next = applyDraft(song, changes);
+    const candidates = proposalSpeech(song, next);
+    const speechKeys: string[] = [];
+    if (candidates.size) {
+      const speech = await this.db.draftSpeech.findMany({
+        where: {
+          projectId,
+          key: { in: [...new Set(candidates.values())] },
+          claim: null,
+          expiresAt: { gt: new Date() },
+        },
+        select: { key: true, milliseconds: true },
+        orderBy: { key: 'asc' },
+      });
+      const hits = new Set(speech.map((row) => row.key));
+      for (const { key, milliseconds } of speech) {
+        lengths.set(key, milliseconds);
+        speechKeys.push(key);
+      }
+      for (const cue of next.cues) {
+        const key = candidates.get(cue.id);
+        if (key && hits.has(key)) Object.assign(cue, { audioKey: key });
+      }
+    }
     if (Buffer.byteLength(JSON.stringify({ song: next, clips })) > MAX_SONG_BYTES)
       throw new ToolError('SONG_TOO_LARGE');
     const before = new Set(song.cues.map((cue) => JSON.stringify(cue)));
@@ -143,7 +171,7 @@ export class DraftService {
     );
 
     const waiting = await this.db.$transaction(async (tx) => {
-      const current = await lock(tx, userId, projectId);
+      const current = await lockProject(tx, userId, projectId);
       if (
         !current ||
         !(await tx.project.findFirst({
@@ -160,17 +188,32 @@ export class DraftService {
       const where = { projectId_clientId: { projectId, clientId } };
       const existing = await tx.assistantDraft.findUnique({
         where,
-        select: { digest: true, expiresAt: true },
+        select: { digest: true, expiresAt: true, speechKeys: true },
       });
       // A network retry must not renew an identical, still-pending proposal.
-      if (existing?.digest === digest && existing.expiresAt > createdAt) return true;
+      if (existing?.digest === digest && existing.expiresAt > createdAt) {
+        // Speech may have finished since the first proposal. Fresh recordings
+        // already outlive the draft. Keep the original review deadline.
+        if (JSON.stringify(existing.speechKeys ?? []) !== JSON.stringify(speechKeys))
+          await tx.assistantDraft.update({ where, data: { speechKeys } });
+        return true;
+      }
+      const expiresAt = new Date(createdAt.getTime() + lifetime);
+      if (speechKeys.length) {
+        const renewed = await tx.draftSpeech.updateMany({
+          where: { projectId, key: { in: speechKeys }, claim: null, expiresAt: { gt: createdAt } },
+          data: { expiresAt },
+        });
+        if (renewed.count !== speechKeys.length) throw new ToolError('SONG_CHANGED');
+      }
       const data = {
+        speechKeys,
         name,
         digest,
         version,
         changes,
         createdAt,
-        expiresAt: new Date(createdAt.getTime() + lifetime),
+        expiresAt,
       };
       await tx.assistantDraft.upsert({
         where,
@@ -195,6 +238,7 @@ export class DraftService {
             version: true,
             clientId: true,
             name: true,
+            speechKeys: true,
             createdAt: true,
             changes: true,
           },
@@ -202,18 +246,51 @@ export class DraftService {
       },
     });
     if (!project) throw new NotFoundException({ code: 'PROJECT_NOT_FOUND' });
-    return project.drafts.map(({ digest, clientId, changes, ...rest }) => ({
+    return project.drafts.map(({ digest, clientId, changes, speechKeys, ...rest }) => ({
       id: digest,
       client: clientId,
+      ...(speechKeys?.length && { speech: speechKeys }),
       ...rest,
       changes: changesSchema.parse(changes),
     }));
   }
 
+  // Owner access only. Keep encoded pages below the hosted response limit.
+  async recordings(userId: string, projectId: string, digest: string, offset: string) {
+    const missing = () => new NotFoundException({ code: 'DRAFT_NOT_FOUND' });
+    if (!hashPattern.test(digest) || !/^\d{1,3}$/.test(offset)) throw missing();
+    const expiresAt = { gt: new Date() };
+    const row = await this.db.assistantDraft.findFirst({
+      where: { projectId, project: { userId }, digest, expiresAt },
+      select: { speechKeys: true },
+    });
+    const keys = row?.speechKeys.slice(Number(offset), Number(offset) + 20);
+    if (!keys?.length) throw missing();
+    const entries = await this.db.draftSpeech.findMany({
+      where: { projectId, key: { in: keys }, claim: null, expiresAt },
+      select: { key: true, audio: true },
+    });
+    const byKey = new Map(entries.map((entry) => [entry.key, entry.audio]));
+    const clips = [];
+    let bytes = 0;
+    for (const key of keys) {
+      const audio = byKey.get(key);
+      if (!audio) throw missing();
+      bytes += audio.length;
+      if (bytes > 2 * 1024 * 1024) break;
+      clips.push({
+        key,
+        hash: createHash('sha256').update(audio).digest('hex'),
+        base64: Buffer.from(audio).toString('base64'),
+      });
+    }
+    return { clips };
+  }
+
   async answer(userId: string, projectId: string, digest: string) {
     if (!hashPattern.test(digest)) throw new NotFoundException({ code: 'DRAFT_NOT_FOUND' });
     return this.db.$transaction(async (tx) => {
-      if (!(await lock(tx, userId, projectId)))
+      if (!(await lockProject(tx, userId, projectId)))
         throw new NotFoundException({ code: 'PROJECT_NOT_FOUND' });
       // A displayed draft may already have been replaced in another tab.
       // Record the answer anyway and only delete the exact digest reviewed.

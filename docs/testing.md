@@ -114,12 +114,14 @@ Run the regular browser suite with `ACCOUNT_API_ORIGIN` absent. [The account spe
 
 ```sh
 ACCOUNT_API_ORIGIN=https://api.example.test STUDIO_SYNC=true STUDIO_SHARING=true STUDIO_MCP=true npm run build -w @clickcue/web
-ACCOUNT_API_ORIGIN=https://api.example.test STUDIO_SYNC=true STUDIO_SHARING=true STUDIO_MCP=true npm run test:e2e -- --project=chromium --project=mobile accounts.spec.ts sync.spec.ts cloud-recovery.spec.ts sharing.spec.ts assistants.spec.ts drafts.spec.ts
+ACCOUNT_API_ORIGIN=https://api.example.test STUDIO_SYNC=true STUDIO_SHARING=true STUDIO_MCP=true npm run test:e2e -- --project=chromium --project=mobile accounts.spec.ts sync.spec.ts cloud-recovery.spec.ts sharing.spec.ts assistants.spec.ts drafts.spec.ts speech.spec.ts
 ```
 
 The [sync tests](../apps/web/e2e/sync.spec.ts) cover per-song consent, missing MP3s, offline edits, restarting with a different account, playback during an outage and deletion. The [recovery tests](../apps/web/e2e/cloud-recovery.spec.ts) use separate browser profiles with a shared mock API. Check all three conflict choices, restore cue audio with an empty cache, download a backup and reconnect a renamed file. The Playwright report includes a screenshot with synthetic data. The [sharing tests](../apps/web/e2e/sharing.spec.ts) check fixed previews, independent copies, storage delays, concurrent edits and revocation during download. They attach desktop and phone screenshots with demo content. Run [offline navigation](../apps/web/e2e/offline.spec.ts) against the default build with service workers enabled. The [queue tests](../apps/web/tests/songSync.test.ts) control time and delay saves and downloads.
 
 The [draft review suite](../apps/web/e2e/drafts.spec.ts) opens the dialog only from a stopped editor. Inspect the attached `draft-review` screenshots and confirm focus returns after Escape. Exercise English and Indonesian, a replacement while reviewing, a second tab saving, offline acceptance, a reload and a conflict on reconnect. An unexpected speech request fails the test.
+
+The [speech suite](../apps/web/e2e/speech.spec.ts) uses a demo MP3 and a simulated account server. Accept a draft, verify its clip hash on another browser profile and start the cue through Web Audio offline. For API coverage run `npm run test:database -w @clickcue/api` with the disposable PostgreSQL configuration above. Google and Redis calls in these tests are mocked.
 
 The [assistant suite](../apps/web/e2e/assistants.spec.ts) uses a synthetic signed request and a stub provider. Verify that approval starts empty, optional permissions follow the API, a smaller selection replaces the previous grant and disconnect returns keyboard focus. The [PostgreSQL tests](../apps/api/tests/assistantConsent.integration.ts) use Better Auth to validate actual signed queries. Test the connect page offline in the default build.
 

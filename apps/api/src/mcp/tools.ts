@@ -1,7 +1,9 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { DraftError } from '../contracts/draft.js';
-import { proposalInput, readInput } from './draft.dto.js';
+import type { SpeechService } from './speech.service.js';
+import { SpeechError } from './speech.model.js';
+import { proposalInput, readInput, speechInput } from './draft.dto.js';
 import { ToolError, type DraftService } from './draft.service.js';
 import type { Access } from './mcp.model.js';
 
@@ -18,13 +20,15 @@ async function run(task: () => Promise<unknown>) {
   try {
     return result(await task());
   } catch (error) {
+    if (error instanceof SpeechError)
+      return result({ error: error.code, charactersLeft: error.charactersLeft }, true);
     if (error instanceof DraftError)
       return result({ error: 'INVALID_DRAFT', problems: error.problems }, true);
     return result({ error: error instanceof ToolError ? error.code : 'UNAVAILABLE' }, true);
   }
 }
 
-export function createTools(drafts: DraftService, access: Access) {
+export function createTools(drafts: DraftService, access: Access, speech?: SpeechService) {
   const server = new McpServer({ name: 'clickcue', version: '0.1.0' }, { instructions });
   const read = { readOnlyHint: true, openWorldHint: false };
   server.registerTool(
@@ -64,6 +68,18 @@ export function createTools(drafts: DraftService, access: Access) {
         },
       },
       (input) => run(() => drafts.propose(access, input)),
+    );
+  if (access.drafts && access.speech && speech)
+    server.registerTool(
+      'generate_speech',
+      {
+        title: 'Generate speech',
+        description:
+          'Generate 1–20 cue lines before proposing changes. Each new text and voice spends the musician’s speech allowance. Matching recordings are free. Returns durations in seconds without editing the song.',
+        inputSchema: speechInput,
+        annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+      },
+      (input) => run(() => speech.generate(access, input)),
     );
   return server;
 }

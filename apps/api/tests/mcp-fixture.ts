@@ -152,7 +152,7 @@ export class Assistant implements OAuthClientProvider {
     return page.search.slice(1);
   }
 
-  async connect(browser: Browser, songs: string[], drafts = false) {
+  async connect(browser: Browser, songs: string[], drafts = false, speech = false) {
     const oauth_query = await this.ask(browser);
     const scope = drafts ? 'songs:read drafts:write' : 'songs:read';
     const consent = await browser.send('/oauth2/consent', { accept: true, scope, oauth_query });
@@ -161,6 +161,7 @@ export class Assistant implements OAuthClientProvider {
       client: this.clientMetadataUrl,
       songs,
       drafts,
+      speech,
     });
     assert.equal(chosen.statusCode, 200);
     return this.finish(consent.json().url);
@@ -184,10 +185,14 @@ export class Assistant implements OAuthClientProvider {
   }
 }
 
-export async function setup(t: TestContext) {
+export async function setup(t: TestContext, voice = false) {
   // Both API replicas must decrypt the same signing key across runs.
   const address = '2001:db8::' + randomUUID().slice(0, 4) + ':' + randomUUID().slice(0, 4);
-  const ctx = await setupProject(t, { secret: 'disposable-fixture-only-signing-key-74', address });
+  const ctx = await setupProject(t, {
+    secret: 'disposable-fixture-only-signing-key-74',
+    address,
+    voice,
+  });
   process.env.MCP_ENABLED = 'true';
   process.env.MCP_DRAFTS_ENABLED = 'true';
   for (const api of [ctx.app, ctx.peer])

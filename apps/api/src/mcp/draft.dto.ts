@@ -67,3 +67,11 @@ export const proposalInput = z.strictObject({
   changes: changesSchema,
 });
 export type Proposal = z.infer<typeof proposalInput>;
+
+const line = z.strictObject({
+  text: cue.text,
+  language: cue.language,
+  cue: id.optional().describe('Use this existing cue’s voice and speed for the requested words.'),
+});
+export const speechInput = z.strictObject({ song, lines: z.array(line).min(1).max(20) });
+export type SpeechInput = z.infer<typeof speechInput>;

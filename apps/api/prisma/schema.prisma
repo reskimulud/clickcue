@@ -79,6 +79,7 @@ model Verification {
 }
 
 model Project {
+  speech         DraftSpeech[]
   drafts         AssistantDraft[]
   answers        DraftAnswer[]
   assistantSongs AssistantSong[]
@@ -368,15 +369,16 @@ model AssistantSong {
 
 // The selection can be replaced or disconnected without losing an owner's review.
 model AssistantDraft {
-  projectId String
-  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  clientId  String
-  name      String
-  digest    String
-  version   String
-  changes   Json
-  createdAt DateTime @db.Timestamptz(3)
-  expiresAt DateTime @db.Timestamptz(3)
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  clientId   String
+  name       String
+  digest     String
+  version    String
+  changes    Json
+  speechKeys String[] @default([])
+  createdAt  DateTime @db.Timestamptz(3)
+  expiresAt  DateTime @db.Timestamptz(3)
 
   @@id([projectId, clientId])
   @@index([expiresAt])
@@ -392,4 +394,20 @@ model DraftAnswer {
   @@id([projectId, digest])
   @@index([expiresAt])
   @@map("draft_answer")
+}
+
+// A short claim prevents duplicate synthesis across API replicas. Completed
+// recordings retain only the key, MP3 and timing, never the synthesis input.
+model DraftSpeech {
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  key          String
+  claim        String?
+  audio        Bytes?
+  milliseconds Int      @default(0)
+  expiresAt    DateTime @db.Timestamptz(3)
+
+  @@id([projectId, key])
+  @@index([expiresAt])
+  @@map("draft_speech")
 }

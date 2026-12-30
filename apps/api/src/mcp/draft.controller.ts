@@ -30,6 +30,16 @@ export class DraftController {
     return this.drafts.waiting(session.user.id, id);
   }
 
+  @Get(':digest/speech/:offset')
+  recordings(
+    @CurrentSession() session: AccountSession,
+    @Param('id') id: string,
+    @Param('digest') digest: string,
+    @Param('offset') offset: string,
+  ) {
+    return this.drafts.recordings(session.user.id, id, digest, offset);
+  }
+
   @Post(':digest/answer')
   @HttpCode(200)
   answer(

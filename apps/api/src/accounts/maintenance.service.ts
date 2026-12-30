@@ -52,6 +52,7 @@ export class MaintenanceService {
       db.accountLimit.deleteMany({ where }),
       db.assistant.deleteMany({ where }),
       db.assistantDraft.deleteMany({ where }),
+      db.draftSpeech.deleteMany({ where }),
       db.draftAnswer.deleteMany({ where }),
       db.oauthClientAssertion.deleteMany({ where }),
       db.oauthAccessToken.deleteMany({ where }),

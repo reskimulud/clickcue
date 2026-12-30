@@ -122,3 +122,77 @@ for (const counter of ['INCR', 'INCRBY']) {
     assert.ok(request.mock.calls.every((call) => call.arguments[0] === 'https://redis.invalid'));
   });
 }
+
+for (const backend of ['memory', 'redis']) {
+  function shared(t: TestContext, env: NodeJS.ProcessEnv) {
+    const counters = new Map<string, number>();
+    const sent: string[] = [];
+    const { service } = setup(
+      t,
+      { ...(backend === 'redis' ? redis : {}), ...env },
+      async (url, init) => {
+        const body = JSON.parse(String(init?.body));
+        if (url === 'https://redis.invalid') {
+          const [command, key, amount] = body;
+          if (command === 'EXPIRE') return Response.json({ result: 1 });
+          const result = (counters.get(key) ?? 0) + (command === 'INCR' ? 1 : amount);
+          counters.set(key, result);
+          return Response.json({ result });
+        }
+        sent.push(body.input.text);
+        if (body.input.text === 'Again' && sent.length === 2)
+          return new Response(null, { status: 500 });
+        return success();
+      },
+    );
+    return { service, sent };
+  }
+
+  test(
+    backend + ' limits Studio and assistant batches against one daily balance under contention',
+    async (t) => {
+      const { service, sent } = shared(t, { TTS_DAILY_CHAR_LIMIT: '10' });
+      const results = await Promise.allSettled([
+        service.synthesize(input, ip),
+        service.synthesizeAssistant([input, input], 'opaque'),
+      ]);
+      assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+      const denied = results.find((r) => r.status === 'rejected');
+      assert.ok(denied && status(429)(denied.reason));
+      if (sent.length === 1) await service.synthesizeAssistant([input], 'opaque');
+      assert.equal(sent.length, 2);
+      await assert.rejects(service.synthesize(input, ip), status(429));
+      assert.equal(sent.length, 2);
+    },
+  );
+
+  test(
+    backend +
+      ' charges provider failures, retries missing speech and limits assistant traffic separately',
+    async (t) => {
+      t.mock.timers.enable({ apis: ['Date'], now: 1000 });
+      const { service, sent } = shared(t, {
+        TTS_DAILY_CHAR_LIMIT: '20',
+        MCP_SPEECH_RATE_LIMIT: '1',
+      });
+      const again = { ...input, text: 'Again' };
+      const batch = await service.synthesizeAssistant([input, again], 'owner');
+      assert.deepEqual(
+        batch.map((result) => result.status),
+        ['fulfilled', 'rejected'],
+      );
+      await assert.rejects(service.synthesizeAssistant([again], 'owner'), status(429));
+      await service.synthesize(input, ip);
+      t.mock.timers.tick(60000);
+      assert.equal((await service.synthesizeAssistant([again], 'owner'))[0].status, 'fulfilled');
+      await assert.rejects(service.synthesize(input, ip), status(429));
+      assert.deepEqual(sent, ['Intro', 'Again', 'Intro', 'Again']);
+    },
+  );
+}
+
+test('invalid Redis counts stop an assistant batch before Google', async (t) => {
+  const { service, request } = setup(t, redis, async () => Response.json({ result: null }));
+  await assert.rejects(service.synthesizeAssistant([input], 'opaque'), status(503));
+  assert.equal(request.mock.callCount(), 1);
+});

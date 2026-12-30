@@ -1,7 +1,7 @@
 import { accountRequest, readAccount } from './accounts';
 import { cloudApi } from './cloudApi';
 
-export const speechLimit = 5000;
+export { speechLimit } from '../../../api/src/contracts/speech';
 
 type App = { client: string; name: string; drafts: boolean; speech: boolean };
 export type Connection = App & {

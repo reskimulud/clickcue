@@ -18,7 +18,7 @@ Project history stays in memory. Keep selection, undo stacks and render bindings
 
 Keep [sync records](../../apps/web/src/lib/syncStore.ts) in `clickcue-sync`, keyed by account and song. Do not upgrade the editor database for sync. Keep network waits outside local autosaves. Exercise [offline reload and account switching](../../apps/web/e2e/sync.spec.ts) when changing the queue. Pass a recovered project to `loadProject` without an intervening await. Test [edits during recovery](../../apps/web/tests/cloudRecovery.test.ts) and [restoring cue audio](../../apps/web/e2e/cloud-recovery.spec.ts).
 
-Keep [assistant preview](../../apps/web/src/lib/draftReview.ts) read-only. On acceptance compare the open song, sync record and stored autosave. Save the pending answer beside the autosave in one transaction. Keep receipts out of project files and history. Use one editor edit and verify [offline reconnect and undo](../../apps/web/e2e/drafts.spec.ts).
+Keep [assistant preview](../../apps/web/src/lib/draftReview.ts) read-only. On acceptance compare the open song, sync record and stored autosave. Match [speech inputs](../../apps/api/src/contracts/speech.ts) and verify [draft MP3s](../../apps/web/src/lib/draftSpeech.ts) in memory. Save the accepted recordings and pending answer beside the autosave in one transaction. Keep receipts out of project files and history. Use one editor edit and verify [offline reconnect and undo](../../apps/web/e2e/drafts.spec.ts).
 
 Keep [shared song previews](../../apps/web/src/lib/sharing.ts) read-only. Give copies a fresh ID and recheck access after downloading clips. Compare the inspected autosave inside the same IndexedDB transaction as the replacement. Test [concurrent saves and revocation](../../apps/web/e2e/sharing.spec.ts).
 

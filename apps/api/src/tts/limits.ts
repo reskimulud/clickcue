@@ -1,18 +1,11 @@
+import { normalizeCueText as normalizeText, type TtsRequest } from '../contracts/speech.js';
+export { normalizeText };
+export type TtsInput = TtsRequest;
+
 export const MAX_TEXT_CHARS = 300;
 export const DEFAULT_LANGUAGE = 'id-ID';
 
-export interface TtsInput {
-  text: string;
-  languageCode: string;
-  voice: string;
-  speakingRate: number;
-}
-
 export type ValidationResult = { ok: true; value: TtsInput } | { ok: false; error: string };
-
-export function normalizeText(text: string): string {
-  return text.trim().replace(/\s+/g, ' ');
-}
 
 export function validateTtsInput(body: unknown): ValidationResult {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
