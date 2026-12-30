@@ -19,7 +19,7 @@ On Linux, install `fonts-dejavu-core` for the arrow symbols missing from the bun
 
 ## Local dev smoke test
 
-Run `npm run dev` with no settings. Check Studio at http://localhost:3000/studio and the API at http://localhost:3001/health. Account controls stay hidden. Follow [local setup](local-development.md) with a disposable database and restart. Confirm migrations apply on first launch, a second launch preserves data and the signed-out session at `/account/get-session` returns JSON `null`. Check that failed migrations stop startup.
+Run `npm run dev` with no settings. Check Studio at http://localhost:3000/studio and the API at http://localhost:3001/health. Account controls stay hidden. Follow [local setup](local-development.md) with a disposable database and restart. Confirm migrations apply on first launch and a second launch preserves data. Request `/account/get-session` as soon as port 3000 opens. The first response must be HTTP 200 with JSON `null` when signed out, including when the OS resolves localhost to IPv6 first. Check that failed migrations stop startup.
 
 For HTTPS, run `npm run dev:https` with the same env file. Trust the local Caddy CA once. Check Studio on 3443 and API health on 3444 without certificate warnings. Press Ctrl+C and verify ports 2019, 3000, 3001, 3443 and 3444 are free.
 

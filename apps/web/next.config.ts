@@ -8,8 +8,10 @@ function accountApiOrigin() {
     !process.env.VERCEL_ENV &&
     !process.env.VERCEL &&
     api?.href === 'http://localhost:3001/'
-  )
-    return api.origin;
+  ) {
+    // Nest binds IPv4 loopback. The public Studio and OAuth URLs keep localhost.
+    return 'http://127.0.0.1:3001';
+  }
   if (
     process.env.VERCEL_ENV !== 'preview' &&
     api?.protocol === 'https:' &&

@@ -16,7 +16,7 @@ const commands = [
   {
     name: 'web',
     prefixColor: 'cyan',
-    command: 'npm run dev:web',
+    command: 'node apps/api/wait-for-api.ts && npm run dev:web',
     env: {
       NODE_ENV: 'development',
       ACCOUNT_API_ORIGIN: accounts ? api : '',

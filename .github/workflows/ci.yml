@@ -55,13 +55,19 @@ jobs:
           SYNC_ENABLED=true
           MCP_ENABLED=true
           ENV
-          setsid npm run dev &
+          NODE_OPTIONS='--dns-result-order=ipv6first --no-network-family-autoselection' setsid npm run dev &
           dev=$!
           trap 'kill -TERM -- "-$dev" 2>/dev/null || true; rm -f apps/api/.env' EXIT
-          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://localhost:3001/health
-          curl -fsS --retry 15 --retry-delay 1 --retry-connrefused http://localhost:3000/studio -o /dev/null
-          test "$(curl -fsS http://localhost:3000/account/get-session)" = null
+          # Probe the first web response without waiting for the API separately.
           site=http://localhost:3000
+          for attempt in {1..300}; do
+            if session=$(curl -fs "$site/account/get-session"); then break; else code=$?; fi
+            test "$code" = 7 || exit "$code"
+            sleep 0.1
+          done
+          test "$session" = null
+          curl -fsS http://127.0.0.1:3001/health
+          curl -fsS "$site/studio" -o /dev/null
           curl -fsS "$site/.well-known/oauth-protected-resource/mcp" | jq -e --arg site "$site" '.resource == ($site + "/mcp")'
           curl -fsS "$site/.well-known/oauth-authorization-server/account" | jq -e --arg site "$site" '.issuer == ($site + "/account")'
           test "$(curl -sS -o /dev/null -w '%{http_code}' "$site/mcp")" = 401
