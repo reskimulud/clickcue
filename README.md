@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <strong>Click tracks and voice cues for in-ear monitoring musicians.</strong><br>
+  <strong>Click tracks and voice cues for musicians who use in-ear monitors.</strong><br>
   Build sections and tempo, write cues, generate voice with Google TTS, and perform with a locked click — right in the browser.
 </p>
 
