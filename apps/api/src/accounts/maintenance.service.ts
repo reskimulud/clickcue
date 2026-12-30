@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { AccountDatabase } from './account-database.js';
 import { StorageService } from './storage.service.js';
 
@@ -44,7 +44,12 @@ export class MaintenanceService {
   async cleanup(authorization?: string) {
     if (!cronAuthorized(authorization)) throw new NotFoundException();
     const db = this.store.options?.client;
-    if (!db) return;
+    // Previews never run against a real database. A configured scheduler on
+    // a live host must see a failure if its database settings are incomplete.
+    if (!db) {
+      if (process.env.VERCEL_ENV === 'preview') return;
+      throw new ServiceUnavailableException();
+    }
     const where = { expiresAt: { lte: new Date() } };
     await db.$transaction([
       db.session.deleteMany({ where }),

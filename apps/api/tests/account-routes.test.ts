@@ -193,3 +193,15 @@ test('sync can be disabled independently of Google sign-in, sessions and sign-ou
     assert.equal((await a.send(path, {})).statusCode, 404);
   assert.equal((await a.send('/sign-out', {})).statusCode, 200);
 });
+
+test('scheduled cleanup fails visibly when the database is unconfigured', async (t) => {
+  const config = { ...settings(), DATABASE_URL: '' };
+  t.mock.property(process, 'env', config);
+  const app = await start(t);
+  const url = '/internal/account-cleanup';
+  const headers = { authorization: 'Bearer ' + config.CRON_SECRET };
+  assert.equal((await app.inject({ url })).statusCode, 404);
+  const result = await app.inject({ url, headers });
+  assert.equal(result.statusCode, 503);
+  assert.equal(result.body, '');
+});

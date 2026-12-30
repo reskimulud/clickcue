@@ -90,9 +90,11 @@ Anyone using the same browser profile can open the local project, cached cue aud
 | Draft from an assistant | Database | [Review before accepting](assistants.md#drafts) | The answer, 7 days, project or account deletion |
 | Fingerprint of an answered draft | Database | [Keep it from coming back](assistants.md#drafts) | 7 days, project or account deletion |
 | Per-minute keyed digest of the client address, sync owner or share fingerprint and a counter | PostgreSQL | Shared account request limits | Next daily cleanup after expiry |
-| IP address and cue length | Voice API logs, as today | Limits and abuse | Hosting log retention |
+| Voice status and character counts | API logs | Limits and abuse | Review host retention and ingress redaction before release |
+| Email, Google account mapping, projects, revisions and cue clips | Encrypted backup volume | [Recovery](release.md#restore-and-deletion-replay) | Maximum seven days including replicas and versions |
+| Current account and project ID fingerprints | Restricted restore workspace | Replay deletions | Removed when the restore exits. Apply the same storage expiry to interrupted runs. |
 
-Name, photo, Google tokens, IP address and user agent are discarded before storage. Sign-in asks Google only for `openid email`. Accounts are never linked to voice requests.
+Name, photo, Google tokens, IP address and user agent are discarded before storage. Sign-in asks Google only for `openid email`. Studio voice requests need no account. Assistant speech checks the grant and uses a keyed account digest for rate limits. Google receives no ClickCue identifiers.
 
 Ask for consent before the redirect to Google. Explain what is stored and link to a privacy notice in both languages. Consent to an account does not cover uploading a project.
 
@@ -140,6 +142,8 @@ The [NestJS account module](../../apps/api/src/accounts/account.module.ts) serve
 
 Set an independent `CRON_SECRET` of at least 32 random characters on the API. [Vercel Cron](../../apps/api/vercel.json) calls `GET /internal/account-cleanup` daily at 03:00 UTC with a bearer token. On Docker or another host, schedule the same HTTPS request daily on the API origin with `Authorization: Bearer <CRON_SECRET>` from a secret store. Check for HTTP 204 and alert on failure. The job removes expired sessions, verification records, [assistant grants](assistants.md#connection-api), waiting drafts, answered digests, OAuth tokens, client assertions and rate counters, then removes expired links and runs [history and clip cleanup](sync.md#deletion-and-retention) in separate transactions. Session checks enforce expiry even if the job is late.
 
+Monitor the [daily jobs](release.md#scheduled-operations). An authorized cleanup outside previews returns HTTP 503 when account storage is unconfigured. Preview requests never reach the database. Include expired draft speech in retention checks.
+
 Before activation, review the privacy notice and complete project sync. Verify Google, cookie forwarding and scheduled cleanup on the deployed service.
 
 ### Draft copy
@@ -157,7 +161,7 @@ Before activation, review the privacy notice and complete project sync. Verify G
 
 ## Rollback
 
-Remove the settings to turn accounts off. Studio keeps working because no local feature depends on them. Announce the closure first, offer `.mcue` downloads for any cloud projects, then delete the database, its backups and the Google client.
+Use the [dependency order](release.md#rollback) to suspend cloud access. Remove the account origins and keep the database settings needed for maintenance. Permanent closure requires separate approval, notice, an export period and verified deletion of live data and backups.
 
 ## Evidence
 

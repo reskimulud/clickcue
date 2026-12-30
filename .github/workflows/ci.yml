@@ -75,6 +75,13 @@ jobs:
         env:
           TEST_DATABASE_URL: postgresql://postgres:fixture@127.0.0.1:5432/postgres
         run: npm run test:database -w @clickcue/api
+      - name: Rehearse backup and deletion replay with synthetic data
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker cp apps/api/ops "$POSTGRES_CONTAINER:/tmp/ops"
+          docker cp apps/api/tests/restore.sh "$POSTGRES_CONTAINER:/tmp/ops/restore.sh"
+          docker exec -u postgres "$POSTGRES_CONTAINER" sh /tmp/ops/restore.sh
       - name: Unit tests with coverage
         run: npm run test:coverage | tee coverage.txt
         shell: bash
@@ -97,7 +104,13 @@ jobs:
           node-version: 26.15.1
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - name: Build production workspaces without the prototype
+        shell: bash
+        run: |
+          isolated=$(mktemp -d)
+          mv apps/prototype "$isolated/prototype"
+          trap 'mv "$isolated/prototype" apps/prototype' EXIT
+          npm run build
       - run: npx playwright install --with-deps --no-shell chromium firefox webkit
       - name: Provide a Linux audio output and fallback fonts
         run: |
@@ -116,7 +129,7 @@ jobs:
           PLAYWRIGHT_HTML_OUTPUT_DIR: ${{ github.workspace }}/apps/web/playwright-report-accounts
         run: |
           npm run build -w @clickcue/web
-          npm run test:e2e -- --project=chromium --project=mobile accounts.spec.ts sync.spec.ts cloud-recovery.spec.ts sharing.spec.ts assistants.spec.ts drafts.spec.ts speech.spec.ts
+          npm run test:e2e -- --project=chromium --project=mobile accounts.spec.ts sync.spec.ts cloud-recovery.spec.ts sharing.spec.ts assistants.spec.ts drafts.spec.ts speech.spec.ts release.spec.ts
       - uses: actions/upload-artifact@v7
         if: always()
         with:

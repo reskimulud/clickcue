@@ -233,7 +233,7 @@ For accounts, create a local PostgreSQL database and set the four values in [loc
 | `STUDIO_SYNC`, `STUDIO_MCP` | Web build | `false` | For isolated tests, enable sync and assistant controls with `ACCOUNT_API_ORIGIN`. The dev launcher sets these from API switches. |
 | `SYNC_ENABLED` | API only | `false` | Enables [local Studio sync](docs/local-development.md#optional-song-sync) through the dev launcher and the [owner-only project API](docs/cloud/sync.md#project-api) for isolated testing with a [32 MiB account limit](docs/cloud/sync.md#limits-and-cost). Keep off in production. |
 | `ACCOUNT_ORIGIN` | API only | — | Single HTTPS Studio origin for deployment. The dev launcher selects the local origin. |
-| `CRON_SECRET` | API only | — | Independent random bearer secret of at least 32 characters for daily session, history and unused clip cleanup. |
+| `CRON_SECRET` | API only | — | Independent random bearer secret of at least 32 characters for daily session, history, link, draft and unused clip cleanup. Monitor the job for HTTP 204. |
 | `DATABASE_URL` | API only | — | PostgreSQL runtime URL with host and database. Require certificate verification for remote connections. |
 | `AUTH_SECRET` | API only | — | Independent random signing secret, at least 32 characters. |
 | `GOOGLE_OAUTH_CLIENT_ID` | API only | — | Google web OAuth client for this environment. |
@@ -323,6 +323,8 @@ The 1200 × 630 images live in [apps/web/public/og](apps/web/public/og). Tutoria
 GitHub uses a separate [1280 × 640 social preview](docs/assets/github-social-preview.jpg). Upload it under **Settings → General → Social preview** in the repository.
 
 ### Optional account database
+
+**Release status.** Keep optional cloud features disabled on public installations. Use the [release checklist](docs/cloud/release.md) for staging, per-feature decisions and rollback. Before enabling accounts, verify [scheduled cleanup, encrypted backups and deletion replay](docs/cloud/release.md#scheduled-operations) on the target infrastructure.
 
 Only `apps/api` owns Prisma and PostgreSQL. Studio and voice requests still work without account settings. Keep sign-in off in production until privacy review and project sync are complete. For isolated testing use a separate database, signing secret and Google OAuth client per environment. Register `<web origin>/account/callback/google` with Google. For deployment, set `ACCOUNT_ORIGIN` on the API and `ACCOUNT_API_ORIGIN` at web build time. Both require HTTPS. [Local development](docs/local-development.md) supplies these automatically.
 

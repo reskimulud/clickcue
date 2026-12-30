@@ -43,6 +43,12 @@ CI starts `npm run dev` against empty PostgreSQL in `verify`, checks the account
 
 With optional account settings absent run `npm run build` and `npm run test:e2e -- --project=chromium offline.spec.ts` to verify static offline Studio.
 
+### Release rehearsal
+
+[Release API tests](../apps/api/tests/release.integration.ts) toggle permissions and services in rollback order, delete a populated account and rerun cleanup. CI temporarily moves the prototype outside the checkout for the production build, then restores it for its own test suite. The CI `verify` job runs [the backup drill](../apps/api/tests/restore.sh) inside its disposable PostgreSQL 17 container. The drill creates synthetic data in separate databases, validates the retained clip, replays post-backup deletions and checks failure alerts using a fake curl command. Never run this fixture against a hosted database.
+
+[Rollback browser tests](../apps/web/e2e/release.spec.ts) run in both production builds. They open a format-1 file, play and export offline, then check that restoring an account leaves a local-only song private. Use the [release checklist](cloud/release.md) to record staging evidence separately.
+
 ## Fast checks
 
 `npm run check` runs the following checks in order. Run an individual command to investigate a failure.
@@ -114,7 +120,7 @@ Run the regular browser suite with `ACCOUNT_API_ORIGIN` absent. [The account spe
 
 ```sh
 ACCOUNT_API_ORIGIN=https://api.example.test STUDIO_SYNC=true STUDIO_SHARING=true STUDIO_MCP=true npm run build -w @clickcue/web
-ACCOUNT_API_ORIGIN=https://api.example.test STUDIO_SYNC=true STUDIO_SHARING=true STUDIO_MCP=true npm run test:e2e -- --project=chromium --project=mobile accounts.spec.ts sync.spec.ts cloud-recovery.spec.ts sharing.spec.ts assistants.spec.ts drafts.spec.ts speech.spec.ts
+ACCOUNT_API_ORIGIN=https://api.example.test STUDIO_SYNC=true STUDIO_SHARING=true STUDIO_MCP=true npm run test:e2e -- --project=chromium --project=mobile accounts.spec.ts sync.spec.ts cloud-recovery.spec.ts sharing.spec.ts assistants.spec.ts drafts.spec.ts speech.spec.ts release.spec.ts
 ```
 
 The [sync tests](../apps/web/e2e/sync.spec.ts) cover per-song consent, missing MP3s, offline edits, restarting with a different account, playback during an outage and deletion. The [recovery tests](../apps/web/e2e/cloud-recovery.spec.ts) use separate browser profiles with a shared mock API. Check all three conflict choices, restore cue audio with an empty cache, download a backup and reconnect a renamed file. The Playwright report includes a screenshot with synthetic data. The [sharing tests](../apps/web/e2e/sharing.spec.ts) check fixed previews, independent copies, storage delays, concurrent edits and revocation during download. They attach desktop and phone screenshots with demo content. Run [offline navigation](../apps/web/e2e/offline.spec.ts) against the default build with service workers enabled. The [queue tests](../apps/web/tests/songSync.test.ts) control time and delay saves and downloads.
