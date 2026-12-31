@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import type { Browser, Page } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { parseMcue } from '../src/lib/mcue';
-import { test, expect, button, studio, demo, drums, pick, openAccount } from './fixtures';
+import { test, expect, button, studio, demo, drums, pick, openAccount, setTitle } from './fixtures';
 import { server, enable, title } from './cloudServer';
 
 const open = 'Open a copy in Studio';
@@ -10,9 +10,19 @@ const gone = 'This link no longer works. Ask the person who sent it for a new on
 async function owner(page: Page, edit?: string) {
   const cloud = server();
   await enable(page, cloud);
-  if (edit) await title(page).fill(edit);
-  await button(page, 'Song actions').click();
-  await button(page, 'Share this song').press('Enter');
+  if (edit) await setTitle(page, edit);
+  if (
+    await page
+      .locator('.compact-title-btn')
+      .isVisible()
+      .catch(() => false)
+  ) {
+    await page.locator('.compact-title-btn').click();
+    await button(page, 'Share this song').click();
+  } else {
+    await button(page, 'Song actions').click();
+    await button(page, 'Share this song').press('Enter');
+  }
   await expect(button(page, 'Create link')).toBeVisible();
   return cloud;
 }
@@ -321,8 +331,18 @@ if (
       contentType: 'image/png',
     });
     await page.goto('/studio');
-    await button(page, 'Tindakan lagu').click();
-    await button(page, 'Bagikan lagu ini').click();
+    if (
+      await page
+        .locator('.compact-title-btn')
+        .isVisible()
+        .catch(() => false)
+    ) {
+      await page.locator('.compact-title-btn').click();
+      await button(page, 'Bagikan lagu ini').click();
+    } else {
+      await button(page, 'Tindakan lagu').click();
+      await button(page, 'Bagikan lagu ini').click();
+    }
     const createButton = button(page, 'Buat tautan');
     if (info.project.use.hasTouch) await createButton.tap();
     else await createButton.click();

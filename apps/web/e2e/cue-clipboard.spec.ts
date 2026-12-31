@@ -12,6 +12,9 @@ import {
   demo,
   openDemo,
   enterLive,
+  enterEditor,
+  setLocale,
+  openTools,
 } from './fixtures';
 
 const action = (page: Page, name: string) =>
@@ -143,14 +146,26 @@ test('@mobile @a11y select and copy in Indonesian, clear the group and paste aft
   page,
 }, info) => {
   await mixedSong(page);
-  await page.locator('.studio-header select').selectOption('id');
+  await setLocale(page, 'id');
+  const responsive = (await page.locator('.responsive-actions').count()) > 0;
   const tap = async (item: ReturnType<typeof blocks>) =>
     info.project.use.hasTouch ? item.tap() : item.click();
-  await tap(action(page, 'Pilih cue'));
+  if (responsive) {
+    await openTools(page);
+    await tap(page.locator('.tools-panel').getByRole('button', { name: 'Pilih cue', exact: true }));
+  } else {
+    await tap(action(page, 'Pilih cue'));
+  }
   await tap(blocks(page).first());
   await tap(blocks(page).last());
+  if (responsive) {
+    await tap(page.locator('.selection-inspector'));
+    await expect(page.locator('.responsive-actions .selection-count')).toHaveText('2 dipilih');
+  }
   await expect(page.locator('.cue-group-info')).toContainText('2 dipilih');
-  await tap(action(page, 'Selesai'));
+  if (responsive)
+    await tap(page.locator('.selection-status').getByRole('button', { name: 'Selesai' }));
+  else await tap(action(page, 'Selesai'));
   await expect(selected(page)).toHaveCount(2);
   await info.attach('Cue selection', {
     body: await page.screenshot({ fullPage: true }),
@@ -160,14 +175,40 @@ test('@mobile @a11y select and copy in Indonesian, clear the group and paste aft
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
   expect(scan.violations.map((v) => [v.id, v.nodes.map((node) => node.target)])).toEqual([]);
+  if (responsive) {
+    await tap(
+      page.locator('.responsive-actions').getByRole('button', { name: 'Salin', exact: true }),
+    );
+    await tap(page.locator('.selection-status').getByRole('button', { name: 'Hapus pilihan' }));
+    await expect(selected(page)).toHaveCount(0);
+    await setLocale(page, 'en');
+    await enterLive(page);
+    await page.keyboard.press('Control+v');
+    await enterEditor(page);
+    await expect(blocks(page)).toHaveCount(2);
+    await (await timelineAction(page, 'Paste at the playhead')).click();
+    await expect(blocks(page)).toHaveCount(4);
+    await expect(selected(page)).toHaveCount(2);
+    page.once('dialog', (d) => d.accept());
+    await fileAction(page, 'New');
+    await page.locator('[data-panel-action="add"]').click();
+    await button(page, '+ Cue at playhead').click();
+    await expect(blocks(page)).toHaveCount(1);
+    await openTools(page);
+    await expect(
+      page.locator('.tools-panel').getByRole('button', { name: 'Paste at the playhead' }),
+    ).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    return;
+  }
   await tap(button(page, '2 dipilih · Aksi cue'));
   await tap(page.getByRole('menuitem', { name: 'Salin', exact: true }));
   await tap(action(page, 'Hapus pilihan'));
   await expect(selected(page)).toHaveCount(0);
-  await page.locator('.studio-header select').selectOption('en');
+  await setLocale(page, 'en');
   await enterLive(page);
   await page.keyboard.press('Control+v');
-  await page.getByRole('tab', { name: 'Editor' }).click();
+  await enterEditor(page);
   await expect(blocks(page)).toHaveCount(2);
   await tap(button(page, 'Timeline actions'));
   await tap(page.getByRole('menuitem', { name: 'Paste at the playhead' }));
@@ -265,6 +306,26 @@ test('@mobile selection controls fit a 320px screen and the empty lane clears se
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await mixedSong(page);
+  if (await page.locator('.responsive-actions').count()) {
+    await openTools(page);
+    await page
+      .locator('.tools-panel')
+      .getByRole('button', { name: 'Select cues', exact: true })
+      .click();
+    const bar = page.locator('.responsive-actions.selection-mode');
+    await expect(bar.locator('.selection-count')).toHaveText('0 selected');
+    await expect(bar.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+    await bar.locator('[data-actions="more"]').click();
+    await page.getByRole('menuitem', { name: 'Select all cues' }).click();
+    await expect(selected(page)).toHaveCount(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      320,
+    );
+    await page.locator('.cue-lane').click({ position: { x: 5, y: 60 } });
+    await expect(selected(page)).toHaveCount(0);
+    await expect(bar.locator('.selection-count')).toHaveText('0 selected');
+    return;
+  }
   await action(page, 'Select cues').click();
   await button(page, '0 selected · Cue actions').click();
   await page.getByRole('menuitem', { name: 'Select all cues' }).click();

@@ -46,7 +46,12 @@ function focusOrigin(anchor: HTMLElement | null, kind: Popup['kind']) {
     }
     const next = document.querySelectorAll<HTMLElement>(selector);
     const neighbor = next[Math.min(index, next.length - 1)];
-    (neighbor ?? document.querySelector<HTMLElement>('[data-actions="timeline"]'))?.focus();
+    const fallback =
+      document.querySelector<HTMLElement>('[data-actions="timeline"]') ??
+      document.querySelector<HTMLElement>('[data-panel-action="inspector"]') ??
+      document.querySelector<HTMLElement>('.responsive-actions button') ??
+      document.querySelector<HTMLElement>('.compact-play');
+    (neighbor ?? fallback)?.focus();
   };
 }
 

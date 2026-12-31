@@ -58,9 +58,17 @@ export default function EditorCommands({
   );
 }
 
-export function MenuButton({ menu, count }: { menu: Menu; count?: number }) {
+export function MenuButton({
+  menu,
+  count,
+  ariaLabel,
+}: {
+  menu: Menu;
+  count?: number;
+  ariaLabel?: string;
+}) {
   const { tt, open, popup, mac } = useCommands();
-  const label = tt('commands.' + menu);
+  const label = ariaLabel ?? tt('commands.' + menu);
   const selected = count === undefined ? undefined : tt('cueEdit.count', count);
   return (
     <button

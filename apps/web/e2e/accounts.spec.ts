@@ -10,6 +10,7 @@ import {
   demo,
   openAccount,
   accounts,
+  setLocale,
 } from './fixtures';
 
 async function consent(page: Page) {
@@ -301,7 +302,7 @@ if (!process.env.ACCOUNT_API_ORIGIN) {
       api.next = '';
       await openDemo(page);
       const id = locale === 'id';
-      await page.locator('.lang-toggle select').selectOption(locale);
+      await setLocale(page, locale);
       const trigger = button(page, id ? 'Masuk' : 'Sign in');
       const touch = info.project.use.hasTouch;
       if (touch) await trigger.tap();

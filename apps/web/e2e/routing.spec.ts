@@ -11,6 +11,7 @@ import {
   addTracks,
   demoFile,
   observeMix,
+  setLocale,
 } from './fixtures';
 
 test('@smoke offline stereo preserves samples, isolates channels and bounds a live crossfade', async ({
@@ -172,19 +173,40 @@ test('routing keeps the faders, resets per project and drives count-in on the se
 test('@a11y @mobile Indonesian routing and independent channel tests', async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await studio(page);
-  await page.locator('.studio-header select').selectOption('id');
-  const open = button(page, 'Routing');
-  if (info.project.use.hasTouch) await open.tap();
-  else await open.click();
-  const dialog = page.getByRole('dialog', { name: 'Routing' });
-  await dialog.getByRole('combobox').first().selectOption({ label: 'L · Kiri' });
-  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-    .analyze();
-  expect(results.violations.map((v) => v.id)).toEqual([]);
-  await dialog.locator('.command-close').click();
-  await page.getByRole('tab').last().click();
+  await setLocale(page, 'id');
+  if (await page.locator('[data-panel-action="mixer"]').count()) {
+    await page.locator('[data-panel-action="mixer"]').click();
+    const open = page.locator('.mixer-panel').getByRole('button', { name: 'Routing', exact: true });
+    if (info.project.use.hasTouch) await open.tap();
+    else await open.click();
+    const routingView = page.locator('.mixer-panel').getByRole('group', { name: 'Routing' });
+    await routingView.getByRole('combobox').first().selectOption({ label: 'L · Kiri' });
+    expect(
+      await page.locator('.mixer-panel').evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+    await page.locator('.mixer-panel').getByRole('button', { name: 'Kembali ke mixer' }).click();
+    await expect(
+      page.locator('.mixer-panel').getByRole('heading', { name: 'Mixer' }),
+    ).toBeVisible();
+    await page.locator('.mixer-panel .panel-close').click();
+  } else {
+    const open = button(page, 'Routing');
+    if (info.project.use.hasTouch) await open.tap();
+    else await open.click();
+    const dialog = page.getByRole('dialog', { name: 'Routing' });
+    await dialog.getByRole('combobox').first().selectOption({ label: 'L · Kiri' });
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+    await dialog.locator('.command-close').click();
+  }
+  await enterLive(page);
   for (const side of ['kiri', 'kanan']) {
     await button(page, 'Tes ' + side).click();
     await expect(

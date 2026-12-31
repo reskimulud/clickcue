@@ -3,7 +3,7 @@ import { useId } from 'react';
 import type { Section } from '@/lib/types';
 import type { Translate } from '../types';
 import type { CueCommands } from '../hooks/useCueClipboard';
-import { CUE_ROW_STEP, type TrackLayout } from './trackLayout';
+import type { TrackLayout } from './trackLayout';
 import type { Cues } from '../hooks/useCues';
 import type { TrackDrag } from '../hooks/useTrackDrag';
 
@@ -58,7 +58,7 @@ export default function CueLane({
             } ${ready ? '' : 'pending'}`}
             style={{
               left: item.left,
-              top: 3 + item.row * CUE_ROW_STEP,
+              top: 3 + item.row * layout.metrics.rowStep,
               width: item.width,
             }}
             title={`${cueText} — ${positionLabel}`}

@@ -67,7 +67,10 @@ export type UiIconName =
   | 'more'
   | 'copy'
   | 'grip'
-  | 'chevron';
+  | 'chevron'
+  | 'plus'
+  | 'sliders'
+  | 'tools';
 
 export function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number }) {
   return (
@@ -152,6 +155,21 @@ export function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number })
         <path d="M5 7h14M5 12h14M5 17h14" />
       ) : name === 'chevron' ? (
         <path d="M6 9l6 6 6-6" />
+      ) : name === 'plus' ? (
+        <path d="M12 5v14M5 12h14" />
+      ) : name === 'sliders' ? (
+        <>
+          <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+          <circle cx="16" cy="7" r="2" />
+          <circle cx="8" cy="17" r="2" />
+        </>
+      ) : name === 'tools' ? (
+        <>
+          <path d="M4 6h16M4 12h16M4 18h16" />
+          <circle cx="8" cy="6" r="2" />
+          <circle cx="15" cy="12" r="2" />
+          <circle cx="10" cy="18" r="2" />
+        </>
       ) : (
         <>
           <path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1.4 1.4" />

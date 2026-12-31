@@ -17,3 +17,7 @@
 @import './styles/preflight.css';
 @import './styles/output.css';
 @import './styles/responsive.css';
+@import './styles/responsiveControls.css';
+@import './styles/responsiveLegacy.css';
+@import './styles/panelResponsive.css';
+@import './styles/sheetResponsive.css';

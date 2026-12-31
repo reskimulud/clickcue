@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { test, expect, button, studio, enterLive, openAccount } from './fixtures';
+import { test, expect, button, studio, enterLive, openAccount, setLocale } from './fixtures';
 import type { Attempt } from '../src/lib/cloudApi';
 
 const first = 'a'.repeat(64);
@@ -113,15 +113,26 @@ async function saved(page: Page, change = false) {
   }, change);
 }
 async function open(page: Page, id = false, touch = false) {
-  if (id) await page.locator('.lang-toggle select').selectOption('id');
+  if (id) await setLocale(page, 'id');
   const trigger = button(page, id ? 'Tinjau draf asisten' : 'Review assistant drafts');
-  const actions = button(page, id ? 'Tindakan lagu' : 'Song actions');
-  if (touch) {
-    await actions.tap();
-    await trigger.tap();
+  if (
+    await page
+      .locator('.compact-title-btn')
+      .isVisible()
+      .catch(() => false)
+  ) {
+    await page.locator('.compact-title-btn').click();
+    if (touch) await trigger.tap();
+    else await trigger.click();
   } else {
-    await actions.press('Enter');
-    await trigger.press('Enter');
+    const actions = button(page, id ? 'Tindakan lagu' : 'Song actions');
+    if (touch) {
+      await actions.tap();
+      await trigger.tap();
+    } else {
+      await actions.press('Enter');
+      await trigger.press('Enter');
+    }
   }
   await expect(page.getByText('Studio Helper', { exact: true })).toBeVisible();
   return trigger;

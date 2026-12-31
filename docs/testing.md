@@ -53,15 +53,15 @@ With optional account settings absent run `npm run build` and `npm run test:e2e 
 
 `npm run check` runs the following checks in order. Run an individual command to investigate a failure.
 
-| Command | What it checks |
-| --- | --- |
-| `npm run lint` | ESLint, Next.js Core Web Vitals, React Hooks, TypeScript and unhandled promises in application code |
-| `npm run format:check` | Prettier for JS, TS, TSX and CSS |
-| `npm run typecheck` | Next.js route types and every workspace, including tests |
-| `npm run check:structure` | File size limits, plus links and headings in Markdown files |
-| `npm test` | Node unit tests for web, API and the cloud prototype |
-| `npm run test:quick` | The same unit tests with one dot per pass and full details for each failure |
-| `npm run audit:ci` | High and critical production dependency advisories |
+| Command                   | What it checks                                                                                      |
+| ------------------------- | --------------------------------------------------------------------------------------------------- |
+| `npm run lint`            | ESLint, Next.js Core Web Vitals, React Hooks, TypeScript and unhandled promises in application code |
+| `npm run format:check`    | Prettier for JS, TS, TSX and CSS                                                                    |
+| `npm run typecheck`       | Next.js route types and every workspace, including tests                                            |
+| `npm run check:structure` | File size limits, plus links and headings in Markdown files                                         |
+| `npm test`                | Node unit tests for web, API and the cloud prototype                                                |
+| `npm run test:quick`      | The same unit tests with one dot per pass and full details for each failure                         |
+| `npm run audit:ci`        | High and critical production dependency advisories                                                  |
 
 Use `npm run lint:fix` or `npm run format` to apply automated fixes, then review the diff. ESLint fails on any error or warning. The root TypeScript dependency supports the lint parser. Each workspace uses its own compiler for type checking and builds.
 
@@ -84,34 +84,34 @@ Use `npm run test:quick` from the root for every unit test with short output. Ru
 
 The [structure check](../scripts/check-structure.mjs) fails on files over these line counts in `src`, `tests` and `e2e`. It includes content and translation catalogs and skips TypeScript declarations. Look for a cohesive responsibility such as playback state, timeline controls or a section of the UI before splitting a file.
 
-| File | Lines |
-| --- | ---: |
-| Pages, layouts and other TypeScript modules | 250 |
-| TSX components | 300 |
-| CSS | 350 |
-| API services and the audio engine | 400 |
-| Test and spec files | 450 |
+| File                                        | Lines |
+| ------------------------------------------- | ----: |
+| Pages, layouts and other TypeScript modules |   250 |
+| TSX components                              |   300 |
+| CSS                                         |   350 |
+| API services and the audio engine           |   400 |
+| Test and spec files                         |   450 |
 
 The [guidance check](../scripts/check-guidance.mjs) limits `AGENTS.md` to 5,000 bytes and each `SKILL.md` to 3,000 bytes. Shorten or move text instead of raising a limit.
 
 ## Browser suites
 
-| Command | Scope |
-| --- | --- |
-| `npm run test:e2e` | Chromium, mobile Chromium and Firefox/WebKit smoke tests |
-| `npm run test:e2e -- --project=chromium editor.spec.ts` | Editor flows on one browser |
-| `npm run test:visual` | Chromium layout checks and screenshot comparisons |
-| `npm run test:a11y` | axe scans on desktop and mobile Chromium |
-| `FULL_BROWSER_SUITE=1 npm run test:e2e` | Extended Firefox and WebKit flows plus mobile WebKit emulation |
+| Command                                                 | Scope                                                          |
+| ------------------------------------------------------- | -------------------------------------------------------------- |
+| `npm run test:e2e`                                      | Chromium, mobile Chromium and Firefox/WebKit smoke tests       |
+| `npm run test:e2e -- --project=chromium editor.spec.ts` | Editor flows on one browser                                    |
+| `npm run test:visual`                                   | Chromium layout checks and screenshot comparisons              |
+| `npm run test:a11y`                                     | axe scans on desktop and mobile Chromium                       |
+| `FULL_BROWSER_SUITE=1 npm run test:e2e`                 | Extended Firefox and WebKit flows plus mobile WebKit emulation |
 
 The [CI workflow](../.github/workflows/ci.yml) runs the default browser suite only when a PR into `development` opens, reopens or receives new commits. Use `FULL_BROWSER_SUITE=1` locally for the extended matrix.
 
-| Event | GitHub Actions jobs |
-| --- | --- |
-| PR into `development` | `verify` and `browser` |
-| Push to `development` after merge | `verify`, then [staging](cloud/release.md#private-staging) with environment approval |
-| PR into `main` | One verification job named `verify (development to main)`, which fails unless the head is this repository's `development` branch |
-| Push to `main`, other PRs, scheduled or manual runs | `verify` only |
+| Event                                               | GitHub Actions jobs                                                                                                              |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| PR into `development`                               | `verify` and `browser`                                                                                                           |
+| Push to `development` after merge                   | `verify`, then [staging](cloud/release.md#private-staging) with environment approval                                             |
+| PR into `main`                                      | One verification job named `verify (development to main)`, which fails unless the head is this repository's `development` branch |
+| Push to `main`, other PRs, scheduled or manual runs | `verify` only                                                                                                                    |
 
 The branch rulesets require the matching GitHub Actions checks and Vercel checks. After changing a PR's target, reopen the PR or push a commit to trigger checks for the new base. Run `node --test scripts/staging.test.mjs` for mocked deployment checks.
 
@@ -157,6 +157,10 @@ After building, run `npm run test:e2e -- --project=chromium --project=mobile edi
 ### Cue selection and clipboard
 
 After building, run `npm run test:e2e -- --project=chromium --project=mobile cue-clipboard.spec.ts`. Check selection, shortcuts, touch, single-step history, mixed meters, rejected placements, offline audio reuse and saved projects. The speech test uses a mock. On a touch device, verify that tapping cues in **Select cues** mode never drags them, **Done** preserves the count and the selected group plays at the new beats. Check both languages with a screen reader.
+
+### Responsive Studio
+
+After building, run `npm run test:e2e -- --project=chromium responsive-layout.spec.ts responsive-controls.spec.ts` and `npm run test:e2e -- --project=mobile`. The layout spec measures unobscured timeline width and height at every reference viewport and checks both sides of 720/721, 900/901 and 1,199/1,200. The controls spec covers Project and Add sheets, the closed/medium/expanded Inspector and Section Order, the non-modal Mixer and routing, promoted tablet rehearsal controls, Tools, the contextual selection bar and long reference lists. Check engine-specific drag, focus, audio and virtual-keyboard behavior on a physical phone or tablet; browser emulation cannot prove touch or audio hardware behavior. Review changed `editor-*`, `arrangement-*`, `tracks-toast-*` and `live-*` baselines at 768 and 390 pixels; desktop 1440 baselines should remain unchanged.
 
 ### Project history
 

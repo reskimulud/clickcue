@@ -1,4 +1,5 @@
 import RehearsalControls from './RehearsalControls';
+import { ZOOM_MAX, ZOOM_MIN } from './zoom';
 import { MenuButton, useCommands } from './EditorCommands';
 import type { Song } from '@/lib/types';
 import { formatTime, type Timeline } from '@/lib/timeline';
@@ -14,9 +15,6 @@ import type { StudioEntries } from '../account/AccountControls';
 import type { Cues } from '../hooks/useCues';
 import type { Playback } from '../hooks/usePlayback';
 
-const MIN_PX_PER_SECOND = 16;
-const MAX_PX_PER_SECOND = 160;
-
 export default function Transport({
   song,
   playback,
@@ -27,6 +25,7 @@ export default function Transport({
   files,
   library,
   tt,
+  onInspectorToggle,
 }: {
   song: Song;
   playback: Playback;
@@ -37,6 +36,7 @@ export default function Transport({
   files: ProjectFiles;
   library: StudioEntries['library'];
   tt: Translate;
+  onInspectorToggle?: () => void;
 }) {
   const { run, enabled } = useCommands();
   const { playhead, playing, toggleEditorPlayback } = playback;
@@ -59,7 +59,7 @@ export default function Transport({
         aria-label={tt('aria.project-inspector')}
         aria-expanded={inspectorOpen}
         aria-controls="inspector"
-        onClick={() => setInspectorOpen(!inspectorOpen)}
+        onClick={() => (onInspectorToggle ? onInspectorToggle() : setInspectorOpen(!inspectorOpen))}
       >
         <UiIcon name="inspector" size={20} />
       </button>
@@ -137,11 +137,11 @@ export default function Transport({
         <span>{tt('transport.zoom')}</span>
         <input
           type="range"
-          min={MIN_PX_PER_SECOND}
-          max={MAX_PX_PER_SECOND}
+          min={ZOOM_MIN}
+          max={ZOOM_MAX}
           step={4}
           value={pxPerSecond}
-          style={rangeFill(pxPerSecond, MIN_PX_PER_SECOND, MAX_PX_PER_SECOND)}
+          style={rangeFill(pxPerSecond, ZOOM_MIN, ZOOM_MAX)}
           onChange={(event) => setPxPerSecond(Number(event.target.value))}
           aria-label={tt('aria.zoom')}
         />

@@ -4,6 +4,7 @@ import {
   button,
   demoFile,
   enterLive,
+  enterEditor,
   openDemo,
   studio,
   timelineAction,
@@ -75,6 +76,42 @@ test('@mobile File handles cancel and same-file reopen, and title edits stay gro
   page,
 }) => {
   await openDemo(page);
+  const compact = page.locator('.compact-title-btn');
+  if (await compact.isVisible().catch(() => false)) {
+    const titleButton = compact;
+    await titleButton.click();
+    const title = page.getByLabel('Song title');
+    const original = await title.inputValue();
+    await title.fill('x'.repeat(119));
+    await title.pressSequentially('??');
+    await title.press('Enter');
+    await expect(title).toHaveValue('x'.repeat(119) + '?');
+    await title.press('Tab');
+    await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(titleButton).toBeFocused();
+    await page.keyboard.press('Control+z');
+    await expect(page.locator('.compact-title-text')).toHaveText(original);
+    await page.keyboard.press('Control+Shift+z');
+    await expect(page.locator('.compact-title-text')).toHaveText('x'.repeat(119) + '?');
+    async function pick(files: string | string[]) {
+      await titleButton.click();
+      const picker = page.waitForEvent('filechooser');
+      await page.getByRole('dialog').getByRole('button', { name: 'Open .mcue' }).click();
+      await (await picker).setFiles(files);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(titleButton).toBeFocused();
+    }
+    await pick([]);
+    await expect(page.locator('.compact-title-text')).toHaveText('x'.repeat(119) + '?');
+    await pick(demoFile);
+    await expect(page.locator('.compact-title-text')).toHaveText(original);
+    await titleButton.click();
+    await page.getByLabel('Song title').fill('Again');
+    await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
+    await pick(demoFile);
+    await expect(page.locator('.compact-title-text')).toHaveText(original);
+    return;
+  }
   const title = page.getByLabel('Song title');
   const original = await title.inputValue();
   await title.fill('x'.repeat(119));
@@ -114,15 +151,35 @@ test('@mobile closing Inspector survives selection and Live, cue menu restores f
   page,
 }) => {
   await openDemo(page);
-  const toggle = button(page, 'Project inspector');
+  const compact = page.locator('.compact-title-btn');
   const inspector = page.locator('.inspector');
+  if (await compact.isVisible().catch(() => false)) {
+    const action = page.locator('[data-panel-action="inspector"]');
+    await expect(inspector).toBeHidden();
+    await page.locator('.cue-block').first().click();
+    await expect(inspector).toBeHidden();
+    await expect(action).toHaveClass(/has-selection/);
+    await enterLive(page);
+    await expect(button(page, 'File')).toHaveCount(0);
+    await enterEditor(page);
+    await expect(inspector).toBeHidden();
+    await action.click();
+    await expect(page.getByLabel(/Cue text/)).toBeVisible();
+    await button(page, 'Cue actions').press('Enter');
+    await page.getByRole('menuitem', { name: 'Cut' }).press('Enter');
+    await expect(page.locator('[data-panel-action="inspector"]')).toBeFocused();
+    await (await timelineAction(page, 'Paste at the playhead')).click();
+    await expect(page.locator('.cue-block')).toHaveCount(2);
+    return;
+  }
+  const toggle = button(page, 'Project inspector');
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await page.locator('.cue-block').first().click();
   await expect(inspector).toBeHidden();
   await enterLive(page);
   await expect(button(page, 'File')).toHaveCount(0);
-  await page.getByRole('tab', { name: 'Editor' }).click();
+  await enterEditor(page);
   await expect(inspector).toBeHidden();
   await toggle.click();
   await expect(page.getByLabel(/Cue text/)).toBeVisible();

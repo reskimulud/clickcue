@@ -1,4 +1,5 @@
 import type { Cue, ReferenceTrack } from '@/lib/types';
+import type { StudioLayoutKind } from '../hooks/useStudioLayout';
 import { cueBlockWidth, type Timeline } from '@/lib/timeline';
 import type { Waveforms } from '../hooks/useWaveforms';
 
@@ -10,6 +11,32 @@ export const REF_LANE_HEIGHT = 52;
 export const REF_LIST_MAX_HEIGHT = REF_LANE_HEIGHT * 3;
 export const CUE_ROW_STEP = 48;
 
+export function trackMetrics(layout: StudioLayoutKind = 'wide') {
+  if (layout === 'tablet')
+    return {
+      ruler: RULER_HEIGHT,
+      click: 68,
+      refGroup: REF_GROUP_HEIGHT,
+      ref: 68,
+      rowStep: CUE_ROW_STEP,
+    };
+  if (layout === 'phone' || layout === 'landscape')
+    return {
+      ruler: RULER_HEIGHT,
+      click: 56,
+      refGroup: REF_GROUP_HEIGHT,
+      ref: 56,
+      rowStep: CUE_ROW_STEP,
+    };
+  return {
+    ruler: RULER_HEIGHT,
+    click: CLICK_LANE_HEIGHT,
+    refGroup: REF_GROUP_HEIGHT,
+    ref: REF_LANE_HEIGHT,
+    rowStep: CUE_ROW_STEP,
+  };
+}
+
 export function getTrackLayout(
   timeline: Timeline,
   references: ReferenceTrack[],
@@ -17,7 +44,9 @@ export function getTrackLayout(
   cueDurations: Record<string, number>,
   pxPerSecond: number,
   placeholder: string,
+  layout: StudioLayoutKind = 'wide',
 ) {
+  const metrics = trackMetrics(layout);
   const totalDuration = timeline.duration;
   const referenceEnd = references.reduce(
     (end, track) => Math.max(end, track.offset + (waveforms[track.sha256]?.duration ?? 0)),
@@ -45,20 +74,17 @@ export function getTrackLayout(
     cueRowEnds[row] = left + width;
     cueItems.push({ time: entry.time, cue: entry.cue, left, width, row });
   }
-  const cueLaneHeight = Math.max(1, cueRowEnds.length) * CUE_ROW_STEP + 6;
+  const cueLaneHeight = Math.max(1, cueRowEnds.length) * metrics.rowStep + 6;
   const fixedTrackHeight =
-    RULER_HEIGHT + CLICK_LANE_HEIGHT + cueLaneHeight + DIVIDER_HEIGHT + REF_GROUP_HEIGHT;
-  const refListHeight = Math.min(
-    REF_LIST_MAX_HEIGHT,
-    Math.max(1, references.length) * REF_LANE_HEIGHT,
-  );
+    metrics.ruler + metrics.click + cueLaneHeight + DIVIDER_HEIGHT + metrics.refGroup;
+  const refListHeight = Math.min(metrics.ref * 3, Math.max(1, references.length) * metrics.ref);
   const cueEndPx = cueItems.reduce((end, item) => Math.max(end, item.left + item.width), 0);
   const contentWidth = Math.max(
     320,
     Math.max(totalDuration * pxPerSecond, referenceEnd * pxPerSecond, cueEndPx) + 80,
   );
 
-  return { cueItems, cueLaneHeight, fixedTrackHeight, refListHeight, contentWidth };
+  return { cueItems, cueLaneHeight, fixedTrackHeight, refListHeight, contentWidth, metrics };
 }
 
 export type TrackLayout = ReturnType<typeof getTrackLayout>;

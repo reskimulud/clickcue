@@ -1,6 +1,15 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page, Locator } from '@playwright/test';
-import { button, expect, test, openDemo, studio, enterLive } from './fixtures';
+import {
+  button,
+  expect,
+  test,
+  openDemo,
+  studio,
+  enterLive,
+  setLocale,
+  ensureInspector,
+} from './fixtures';
 
 const item = (page: Page, name: string) => page.getByRole('menuitem', { name, exact: true });
 const menu = (page: Page) => page.getByRole('menu');
@@ -149,8 +158,10 @@ test('@a11y @mobile touch actions, viewport bounds and Indonesian help', async (
   const tap = (target: Locator) => (info.project.use.hasTouch ? target.tap() : target.click());
   if (info.project.use.hasTouch) await page.setViewportSize({ width: 320, height: 568 });
   await openDemo(page);
-  await page.locator('.studio-header select').selectOption('id');
+  await setLocale(page, 'id');
+  const compact = (await page.locator('.compact-more').count()) > 0;
   await tap(cues(page).first());
+  if (compact) await ensureInspector(page);
   await tap(button(page, 'Aksi cue'));
   await expect(menu(page)).toHaveAccessibleName('Aksi cue');
   await inside(page);
@@ -158,24 +169,32 @@ test('@a11y @mobile touch actions, viewport bounds and Indonesian help', async (
   await info.attach('Cue menu', { body: await page.screenshot(), contentType: 'image/png' });
   await tap(item(page, 'Duplikat'));
   await expect(cues(page)).toHaveCount(3);
-  await tap(button(page, 'Aksi timeline'));
-  await inside(page);
-  await tap(item(page, 'Pintasan keyboard'));
+  if (compact) {
+    const more = page.locator('.compact-more');
+    await tap(more);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await tap(button(page, 'Pintasan keyboard'));
+  } else {
+    await tap(button(page, 'Aksi timeline'));
+    await inside(page);
+    await tap(item(page, 'Pintasan keyboard'));
+  }
   const help = page.getByRole('dialog', { name: 'Pintasan keyboard' });
   const mac = await page.evaluate(() => /Mac|iPad|iPhone/.test(navigator.platform));
   await expect(help).toContainText(mac ? '⌘⇧Z' : 'Ctrl+Shift+Z');
   await inside(page);
   await scan(page);
   await info.attach('Shortcut help', { body: await page.screenshot(), contentType: 'image/png' });
-  await tap(button(page, 'Tutup'));
-  await expect(button(page, 'Aksi timeline')).toBeFocused();
+  await tap(help.getByRole('button', { name: 'Tutup', exact: true }));
+  if (compact) await expect(page.locator('.compact-more')).toBeFocused();
+  else await expect(button(page, 'Aksi timeline')).toBeFocused();
   const ruler = page.locator('.arrange-ruler');
   const position = { x: 8, y: 8 };
   if (info.project.use.hasTouch) await ruler.tap({ position });
   else await ruler.click({ position });
   await tap(button(page, 'Aksi bagian'));
   await inside(page);
-  await tap(button(page, 'Tutup'));
+  await tap(page.getByRole('dialog').getByRole('button', { name: 'Tutup', exact: true }));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     page.viewportSize()!.width,
   );
@@ -208,12 +227,21 @@ test('Mac hints, help focus and outside dismissal at a narrow height', async ({ 
   );
   await page.setViewportSize({ width: 768, height: 300 });
   await openDemo(page);
-  const help = button(page, 'Help');
-  await help.click();
-  await button(page, 'Keyboard shortcuts').click();
-  await expect(page.getByRole('dialog')).toContainText('⌘⇧Z');
-  await page.keyboard.press('Escape');
-  await expect(help).toBeFocused();
+  if (await page.locator('.compact-more').count()) {
+    const more = page.locator('.compact-more');
+    await more.click();
+    await button(page, 'Keyboard shortcuts').click();
+    await expect(page.getByRole('dialog')).toContainText('⌘⇧Z');
+    await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
+  } else {
+    const help = button(page, 'Help');
+    await help.click();
+    await button(page, 'Keyboard shortcuts').click();
+    await expect(page.getByRole('dialog')).toContainText('⌘⇧Z');
+    await page.keyboard.press('Escape');
+    await expect(help).toBeFocused();
+  }
   const first = cues(page).first();
   await first.press('Shift+F10');
   await inside(page);

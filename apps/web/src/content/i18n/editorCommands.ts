@@ -1,5 +1,6 @@
 export const en = {
   'commands.timeline': 'Timeline actions',
+  'commands.more': 'More',
   'commands.section': 'Section actions',
   'commands.cue': 'Cue actions',
   'commands.up': 'Move up',
@@ -22,6 +23,7 @@ export const en = {
 };
 export const id = {
   'commands.timeline': 'Aksi timeline',
+  'commands.more': 'Lainnya',
   'commands.section': 'Aksi bagian',
   'commands.cue': 'Aksi cue',
   'commands.up': 'Pindah ke atas',

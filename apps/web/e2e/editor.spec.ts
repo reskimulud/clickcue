@@ -9,11 +9,17 @@ import {
   button,
   demo,
   enterLive,
+  enterEditor,
+  addAction,
+  ensureInspector,
+  openTools,
+  closeTools,
 } from './fixtures';
 
 test('@smoke @mobile edit a section, seek and add a cue', async ({ page }) => {
   await studio(page);
-  await button(page, '+ Section').click();
+  await addAction(page, '+ Section');
+  await ensureInspector(page);
   await page.getByLabel('Section name').fill('Bridge');
   await page.locator('#section-bpm').fill('90');
   await page.getByLabel('Numerator').selectOption('3');
@@ -22,7 +28,7 @@ test('@smoke @mobile edit a section, seek and add a cue', async ({ page }) => {
   await expect(page.locator('.transport-time')).toHaveText('0:00 / 0:28');
   await page.locator('.arrange-ruler').click({ position: { x: 80, y: 10 } });
   await expect(page.locator('.transport-time')).toHaveText('0:02 / 0:28');
-  await button(page, '+ Cue at playhead').click();
+  await addAction(page, '+ Cue at playhead');
   await expect(page.locator('.cue-block-meta')).toHaveText('2.1');
 });
 
@@ -125,23 +131,30 @@ test('show a useful error when voice generation is unavailable', async ({ page }
 
 test('@mobile preserve the selected section, zoom and mixer across Live Mode', async ({ page }) => {
   await studio(page);
-  await button(page, '+ Section').click();
+  await addAction(page, '+ Section');
+  await ensureInspector(page);
   await page.getByLabel('Section name').fill('Solo');
   await button(page, 'Increase BPM').click();
   await button(page, 'Decrease number of bars').click();
+  if (await page.locator('[data-panel-action="tools"]').count()) await openTools(page);
   const zoom = page.getByLabel('Timeline zoom');
   await zoom.press('End');
+  if (await page.locator('.tools-panel').count()) await closeTools(page);
   const mute = page.locator('.track-head-click .mute-btn');
   await mute.click();
   await enterLive(page);
-  await page.getByRole('tab', { name: 'Editor' }).click();
+  await enterEditor(page);
+  await ensureInspector(page);
   await expect(page.getByLabel('Section name')).toHaveValue('Solo');
   await expect(page.locator('#section-bpm')).toHaveValue('121');
   await expect(page.locator('#section-bars')).toHaveValue('3');
-  await expect(zoom).toHaveValue('160');
+  if (await page.locator('[data-panel-action="tools"]').count()) await openTools(page);
+  await expect(page.getByLabel('Timeline zoom')).toHaveValue('160');
+  if (await page.locator('.tools-panel').count()) await closeTools(page);
   await expect(mute).toHaveAttribute('aria-pressed', 'true');
   page.once('dialog', (d) => d.accept());
   await fileAction(page, 'New');
+  await ensureInspector(page);
   await expect(mute).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByLabel('Section name')).toHaveCount(0);
   await expect(page.locator('.ruler-section-name')).toHaveCount(1);

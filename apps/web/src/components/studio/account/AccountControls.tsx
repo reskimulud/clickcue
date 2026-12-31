@@ -1,77 +1,109 @@
 import { useState, type ReactNode } from 'react';
-import DraftReview from '@/components/assistants/DraftReview';
-import ShareButton from '@/components/sharing/ShareDialog';
+import StudioTrigger from './AccountTrigger';
 import type { CloudActions } from './CloudPanel';
 import AccountPage, { type Destination } from './AccountPage';
 import StudioMenu from '../StudioMenu';
 import { SongTitle } from '../StudioHeader';
 import { hasVersionHistory, type Detail } from './CloudPanel';
+import { buildProjectEntry, LiveStatus, ProjectActions, SyncBadge } from './AccountProject';
 import type { Locale } from '@/lib/i18n';
 import { UiIcon } from '../StudioIcons';
 import { useAccount } from '../hooks/useAccount';
 import type { StudioProject } from '../hooks/useProject';
 import type { Translate } from '../types';
+import { songActions, type StudioEntries } from './accountEntries';
+export type { StudioProjectEntry, StudioEntries } from './accountEntries';
 
-export type StudioEntries = {
-  avatar?: ReactNode;
-  title?: ReactNode;
-  liveStatus?: ReactNode;
-  library?: (button: HTMLButtonElement) => void;
-};
 type Props = {
   duration: number;
   children: (entries: StudioEntries) => ReactNode;
   tt: Translate;
   state: StudioProject;
   changeLocale: (locale: Locale) => void;
+  compact?: boolean;
 } & Omit<CloudActions, 'close'>;
 
-function songActions(
-  { sync, syncStatus, history }: StudioProject,
-  openCloud: CloudActions['openCloud'],
+function destinationsFor(sync: StudioProject['sync']): Destination[] {
+  const destinations: Destination[] = [];
+  if (sync) destinations.push('library');
+  if (process.env.CLICKCUE_MCP === 'on') destinations.push('assistants');
+  destinations.push('settings');
+  return destinations;
+}
+
+function accountLinks(
+  destinations: Destination[],
+  busy: boolean,
+  page: boolean,
+  selected: Destination,
+  tt: Translate,
+  navigate: (next: Destination) => void,
 ) {
-  const eligible = !!sync && !!openCloud && !['off', 'setupFailed', 'removed'].includes(syncStatus);
-  return {
-    drafts: eligible && process.env.CLICKCUE_MCP === 'on' && !history.dragging,
-    share: eligible && process.env.CLICKCUE_SHARING === 'on',
+  const icons = { library: 'waveform', assistants: 'link', settings: 'pencil' } as const;
+  return destinations.map((key) => (
+    <button
+      type="button"
+      key={key}
+      disabled={busy}
+      aria-current={page && selected === key ? 'page' : undefined}
+      onClick={() => navigate(key)}
+    >
+      <UiIcon name={icons[key]} size={20} />
+      {tt('account.' + key)}
+    </button>
+  ));
+}
+
+function projectCheck(
+  status: StudioProject['syncStatus'] | undefined,
+  popup: HTMLButtonElement | 'song' | undefined,
+  setPopup: (value: HTMLButtonElement | 'song' | undefined) => void,
+  check: () => void,
+) {
+  if (!status && popup !== 'song') return undefined;
+  return () => {
+    setPopup('song');
+    check();
   };
 }
 
-function StudioTrigger({
-  account,
+function AccountMenu({
+  menu,
+  user,
+  checking,
+  title,
+  close,
   tt,
-  avatar,
-  enter,
-  expanded,
+  links,
+  signOut,
 }: {
-  account: ReturnType<typeof useAccount>;
+  menu?: HTMLButtonElement;
+  user: { id: string; email: string } | null;
+  checking: boolean;
+  title: string;
+  close: () => void;
   tt: Translate;
-  avatar?: string;
-  enter: (button: HTMLButtonElement) => void;
-  expanded: boolean;
+  links: ReactNode;
+  signOut: ReactNode;
 }) {
-  const { session, user } = account;
-  const checking = session === 'checking';
-  const title = tt('account.title');
-
+  if (!menu) return null;
+  if (!user && !checking) return null;
   return (
-    <button
-      type="button"
-      className="btn subtle small account-trigger"
-      aria-haspopup="dialog"
-      aria-expanded={expanded}
-      data-active={!!user}
-      title={title}
-      aria-label={user ? title : undefined}
-      aria-disabled={checking}
-      onClick={checking ? undefined : (event) => enter(event.currentTarget)}
-    >
-      {checking ? (
-        <span role="status">{tt('account.checking')}</span>
-      ) : (
-        (avatar ?? tt(session === 'signedOut' ? 'account.signIn' : 'account.title'))
-      )}
-    </button>
+    <StudioMenu anchor={menu} checking={checking} title={title} close={close}>
+      <div className="command-body" key={user?.id}>
+        {checking ? (
+          <span role="status">{tt('account.checking')}</span>
+        ) : (
+          user && (
+            <>
+              <strong>{user.email}</strong>
+              {links}
+              {signOut}
+            </>
+          )
+        )}
+      </div>
+    </StudioMenu>
   );
 }
 
@@ -81,22 +113,20 @@ export default function AccountControls({
   changeLocale,
   duration,
   children,
+  compact = false,
   ...cloud
 }: Props) {
-  const { sync, syncStatus, project } = state;
+  const { sync, syncStatus } = state;
   const account = useAccount(state.flushSave, sync);
-  const { user, message, busy, session } = account;
-  const destinations: Destination[] = [];
-  if (sync) destinations.push('library');
-  if (process.env.CLICKCUE_MCP === 'on') destinations.push('assistants');
-  destinations.push('settings');
+  const { user, message, busy } = account;
+  const destinations = destinationsFor(sync);
   const [selected, select] = useState<Destination>(destinations[0]);
   const [detail, setDetail] = useState<Detail>();
   const [page, setPage] = useState(Boolean(message));
   const [popup, setPopup] = useState<HTMLButtonElement | 'song'>();
   const menu = popup === 'song' ? undefined : popup;
   const status = sync && user ? syncStatus : undefined;
-  const checking = session === 'checking';
+  const checking = account.session === 'checking';
   // Keep a failed entry on the account page even if the network recovers.
   if (popup && !checking && !user) {
     setPopup(undefined);
@@ -136,19 +166,7 @@ export default function AccountControls({
     account.check();
   }
   const avatar = user?.email.slice(0, 1).toUpperCase();
-  const icons = { library: 'waveform', assistants: 'link', settings: 'pencil' } as const;
-  const links = destinations.map((key) => (
-    <button
-      type="button"
-      key={key}
-      disabled={busy}
-      aria-current={page && selected === key ? 'page' : undefined}
-      onClick={() => navigate(key)}
-    >
-      <UiIcon name={icons[key]} size={20} />
-      {tt('account.' + key)}
-    </button>
-  ));
+  const links = accountLinks(destinations, busy, page, selected, tt, navigate);
   const signOut = (
     <button
       type="button"
@@ -163,76 +181,64 @@ export default function AccountControls({
     </button>
   );
   const title = tt('account.title');
+  const syncText = status ? tt('sync.' + status) : undefined;
+  const check = projectCheck(status, popup, setPopup, account.check);
+  const project = buildProjectEntry({
+    state,
+    user,
+    session: account.session,
+    sync,
+    syncStatus,
+    status,
+    checking,
+    check,
+    dismiss: () => setPopup(undefined),
+    library,
+    openCloud: cloud.openCloud,
+    locale: cloud.locale,
+    drafts,
+    share,
+    tt,
+    retry: account.check,
+  });
+  const hasHistory = cloud.openCloud ? hasVersionHistory(syncStatus) : false;
+  const projectActions = (dismiss: () => void, button: HTMLButtonElement) => (
+    <ProjectActions
+      synchronizing={!!user && !!sync}
+      syncStatus={syncStatus}
+      openCloud={cloud.openCloud}
+      hasHistory={hasHistory}
+      drafts={drafts}
+      share={share}
+      state={state}
+      user={user}
+      sync={sync}
+      locale={cloud.locale}
+      tt={tt}
+      dismiss={dismiss}
+      library={library}
+      button={button}
+    />
+  );
+  const syncBadge = <SyncBadge status={status} syncStatus={syncStatus} syncText={syncText} />;
   return (
     <>
       {children({
         avatar: <StudioTrigger {...{ account, tt, avatar, enter }} expanded={page || !!menu} />,
-        liveStatus: status && (
-          <span className="song-status" data-sync={syncStatus} role="status">
-            <UiIcon name={syncStatus === 'synced' ? 'check' : 'info'} size={18} />
-            {tt('sync.' + syncStatus)}
-          </span>
-        ),
+        liveStatus: status && <LiveStatus syncStatus={syncStatus} tt={tt} />,
         library: status ? library : undefined,
-        title: (
+        syncBadge,
+        project,
+        title: !compact && (
           <SongTitle
             state={state}
             duration={duration}
             status={status}
             checking={popup === 'song' && checking}
-            check={
-              status || popup === 'song'
-                ? () => {
-                    setPopup('song');
-                    account.check();
-                  }
-                : undefined
-            }
+            check={check}
             dismiss={() => setPopup(undefined)}
           >
-            {(dismiss, button) =>
-              user &&
-              sync && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      dismiss();
-                      library(button, 'sync');
-                    }}
-                  >
-                    <UiIcon name="swap" size={18} />
-                    {tt(
-                      syncStatus === 'off' || syncStatus === 'setupFailed'
-                        ? 'sync.enable'
-                        : 'sync.manage',
-                    )}
-                  </button>
-                  {cloud.openCloud && hasVersionHistory(syncStatus) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        dismiss();
-                        library(button, 'history');
-                      }}
-                    >
-                      <UiIcon name="stopwatch" size={18} />
-                      {tt('cloud.history')}
-                    </button>
-                  )}
-                  {drafts && (
-                    <DraftReview
-                      key={project.id}
-                      state={state}
-                      owner={user.id}
-                      locale={cloud.locale}
-                      tt={tt}
-                    />
-                  )}
-                  {share && <ShareButton key={'share-' + project.id} sync={sync} />}
-                </>
-              )
-            }
+            {(dismiss, button) => projectActions(dismiss, button)}
           </SongTitle>
         ),
       })}
@@ -256,28 +262,16 @@ export default function AccountControls({
           retry={account.check}
         />
       )}
-      {menu && (user || checking) && (
-        <StudioMenu
-          anchor={menu}
-          checking={checking}
-          title={title}
-          close={() => setPopup(undefined)}
-        >
-          <div className="command-body" key={user?.id}>
-            {checking ? (
-              <span role="status">{tt('account.checking')}</span>
-            ) : (
-              user && (
-                <>
-                  <strong>{user.email}</strong>
-                  {links}
-                  {signOut}
-                </>
-              )
-            )}
-          </div>
-        </StudioMenu>
-      )}
+      <AccountMenu
+        menu={menu}
+        user={user}
+        checking={checking}
+        title={title}
+        close={() => setPopup(undefined)}
+        tt={tt}
+        links={links}
+        signOut={signOut}
+      />
     </>
   );
 }

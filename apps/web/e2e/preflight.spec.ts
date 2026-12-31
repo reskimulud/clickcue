@@ -10,6 +10,7 @@ import {
   pulse,
   demo,
   drums,
+  setLocale,
 } from './fixtures';
 import { buildMcue } from '../src/lib/mcue';
 import { AxeBuilder } from '@axe-core/playwright';
@@ -47,7 +48,7 @@ test('@mobile @a11y preflight checks all audio silently and navigates to disconn
   await pick(page, 'Connect file', drums);
   await expect(page.locator('.waveform-canvas')).toBeVisible();
   await enterLive(page);
-  await page.locator('.lang-toggle select').selectOption('id');
+  await setLocale(page, 'id');
   const check = button(page, 'Periksa audio');
   if (info.project.use.hasTouch) await check.tap();
   else await check.press('Enter');

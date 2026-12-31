@@ -3,14 +3,9 @@ import type { Song } from '@/lib/types';
 import type { Timeline } from '@/lib/timeline';
 import type { Translate } from '../types';
 import type { EditorState } from '../hooks/useEditor';
-import {
-  RULER_HEIGHT,
-  DIVIDER_HEIGHT,
-  REF_GROUP_HEIGHT,
-  REF_LANE_HEIGHT,
-  getTrackLayout,
-} from './trackLayout';
-import LevelMeter from './LevelMeter';
+import { DIVIDER_HEIGHT, getTrackLayout } from './trackLayout';
+import MasterMeter from './MasterMeter';
+import type { StudioLayoutKind } from '../hooks/useStudioLayout';
 import type { CueCommands } from '../hooks/useCueClipboard';
 import TrackHeads from './TrackHeads';
 import Ruler from './Ruler';
@@ -31,6 +26,7 @@ export default function Arrangement({
   mixer,
   tracks,
   cues,
+  layout,
   tt,
 }: {
   commands: CueCommands;
@@ -41,8 +37,10 @@ export default function Arrangement({
   mixer: Mixer;
   tracks: References;
   cues: Cues;
+  layout: StudioLayoutKind;
   tt: Translate;
 }) {
+  const compact = layout !== 'wide' && layout !== 'compact';
   const { selection, setSelection, pxPerSecond } = editor;
   const { peaks } = tracks;
   const { cueDurations } = cues;
@@ -55,12 +53,20 @@ export default function Arrangement({
   const drag = useTrackDrag(timeline, pxPerSecond, setSelection, playback, cues, tracks);
   const playheadLeft = Math.min(playhead, timeline.duration) * pxPerSecond;
   const placeholder = tt('arrange.cue-empty-placeholder');
-  const layout = useMemo(
+  const trackLayout = useMemo(
     () =>
-      getTrackLayout(timeline, references, peaks.waveforms, cueDurations, pxPerSecond, placeholder),
-    [timeline, references, peaks.waveforms, cueDurations, pxPerSecond, placeholder],
+      getTrackLayout(
+        timeline,
+        references,
+        peaks.waveforms,
+        cueDurations,
+        pxPerSecond,
+        placeholder,
+        layout,
+      ),
+    [timeline, references, peaks.waveforms, cueDurations, pxPerSecond, placeholder, layout],
   );
-  const { fixedTrackHeight, refListHeight, contentWidth, cueLaneHeight } = layout;
+  const { fixedTrackHeight, refListHeight, contentWidth, cueLaneHeight, metrics } = trackLayout;
   useEffect(() => {
     if (!playing) return;
     const el = arrangeScrollRef.current;
@@ -75,10 +81,11 @@ export default function Arrangement({
     <section className="panel arrange-panel" aria-label={tt('aria.arrangement')}>
       <div
         className="arrange-grid"
+        data-layout={layout}
         style={
           {
             '--fixed-track-height': `${fixedTrackHeight}px`,
-            '--ref-lane-height': `${REF_LANE_HEIGHT}px`,
+            '--ref-lane-height': `${metrics.ref}px`,
             '--ref-list-height': `${refListHeight}px`,
           } as CSSProperties
         }
@@ -91,6 +98,8 @@ export default function Arrangement({
           cueLaneHeight={cueLaneHeight}
           refHeadsScrollRef={refHeadsScrollRef}
           refLanesScrollRef={refLanesScrollRef}
+          compact={compact}
+          metrics={metrics}
           tt={tt}
         />
         <div className="arrange-scroll" ref={arrangeScrollRef}>
@@ -102,11 +111,12 @@ export default function Arrangement({
               selection={selection}
               pxPerSecond={pxPerSecond}
               handleRulerClick={drag.handleRulerClick}
+              metrics={metrics}
               tt={tt}
             />
             <CueLane
               sections={song.sections}
-              layout={layout}
+              layout={trackLayout}
               commands={commands}
               hasAudio={cues.hasAudio}
               drag={drag}
@@ -117,7 +127,7 @@ export default function Arrangement({
               style={{ height: DIVIDER_HEIGHT }}
               aria-hidden="true"
             />
-            <div style={{ height: REF_GROUP_HEIGHT }} aria-hidden="true" />
+            <div style={{ height: metrics.refGroup }} aria-hidden="true" />
 
             <ReferenceLanes
               references={references}
@@ -129,32 +139,16 @@ export default function Arrangement({
               drag={drag}
               refHeadsScrollRef={refHeadsScrollRef}
               refLanesScrollRef={refLanesScrollRef}
+              metrics={metrics}
               tt={tt}
             />
             <div className="playhead" style={{ left: playheadLeft }} aria-hidden="true" />
           </div>
         </div>
 
-        <div className="master-meter" aria-label={tt('aria.master-level')}>
-          <div className="master-head" style={{ height: RULER_HEIGHT }}>
-            {tt('arrange.master-db')}
-          </div>
-          <div className="master-body">
-            <LevelMeter
-              engineRef={engineRef}
-              source="master"
-              active={playback.status === 'playing'}
-              vertical
-            />
-            <div className="master-scale" aria-hidden="true">
-              <span>0</span>
-              <span>−12</span>
-              <span>−24</span>
-              <span>−48</span>
-              <span>−60</span>
-            </div>
-          </div>
-        </div>
+        {!compact && (
+          <MasterMeter engineRef={engineRef} active={playback.status === 'playing'} tt={tt} />
+        )}
       </div>
     </section>
   );

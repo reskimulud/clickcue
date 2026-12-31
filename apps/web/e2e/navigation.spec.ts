@@ -4,7 +4,10 @@ test('@smoke @mobile open Studio and return to the landing page', async ({ page 
   await page.goto('/');
   await expect(page.locator('h1')).toContainText('Stay on beat.');
   await page.locator('.lp-header a[href="/studio"]').click();
-  await expect(page.getByLabel('Song title')).toHaveValue('New Song');
+  await expect(page.locator('main.studio')).toBeVisible();
+  const title = page.getByLabel('Song title');
+  if (await title.count()) await expect(title).toHaveValue('New Song');
+  else await expect(page.locator('.compact-title-text')).toHaveText('New Song');
   await page.locator('.brand').click();
   await expect(page).toHaveURL('/');
 });
@@ -101,7 +104,10 @@ test('@mobile demo loads only on play, reuses audio and hands off to video', asy
   await page.locator('.demo-play').click();
   await expect.poll(mix).toHaveLength(4);
   await page.locator('.lp-header a[href="/studio"]').click();
-  await expect(page.getByLabel('Song title')).toBeVisible();
+  await expect(page.locator('main.studio')).toBeVisible();
+  const title = page.getByLabel('Song title');
+  if (await title.count()) await expect(title).toBeVisible();
+  else await expect(page.locator('.compact-title-btn')).toBeVisible();
   await expect.poll(mix).toEqual([]);
   expect(audio.sort()).toEqual(['/demo/sound-check.mcue', '/demo/stage-drums.wav']);
 });
