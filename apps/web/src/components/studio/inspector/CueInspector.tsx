@@ -1,9 +1,7 @@
 import { formatBeat } from '@/lib/timeline';
-import { useCommands } from '../editor/EditorCommands';
 import { MAX_CUE_CHARS, TICKS_PER_BEAT, type Cue, type Section } from '@/lib/types';
 import type { Translate } from '../types';
 import { numberOr, rangeFill } from '../controls';
-import { UiIcon } from '../StudioIcons';
 import type { Cues } from '../hooks/useCues';
 
 const LANGUAGE_OPTIONS = [
@@ -25,7 +23,6 @@ export default function CueInspector({
   cues: Cues;
   tt: Translate;
 }) {
-  const { run } = useCommands();
   const { hasAudio, rendering, previewingId, generateCue, previewCue, updateCue } = cues;
   const selectedCueSection = sections.find((section) => section.id === selectedCue.sectionId);
 
@@ -154,10 +151,6 @@ export default function CueInspector({
           disabled={broken || !hasAudio(selectedCue)}
         >
           {previewingId === selectedCue.id ? tt('inspector.playing') : tt('inspector.play-cue')}
-        </button>
-        <button type="button" className="btn danger-soft small" onClick={() => run('delete')}>
-          <UiIcon name="trash" size={14} />
-          {tt('inspector.delete-cue')}
         </button>
       </div>
 

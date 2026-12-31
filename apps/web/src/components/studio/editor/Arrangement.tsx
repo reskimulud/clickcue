@@ -12,8 +12,6 @@ import {
 } from './trackLayout';
 import LevelMeter from './LevelMeter';
 import type { CueCommands } from '../hooks/useCueClipboard';
-import CueSelectionToolbar from './CueSelectionToolbar';
-import Transport from './Transport';
 import TrackHeads from './TrackHeads';
 import Ruler from './Ruler';
 import CueLane from './CueLane';
@@ -45,7 +43,7 @@ export default function Arrangement({
   cues: Cues;
   tt: Translate;
 }) {
-  const { selection, setSelection, pxPerSecond, setPxPerSecond } = editor;
+  const { selection, setSelection, pxPerSecond } = editor;
   const { peaks } = tracks;
   const { cueDurations } = cues;
   const arrangeScrollRef = useRef<HTMLDivElement | null>(null);
@@ -75,18 +73,6 @@ export default function Arrangement({
 
   return (
     <section className="panel arrange-panel" aria-label={tt('aria.arrangement')}>
-      <Transport
-        song={song}
-        playback={playback}
-        cues={cues}
-        timeline={timeline}
-        pxPerSecond={pxPerSecond}
-        setPxPerSecond={setPxPerSecond}
-        tt={tt}
-      />
-      {(song.cues.length > 0 || commands.canPaste || commands.selecting) && (
-        <CueSelectionToolbar commands={commands} tt={tt} />
-      )}
       <div
         className="arrange-grid"
         style={

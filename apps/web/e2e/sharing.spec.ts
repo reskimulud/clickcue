@@ -207,7 +207,7 @@ if (
     await expect(page).toHaveURL('/studio');
     await expect(title(page)).toHaveValue(demo.project.song.title);
     expect((await local(page)).song.id).not.toBe(demo.project.id);
-    await expect(button(page, 'Account')).toHaveAttribute('data-sync', 'off');
+    await expect(page.locator('.song-status')).toHaveAttribute('data-sync', 'off');
   });
 
   test('revoking during clip downloads prevents partial writes, and wrong or expired links reveal nothing', async ({

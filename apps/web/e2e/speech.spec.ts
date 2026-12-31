@@ -19,7 +19,7 @@ if (
     await openAccount(page);
     await button(page, 'Set up sync').click();
     await button(page, 'Sync this song').click();
-    await expect(page.getByText('Synced', { exact: true })).toBeVisible();
+    await expect(page.locator('.song-sync').getByText('Synced', { exact: true })).toBeVisible();
     const [project] = cloud.projects.values();
     const version = project.head;
     const section = cloud.versions.get(version)!.song.sections[0].id;
@@ -85,7 +85,7 @@ if (
         .getByRole('button', { name: 'Open song' })
         .click();
       await expect(device.getByRole('dialog')).toHaveCount(0);
-      await expect(button(device, 'Account')).toHaveAttribute('data-sync', 'synced');
+      await expect(device.locator('.song-status')).toHaveAttribute('data-sync', 'synced');
       expect(cloud.downloads).toEqual([hash]);
       await device.context().setOffline(true);
       await device.evaluate(() => {

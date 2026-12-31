@@ -83,7 +83,7 @@ async function setup(page: Page) {
   await openAccount(page);
   await button(page, 'Set up sync').click();
   await button(page, 'Sync this song').click();
-  await expect(page.getByText('Synced', { exact: true })).toBeVisible();
+  await expect(page.locator('.song-sync').getByText('Synced', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect.poll(() => saved(page)).toBe('Verse');
   return api;
@@ -179,7 +179,7 @@ if (
         await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
         await expect.poll(() => api.saves.length).toBe(3);
         expect(api.saves[2].song).toEqual(api.saves[0].song);
-        await expect(page.locator('.account-trigger')).toHaveAttribute('data-sync', 'synced');
+        await expect(page.locator('.song-status')).toHaveAttribute('data-sync', 'synced');
       },
     );
 

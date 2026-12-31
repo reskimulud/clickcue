@@ -116,13 +116,20 @@ function Songs({
   );
 }
 
-export default function CloudPanel(props: LibraryProps) {
+export type Detail = 'sync' | 'history';
+export function hasVersionHistory(status: SyncStatus) {
+  return status === 'synced' || status === 'update' || status === 'conflict';
+}
+
+export default function CloudPanel(props: LibraryProps & { detail?: Detail }) {
   const { status, tt, openCloud } = props;
-  const [review, setReview] = useState<Review>();
+  const [review, setReview] = useState<Review | undefined>(
+    props.detail === 'history' && openCloud && hasVersionHistory(status) ? 'history' : undefined,
+  );
   const prompt = status === 'conflict' || status === 'update';
   return (
     <>
-      <SyncPanel {...props}>
+      <SyncPanel {...props} initiallyOpen={props.detail === 'sync'}>
         {openCloud && prompt && (
           <button
             type="button"
@@ -134,7 +141,7 @@ export default function CloudPanel(props: LibraryProps) {
             {tt('cloud.review')}
           </button>
         )}
-        {openCloud && (prompt || status === 'synced') && (
+        {openCloud && hasVersionHistory(status) && (
           <button
             type="button"
             className="btn subtle"

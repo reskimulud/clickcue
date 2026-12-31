@@ -11,6 +11,7 @@ type Props = {
   title: string;
   tt: Translate;
   children: ReactNode;
+  initiallyOpen: boolean;
 };
 type Mode = 'manage' | 'enable' | 'stop' | 'delete';
 
@@ -34,13 +35,13 @@ function tone(status: SyncStatus) {
   }
 }
 
-export default function SyncPanel({ sync, status, title, tt, children }: Props) {
-  const [mode, setMode] = useState<Mode>();
+export default function SyncPanel({ sync, status, title, tt, children, initiallyOpen }: Props) {
   const [busy, setBusy] = useState(false);
   const previous = useRef<Mode | null>(null);
   const options = useRef<HTMLDivElement>(null);
   const canEnable = status === 'off' || status === 'setupFailed';
   const entry = canEnable ? 'enable' : 'manage';
+  const [mode, setMode] = useState<Mode | undefined>(initiallyOpen ? entry : undefined);
   const removed = status === 'removed';
 
   useLayoutEffect(() => {

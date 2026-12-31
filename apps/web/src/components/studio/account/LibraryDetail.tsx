@@ -1,6 +1,6 @@
 import type { Locale } from '@/lib/i18n';
 import type { SyncStatus } from '@/lib/songSync';
-import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useId, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import type { Translate } from '../types';
 
 type Props = {
@@ -20,7 +20,6 @@ export default function LibraryDetail({ heading, title, tt, sheet, busy, back, c
     const dialog = ref.current!;
     const account = dialog.closest('.account-page');
     const opener = document.activeElement;
-    dialog.showModal();
     return () => {
       dialog.close();
       // A resize may have moved the row, or a sync change may have removed its action.
@@ -32,7 +31,11 @@ export default function LibraryDetail({ heading, title, tt, sheet, busy, back, c
       target?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     };
   }, []);
-  useLayoutEffect(() => {
+  // Open after AccountPage has shown its own modal, including direct Studio entries.
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  useEffect(() => {
     ref.current?.querySelector<HTMLButtonElement>('[data-cancel]')?.focus();
   }, [heading]);
 

@@ -3,6 +3,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { parseMcue } from '../src/lib/mcue';
 import {
+  fileAction,
   test,
   expect,
   button,
@@ -25,7 +26,7 @@ async function open(page: Page) {
   await detail.getByRole('button', { name: 'Open song' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(title(page)).toHaveValue(demo.project.song.title);
-  await expect(button(page, 'Account')).toHaveAttribute('data-sync', 'synced');
+  await expect(page.locator('.song-status')).toHaveAttribute('data-sync', 'synced');
 }
 
 if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
@@ -47,19 +48,19 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
           cloud.offline.add(device);
           await title(device).fill(device === page ? 'Laptop' : 'Tablet');
           await wake(device);
-          await expect(button(device, 'Account')).toHaveAttribute('data-sync', 'waiting');
+          await expect(device.locator('.song-status')).toHaveAttribute('data-sync', 'waiting');
         }
         cloud.offline.delete(page);
         await wake(page);
-        await expect(button(page, 'Account')).toHaveAttribute('data-sync', 'synced');
+        await expect(page.locator('.song-status')).toHaveAttribute('data-sync', 'synced');
         const project = cloud.projects.get(demo.project.id)!;
         expect(project.title).toBe('Laptop');
         cloud.offline.delete(tablet);
         await wake(tablet);
-        await expect(button(tablet, 'Account')).toHaveAttribute('data-sync', 'conflict');
+        await expect(tablet.locator('.song-status')).toHaveAttribute('data-sync', 'conflict');
         await title(tablet).fill('Tablet final');
         await wake(tablet);
-        await expect(button(tablet, 'Account')).toHaveAttribute('data-sync', 'conflict');
+        await expect(tablet.locator('.song-status')).toHaveAttribute('data-sync', 'conflict');
         await openAccount(tablet);
         await button(tablet, 'Review versions').click();
         await button(tablet, choice).click();
@@ -71,7 +72,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
         await expect(tablet.locator('.notice[role="status"]')).toContainText(
           choice === 'Keep mine' ? 'Kept your version' : 'Project opened.',
         );
-        await expect(button(tablet, 'Account')).toHaveAttribute('data-sync', 'synced');
+        await expect(tablet.locator('.song-status')).toHaveAttribute('data-sync', 'synced');
         const expected =
           choice === 'Keep mine'
             ? 'Tablet final'
@@ -113,7 +114,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
           await expect(button(tablet, 'Download .mcue backup')).toBeVisible();
           await button(tablet, 'Restore as copy').click();
           await expect(title(tablet)).toHaveValue(unchosen);
-          await expect(button(tablet, 'Account')).toHaveAttribute('data-sync', 'off');
+          await expect(tablet.locator('.song-status')).toHaveAttribute('data-sync', 'off');
           expect(cloud.downloads).toHaveLength(4);
           await tablet.reload();
           await expect(title(tablet)).toHaveValue(unchosen);
@@ -142,13 +143,13 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     );
     await cloud.connect(second);
     await second.goto(page.url());
-    await expect(button(second, 'Account')).toHaveAttribute('data-sync', 'synced');
+    await expect(second.locator('.song-status')).toHaveAttribute('data-sync', 'synced');
     await title(page).fill('First tab');
     await wake(page);
-    await expect(button(page, 'Account')).toHaveAttribute('data-sync', 'synced');
+    await expect(page.locator('.song-status')).toHaveAttribute('data-sync', 'synced');
     await title(second).fill('Second tab');
     await wake(second);
-    await expect(button(second, 'Account')).toHaveAttribute('data-sync', 'conflict');
+    await expect(second.locator('.song-status')).toHaveAttribute('data-sync', 'conflict');
     expect(cloud.projects.get(demo.project.id)?.title).toBe('First tab');
     await expect(title(page)).toHaveValue('First tab');
     await expect(title(second)).toHaveValue('Second tab');
@@ -181,7 +182,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     project.title = 'Remote';
     cloud.versions.set(project.head, { ...before, song: { ...before.song, title: 'Remote' } });
     await wake(page);
-    await expect(button(page, 'Account')).toHaveAttribute('data-sync', 'update');
+    await expect(page.locator('.song-status')).toHaveAttribute('data-sync', 'update');
     await openAccount(page);
     await expect(button(page, 'Load update')).toHaveCount(0);
     await expect(button(page, 'Review versions')).toHaveCount(0);
@@ -245,10 +246,10 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     cloud.offline.delete(page);
     project.schema = 2;
     await wake(page);
-    await expect(trigger).toHaveAttribute('data-sync', 'outdated');
+    await expect(page.locator('.song-status')).toHaveAttribute('data-sync', 'outdated');
     cloud.projects.clear();
     await wake(page);
-    await expect(trigger).toHaveAttribute('data-sync', 'removed');
+    await expect(page.locator('.song-status')).toHaveAttribute('data-sync', 'removed');
     await openAccount(page, 'Pustaka', true);
     await button(page, 'Kelola sinkronisasi').click();
     await expect(button(page, 'Hentikan sinkronisasi')).toBeVisible();
@@ -382,7 +383,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     const cloud = server();
     await enable(page, cloud);
     page.once('dialog', (d) => d.accept());
-    await button(page, 'New').click();
+    await fileAction(page, 'New');
     await expect(title(page)).toHaveValue('New Song');
     await title(page).fill(demo.project.song.title);
     await openAccount(page);
@@ -415,7 +416,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     release();
     await button(page, 'Back to Studio').click();
     await expect(page.locator('.cue-block')).toHaveCount(0);
-    await expect(button(page, 'Account')).toHaveAttribute('data-sync', 'off');
+    await expect(page.locator('.song-status')).toHaveAttribute('data-sync', 'off');
     await open(page);
     await expect(page.locator('.cue-block')).toHaveCount(2);
     expect(requests).toBe(2);

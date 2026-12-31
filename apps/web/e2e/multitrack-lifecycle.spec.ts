@@ -1,4 +1,5 @@
 import {
+  fileAction,
   expect,
   test,
   button,
@@ -80,7 +81,7 @@ test('project changes, mode switches and navigation release the running graph', 
     await button(page, 'Play').click();
     await expect.poll(mix).toHaveLength(3);
     page.once('dialog', (d) => d.accept());
-    await button(page, 'New').click();
+    await fileAction(page, 'New');
     await expect.poll(mix).toEqual([]);
     await expect(page.locator('.ref-track-head')).toHaveCount(0);
   }
@@ -108,7 +109,7 @@ test('an old file picker cannot attach its result after New', async ({ page }) =
   await pick(page, '+ Add reference', pulse(1));
   await page.waitForFunction('typeof window.finishRead === "function"');
   page.once('dialog', (d) => d.accept());
-  await button(page, 'New').click();
+  await fileAction(page, 'New');
   await page.evaluate('window.finishRead()');
   await expect(button(page, '+ Add reference')).toBeEnabled();
   await expect(page.locator('.ref-track-head')).toHaveCount(0);

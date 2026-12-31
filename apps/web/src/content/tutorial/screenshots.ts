@@ -1,31 +1,31 @@
 export const screenshots = {
   studio: {
     en: {
-      width: 2800,
-      height: 1252,
+      width: 2880,
+      height: 1200,
       alt: 'Editor with five sections, cues and local reference waveforms',
     },
     id: {
-      width: 2800,
-      height: 1252,
+      width: 2880,
+      height: 1200,
       alt: 'Editor berisi lima bagian, cue, dan waveform referensi lokal',
     },
   },
   overview: {
-    en: { width: 2704, height: 980, alt: 'The Inspector on the left shows settings for Verse' },
-    id: { width: 2704, height: 980, alt: 'Inspector di kiri menampilkan pengaturan Verse' },
+    en: { width: 2816, height: 978, alt: 'The Inspector on the left shows settings for Verse' },
+    id: { width: 2816, height: 978, alt: 'Inspector di kiri menampilkan pengaturan Verse' },
   },
   new: {
-    en: { width: 2752, height: 164, alt: 'New project button in the project bar' },
-    id: { width: 2752, height: 164, alt: 'Tombol Baru di bar proyek' },
+    en: { width: 908, height: 544, alt: 'New project button in the File menu' },
+    id: { width: 950, height: 544, alt: 'Tombol Baru di menu Berkas' },
   },
   title: {
-    en: { width: 1168, height: 164, alt: 'Song title field in a new project' },
-    id: { width: 1168, height: 164, alt: 'Kolom Judul lagu di proyek baru' },
+    en: { width: 1120, height: 112, alt: 'Song title field in a new project' },
+    id: { width: 1120, height: 112, alt: 'Kolom Judul lagu di proyek baru' },
   },
   sections: {
-    en: { width: 1948, height: 136, alt: 'Add a section from the transport controls' },
-    id: { width: 1948, height: 136, alt: 'Tombol tambah bagian pada kontrol pemutaran' },
+    en: { width: 1140, height: 132, alt: 'Add a section from the transport controls' },
+    id: { width: 1140, height: 132, alt: 'Tombol tambah bagian pada kontrol pemutaran' },
   },
   detail: {
     en: { width: 756, height: 772, alt: 'Section name and settings for Verse' },
@@ -56,28 +56,28 @@ export const screenshots = {
     id: { width: 1948, height: 848, alt: 'Garis click tambahan di bagian kedua' },
   },
   'add-cue': {
-    en: { width: 1948, height: 136, alt: 'Add a cue at the current playhead position' },
-    id: { width: 1948, height: 136, alt: 'Tombol tambah cue di posisi playhead' },
+    en: { width: 1140, height: 132, alt: 'Add a cue at the current playhead position' },
+    id: { width: 1140, height: 132, alt: 'Tombol tambah cue di posisi playhead' },
   },
   cue: {
-    en: { width: 756, height: 798, alt: 'Cue text field with a Verse prompt in Intro' },
-    id: { width: 756, height: 798, alt: 'Kolom teks cue berisi aba-aba Verse di Intro' },
+    en: { width: 720, height: 918, alt: 'Cue text field with a Verse prompt in Intro' },
+    id: { width: 720, height: 918, alt: 'Kolom teks cue berisi aba-aba Verse di Intro' },
   },
   timing: {
     en: { width: 688, height: 282, alt: 'Cue position at bar 4, beat 1 of Intro' },
     id: { width: 688, height: 282, alt: 'Posisi cue pada Intro bar 4 ketuk 1' },
   },
   generate: {
-    en: { width: 688, height: 138, alt: 'Generate and preview controls before rendering' },
-    id: { width: 688, height: 138, alt: 'Tombol Generate dan Putar cue sebelum render' },
+    en: { width: 688, height: 128, alt: 'Generate and preview controls before rendering' },
+    id: { width: 688, height: 128, alt: 'Tombol Generate dan Putar cue sebelum render' },
   },
   voice: {
     en: { width: 688, height: 584, alt: 'Language, voice, speed, volume and pan controls' },
     id: { width: 688, height: 584, alt: 'Pengaturan bahasa, voice, kecepatan, volume, dan pan' },
   },
   render: {
-    en: { width: 1948, height: 136, alt: 'Render all cues in the Editor toolbar' },
-    id: { width: 1948, height: 136, alt: 'Render semua cue di bilah Editor' },
+    en: { width: 678, height: 932, alt: 'Render all cues in the timeline actions menu' },
+    id: { width: 678, height: 932, alt: 'Render semua cue di menu aksi timeline' },
   },
   empty: {
     en: { width: 1948, height: 848, alt: 'Add reference button below the empty lane' },
@@ -108,8 +108,8 @@ export const screenshots = {
     id: { width: 1948, height: 848, alt: 'Timeline dengan lima bagian dari Intro hingga Outro' },
   },
   zoom: {
-    en: { width: 1948, height: 136, alt: 'Zoom slider beside the render button' },
-    id: { width: 1948, height: 136, alt: 'Slider Zoom di samping tombol render' },
+    en: { width: 680, height: 132, alt: 'Zoom slider beside the timeline actions button' },
+    id: { width: 680, height: 132, alt: 'Slider Zoom di samping tombol aksi timeline' },
   },
   ruler: {
     en: { width: 1944, height: 290, alt: 'Pink playhead in Verse above the click and cue lanes' },
@@ -120,8 +120,8 @@ export const screenshots = {
     },
   },
   play: {
-    en: { width: 1948, height: 136, alt: 'Play button and elapsed time in Editor' },
-    id: { width: 1948, height: 136, alt: 'Tombol Putar dan waktu berjalan di Editor' },
+    en: { width: 908, height: 132, alt: 'Play button and elapsed time in Editor' },
+    id: { width: 950, height: 132, alt: 'Tombol Putar dan waktu berjalan di Editor' },
   },
   mixer: {
     en: { width: 384, height: 816, alt: 'Mute and volume controls for each row' },
@@ -156,20 +156,20 @@ export const screenshots = {
     id: { width: 1664, height: 330, alt: 'Peringatan Mode Live untuk cue tanpa audio' },
   },
   save: {
-    en: { width: 492, height: 164, alt: 'Save .mcue in the project bar' },
-    id: { width: 528, height: 164, alt: 'Simpan .mcue di bar proyek' },
+    en: { width: 908, height: 544, alt: 'Save .mcue in the File menu' },
+    id: { width: 950, height: 544, alt: 'Simpan .mcue di menu Berkas' },
   },
   open: {
-    en: { width: 492, height: 164, alt: 'Open a project from the project bar' },
-    id: { width: 528, height: 164, alt: 'Tombol Buka di bar proyek' },
+    en: { width: 908, height: 544, alt: 'Open a project from the File menu' },
+    id: { width: 950, height: 544, alt: 'Tombol Buka di menu Berkas' },
   },
   reconnect: {
     en: { width: 688, height: 492, alt: 'Connect file for a disconnected reference' },
     id: { width: 688, height: 492, alt: 'Tombol Hubungkan file untuk referensi yang terputus' },
   },
   autosave: {
-    en: { width: 2752, height: 164, alt: 'Current song title and project controls' },
-    id: { width: 2752, height: 164, alt: 'Judul lagu aktif dan kontrol proyek' },
+    en: { width: 2880, height: 222, alt: 'Current song title and project controls' },
+    id: { width: 2880, height: 222, alt: 'Judul lagu aktif dan kontrol proyek' },
   },
   offline: {
     en: { width: 648, height: 462, alt: 'Checklist for the performance device' },

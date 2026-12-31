@@ -138,6 +138,14 @@ export function useEditorCommands({
       );
       return;
     }
+    if (
+      !popup &&
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement.closest('.cue-toolbar') &&
+      ['clear', 'cut', 'delete'].includes(key)
+    ) {
+      origin.current = focusOrigin(document.activeElement, 'cue');
+    }
     setPopup(null);
     switch (key) {
       case 'undo':
@@ -176,7 +184,7 @@ export function useEditorCommands({
     if (popup || !origin.current) return;
     origin.current();
     origin.current = null;
-  }, [popup]);
+  }, [popup, commands.selected]);
 
   return { popup, open, close: () => setPopup(null), run, enabled, onContextMenu, tt, mac };
 }

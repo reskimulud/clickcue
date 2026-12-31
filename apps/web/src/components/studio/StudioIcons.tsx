@@ -52,6 +52,10 @@ export function SpeakerIcon({ muted }: { muted: boolean }) {
 }
 
 export type UiIconName =
+  | 'cut'
+  | 'paste'
+  | 'duplicate'
+  | 'inspector'
   | 'check'
   | 'trash'
   | 'pencil'
@@ -78,7 +82,28 @@ export function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number })
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {name === 'check' ? (
+      {name === 'cut' ? (
+        <>
+          <circle cx="6" cy="6" r="3" />
+          <circle cx="6" cy="18" r="3" />
+          <path d="m8 8 12 12M8 16 20 4" />
+        </>
+      ) : name === 'paste' ? (
+        <>
+          <rect x="8" y="2" width="8" height="5" rx="2" />
+          <path d="M8 4H5v17h14V4h-3M9 12h6M9 16h4" />
+        </>
+      ) : name === 'duplicate' ? (
+        <>
+          <rect x="8" y="8" width="13" height="13" rx="2" />
+          <path d="M4 14V4h10m-3 10h7m-3.5-3.5v7" />
+        </>
+      ) : name === 'inspector' ? (
+        <>
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M10 5v14" />
+        </>
+      ) : name === 'check' ? (
         <path d="M4 12l5 5L20 6" />
       ) : name === 'trash' ? (
         <>

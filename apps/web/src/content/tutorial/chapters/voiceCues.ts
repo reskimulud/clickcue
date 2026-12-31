@@ -24,8 +24,8 @@ export const voiceCues: Chapter = {
           'Pada Intro empat bar, klik awal bar 4 di ruler. Garis merah muda menandai playhead.',
         ),
         step(
-          'Click **+ Cue at playhead**. A block appears in the Cue lane and its settings open in the Inspector.',
-          'Klik **+ Cue di playhead**. Blok baru muncul di lajur Cue dan pengaturannya terbuka di Inspector.',
+          'Click **+ Cue**. A block appears in the Cue lane and its settings open in the Inspector.',
+          'Klik **+ Cue**. Blok baru muncul di lajur Cue dan pengaturannya terbuka di Inspector.',
           'add-cue',
         ),
         step(
@@ -62,8 +62,8 @@ export const voiceCues: Chapter = {
           'ruler',
         ),
         step(
-          'To repeat a group, choose **Select cues**, tap the cues, then choose **Done** and **Copy**. Tap the next chorus on the ruler and choose **Paste**. The gaps stay the same number of beats.',
-          'Untuk mengulang satu grup, pilih **Pilih cue**, ketuk cue yang diinginkan, lalu pilih **Selesai** dan **Salin**. Ketuk awal reff berikutnya di ruler lalu pilih **Tempel**. Jarak antarcue tetap sama dalam hitungan ketuk.',
+          'To repeat a group, choose **Select cues**, tap the cues, then choose **Done**. Open the selected count and choose **Copy**. Tap the next chorus on the ruler and choose **⋯ → Paste at the playhead**. The gaps stay the same number of beats.',
+          'Untuk mengulang satu grup, pilih **Pilih cue**, ketuk cue yang diinginkan, lalu pilih **Selesai**. Buka jumlah cue terpilih dan pilih **Salin**. Ketuk awal reff berikutnya di ruler lalu pilih **⋯ → Tempel di posisi playhead**. Jarak antarcue tetap sama dalam hitungan ketuk.',
         ),
         step(
           'Use **Duplicate** to start the copy one beat after the last selected cue. If the group does not fit, add bars or paste it earlier.',
@@ -94,8 +94,8 @@ export const voiceCues: Chapter = {
           'generate',
         ),
         step(
-          'Use **Render all cues** for the remaining cues with text and no audio. Check for errors and save the .mcue file again.',
-          'Gunakan **Render semua cue** untuk cue berisi teks yang belum punya audio. Periksa jika ada kesalahan, lalu simpan ulang file .mcue.',
+          'Use **⋯ → Render all cues** for the remaining cues with text and no audio. Check for errors and save the .mcue file again.',
+          'Gunakan **⋯ → Render semua cue** untuk cue berisi teks yang belum punya audio. Periksa jika ada kesalahan, lalu simpan ulang file .mcue.',
           'render',
         ),
       ],

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ariaShortcut, shortcutHint, type Menu } from '@/lib/editorCommands';
 import { useEditorCommands, type CommandProps } from '../hooks/useEditorCommands';
 import { UiIcon } from '../StudioIcons';
+import type { Cues } from '../hooks/useCues';
 import ContextMenu from './ContextMenu';
 import ShortcutHelp from './ShortcutHelp';
 
@@ -15,8 +16,9 @@ export function useCommands() {
 
 export default function EditorCommands({
   children,
+  cues,
   ...props
-}: CommandProps & { children: ReactNode }) {
+}: CommandProps & { children: ReactNode; cues: Cues }) {
   const value = useEditorCommands(props);
   const { popup, close, tt, mac } = value;
   const { history } = props.state;
@@ -46,6 +48,8 @@ export default function EditorCommands({
               mac={mac}
               run={value.run}
               enabled={value.enabled}
+              renderAll={cues.renderAllCues}
+              canRender={!cues.rendering && !!props.state.project.song.cues.length}
             />
           ),
           document.body,
@@ -54,54 +58,36 @@ export default function EditorCommands({
   );
 }
 
-export function MenuButton({ menu, disabled = false }: { menu: Menu; disabled?: boolean }) {
+export function MenuButton({ menu, count }: { menu: Menu; count?: number }) {
   const { tt, open, popup, mac } = useCommands();
   const label = tt('commands.' + menu);
+  const selected = count === undefined ? undefined : tt('cueEdit.count', count);
   return (
     <button
       type="button"
       className="editor-icon-btn"
       data-actions={menu}
-      aria-label={label}
+      aria-label={selected ? selected + ' · ' + label : label}
       title={label + ' (' + shortcutHint('menu', mac) + ')'}
       aria-haspopup="menu"
       aria-expanded={popup?.kind === menu}
       aria-keyshortcuts={ariaShortcut('menu')}
-      disabled={disabled}
       onClick={(e) => open(menu, e.currentTarget)}
     >
-      <UiIcon name="more" size={15} />
-    </button>
-  );
-}
-
-export function HelpButton() {
-  const { tt, open } = useCommands();
-  const label = tt('commands.help');
-  return (
-    <button
-      type="button"
-      className="btn subtle"
-      data-actions="help"
-      aria-label={label}
-      title={label + ' (?)'}
-      aria-keyshortcuts={ariaShortcut('help')}
-      aria-haspopup="dialog"
-      onClick={(e) => open('help', e.currentTarget)}
-    >
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        width="20"
-        height="20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-      >
-        <rect x="2" y="5" width="20" height="14" rx="3" />
-        <path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6" />
-      </svg>
+      {menu === 'cue' ? (
+        <>
+          {!selected ? (
+            <span>Cue</span>
+          ) : (
+            <span aria-live="polite" className="cue-count">
+              {selected}
+            </span>
+          )}
+          <UiIcon name="chevron" size={16} />
+        </>
+      ) : (
+        <UiIcon name="more" size={18} />
+      )}
     </button>
   );
 }

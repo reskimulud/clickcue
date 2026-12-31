@@ -8,10 +8,11 @@ import type { useAccount } from '../hooks/useAccount';
 import type { StudioProject } from '../hooks/useProject';
 import type { Translate } from '../types';
 import AccountSettings, { Consent } from './AccountSettings';
-import CloudPanel, { type CloudActions } from './CloudPanel';
+import CloudPanel, { type Detail, type CloudActions } from './CloudPanel';
 
 export type Destination = 'library' | 'assistants' | 'settings';
 type Content = {
+  detail?: Detail;
   account: ReturnType<typeof useAccount>;
   state: StudioProject;
   cloud: Omit<CloudActions, 'close'>;
@@ -29,7 +30,7 @@ type Props = Content & {
   openMenu: (button: HTMLButtonElement) => void;
 };
 
-function Body({ account, state, cloud, selected, tt, retry, close }: Content) {
+function Body({ detail, account, state, cloud, selected, tt, retry, close }: Content) {
   const { user, session, busy } = account;
   const { sync, syncStatus, project } = state;
   const title = tt('account.title');
@@ -55,6 +56,7 @@ function Body({ account, state, cloud, selected, tt, retry, close }: Content) {
       ) : (
         sync && (
           <CloudPanel
+            detail={detail}
             key={project.id}
             sync={sync}
             status={syncStatus}
@@ -77,6 +79,7 @@ export default function AccountPage({
   selected,
   tt,
   changeLocale,
+  detail,
   avatar,
   links,
   signOut,
@@ -161,6 +164,7 @@ export default function AccountPage({
             </button>
           )}
           <Body
+            detail={detail}
             {...{ account, state, cloud, selected, tt, retry }}
             close={() => dialog.current?.close()}
           />
