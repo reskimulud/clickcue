@@ -12,6 +12,7 @@ function shortcutFor(event: KeyboardEvent, target: HTMLElement) {
   if (key === 'undo' || key === 'redo') return key;
   if (target.closest('input')) return;
   if (key === 'help') return key;
+  if (target.closest('.studio-header')) return;
   if (key === 'menu') return target.closest('.editor') ? key : undefined;
   if (target !== document.body && !target.closest('.editor')) return;
   if (key === 'all' && !target.closest('[data-cue-actions],.cue-lane')) return;

@@ -173,3 +173,13 @@ export async function accounts(page: Page) {
   });
   return api;
 }
+
+export async function fileAction(page: Page, name: string) {
+  await button(page, 'File').click();
+  await button(page, name).click();
+}
+
+export async function timelineAction(page: Page, name: string) {
+  await button(page, 'Timeline actions').click();
+  return page.getByRole('menuitem', { name, exact: true });
+}

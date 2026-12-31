@@ -1,4 +1,4 @@
-import { button, enterLive, expect, test } from '../../web/e2e/fixtures';
+import { button, enterLive, expect, fileAction, test } from '../../web/e2e/fixtures';
 import { cloudSongs, email, localData, openSavedDemo, signIn, signOut } from './helpers';
 
 test('signing in, switching accounts and signing out leave the local project alone', async ({
@@ -72,7 +72,7 @@ test('Studio opens, edits and saves while accounts are unavailable', async ({ pa
   await page.getByLabel('Song title').fill('Saved without accounts');
   await expect.poll(() => localData(page)).toContain('Saved without accounts');
   const download = page.waitForEvent('download');
-  await button(page, 'Save .mcue').click();
+  await fileAction(page, 'Save .mcue');
   expect((await download).suggestedFilename()).toBe('saved-without-accounts.mcue');
   await expect(page.locator('.notice.err')).toHaveCount(0);
 

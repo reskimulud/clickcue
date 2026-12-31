@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { parseMcue } from '../src/lib/mcue';
-import { button, demo, expect, openDemo, test, openAccount } from './fixtures';
+import { fileAction, button, demo, expect, openDemo, test, openAccount } from './fixtures';
 
 // Run against both production builds. Simulate rollback on the server while
 // the browser still has a cloud-capable bundle and a local format-1 project.
@@ -36,7 +36,7 @@ test('@mobile rollback keeps playback and export local when account access retur
   await expect(button(page, 'Playing…')).toBeVisible();
   await expect(button(page, 'Play cue')).toBeEnabled();
   const download = page.waitForEvent('download');
-  await button(page, 'Save .mcue').click();
+  await fileAction(page, 'Save .mcue');
   const exported = parseMcue(await readFile(await (await download).path()));
   expect(exported.project.format).toBe(1);
   expect(exported.project.song.title).toBe('Kept offline');

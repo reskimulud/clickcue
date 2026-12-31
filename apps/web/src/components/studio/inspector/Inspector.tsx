@@ -46,7 +46,7 @@ export default function Inspector({
     selection?.kind === 'cue' ? song.cues.find((c) => c.id === selection.id) : undefined;
 
   return (
-    <section className="panel inspector" aria-label={tt('aria.project-inspector')}>
+    <section id="inspector" className="panel inspector" aria-label={tt('aria.project-inspector')}>
       {selectedSection ? (
         <SectionOrder
           sections={sections}

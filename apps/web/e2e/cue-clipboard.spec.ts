@@ -2,7 +2,17 @@ import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { buildMcue, parseMcue } from '../src/lib/mcue';
-import { test, expect, studio, button, demo, openDemo, enterLive } from './fixtures';
+import {
+  timelineAction,
+  fileAction,
+  test,
+  expect,
+  studio,
+  button,
+  demo,
+  openDemo,
+  enterLive,
+} from './fixtures';
 
 const action = (page: Page, name: string) =>
   page.locator('.cue-toolbar').getByRole('button', { name, exact: true });
@@ -43,7 +53,7 @@ test('@smoke group paste preserves musical offsets, clips and stable IDs across 
   await expect(button(page, 'Undo')).toBeDisabled();
   await page.locator('.arrange-ruler').click({ position: { x: 140, y: 8 } });
   await expect(selected(page)).toHaveCount(0);
-  await action(page, 'Paste').click();
+  await (await timelineAction(page, 'Paste at the playhead')).click();
   await expect(selected(page).locator('.cue-block-meta')).toHaveText(['2.4', '1.2']);
   await expect(page.locator('.cue-group-info')).toContainText('Intro → Verse');
   await expect(page.locator('.cue-group-info')).toContainText('Audio ready for 2 of 2');
@@ -52,10 +62,10 @@ test('@smoke group paste preserves musical offsets, clips and stable IDs across 
   await expect(page.getByLabel('Section name')).toHaveValue('Intro');
   await button(page, 'Redo').click();
   await expect(selected(page)).toHaveCount(2);
-  await button(page, 'Render all cues').click();
+  await (await timelineAction(page, 'Render all cues')).click();
   await expect(page.locator('.notice')).toContainText('All cues already have audio');
   const download = page.waitForEvent('download');
-  await button(page, 'Save .mcue').click();
+  await fileAction(page, 'Save .mcue');
   const buffer = await readFile(await (await download).path());
   const saved = parseMcue(buffer);
   const cues = saved.project.song.cues;
@@ -66,7 +76,8 @@ test('@smoke group paste preserves musical offsets, clips and stable IDs across 
   await page
     .locator('input[type=file]')
     .setInputFiles({ name: 'saved.mcue', mimeType: 'application/zip', buffer });
-  await expect(action(page, 'Paste')).toBeDisabled();
+  await expect(await timelineAction(page, 'Paste at the playhead')).toBeDisabled();
+  await page.keyboard.press('Escape');
   await expect(blocks(page).locator('.cue-block-meta')).toHaveText(['1.1', '1.3', '2.4', '1.2']);
   await blocks(page).last().click();
   await expect(button(page, 'Play cue')).toBeEnabled();
@@ -149,7 +160,8 @@ test('@mobile @a11y select and copy in Indonesian, clear the group and paste aft
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
   expect(scan.violations.map((v) => [v.id, v.nodes.map((node) => node.target)])).toEqual([]);
-  await tap(action(page, 'Salin'));
+  await tap(button(page, '2 dipilih · Aksi cue'));
+  await tap(page.getByRole('menuitem', { name: 'Salin', exact: true }));
   await tap(action(page, 'Hapus pilihan'));
   await expect(selected(page)).toHaveCount(0);
   await page.locator('.studio-header select').selectOption('en');
@@ -157,19 +169,22 @@ test('@mobile @a11y select and copy in Indonesian, clear the group and paste aft
   await page.keyboard.press('Control+v');
   await page.getByRole('tab', { name: 'Editor' }).click();
   await expect(blocks(page)).toHaveCount(2);
-  await tap(action(page, 'Paste'));
+  await tap(button(page, 'Timeline actions'));
+  await tap(page.getByRole('menuitem', { name: 'Paste at the playhead' }));
   await expect(blocks(page)).toHaveCount(4);
   await expect(selected(page)).toHaveCount(2);
   page.once('dialog', (d) => d.accept());
-  await button(page, 'New').click();
+  await fileAction(page, 'New');
   await button(page, '+ Cue at playhead').click();
-  await expect(action(page, 'Paste')).toBeDisabled();
+  await expect(await timelineAction(page, 'Paste at the playhead')).toBeDisabled();
+  await page.keyboard.press('Escape');
 });
 
 test('native text editing takes precedence over the internal clipboard', async ({ page }) => {
   await mixedSong(page);
   await blocks(page).first().click();
-  await action(page, 'Copy').click();
+  await button(page, 'Cue actions').click();
+  await page.getByRole('menuitem', { name: 'Copy', exact: true }).click();
   const field = page.locator('.inspector textarea');
   await field.fill('Native text');
   await field.press('Control+a');
@@ -178,7 +193,7 @@ test('native text editing takes precedence over the internal clipboard', async (
   await field.press('Control+v');
   await expect(field).toHaveValue('Native text');
   await expect(blocks(page)).toHaveCount(2);
-  await action(page, 'Paste').click();
+  await (await timelineAction(page, 'Paste at the playhead')).click();
   await expect(blocks(page)).toHaveCount(3);
   await expect(button(page, 'Play cue')).toBeEnabled();
 });
@@ -196,16 +211,17 @@ test('fresh speech is reused offline after a cut and repeated paste', async ({ p
   await studio(page);
   await button(page, '+ Cue at playhead').click();
   await page.getByLabel(/Cue text/).fill('Verse');
-  await button(page, 'Render all cues').click();
+  await (await timelineAction(page, 'Render all cues')).click();
   await expect(button(page, 'Play cue')).toBeEnabled();
   await context.setOffline(true);
-  await action(page, 'Cut').click();
+  await button(page, 'Cue actions').click();
+  await page.getByRole('menuitem', { name: 'Cut', exact: true }).click();
   await expect(blocks(page)).toHaveCount(0);
-  await action(page, 'Paste').click();
-  await action(page, 'Paste').click();
+  await (await timelineAction(page, 'Paste at the playhead')).click();
+  await (await timelineAction(page, 'Paste at the playhead')).click();
   await expect(blocks(page)).toHaveCount(2);
   await button(page, 'Play cue').click();
-  await button(page, 'Render all cues').click();
+  await (await timelineAction(page, 'Render all cues')).click();
   await expect(page.locator('.notice')).toContainText('All cues already have audio');
   expect(requests).toBe(1);
 });
@@ -230,7 +246,8 @@ test('a rejected duplicate at the last beat preserves selection, history and cli
     buffer: Buffer.from(buildMcue(project, demo.audio)),
   });
   await blocks(page).first().click();
-  await action(page, 'Copy').click();
+  await button(page, 'Cue actions').click();
+  await page.getByRole('menuitem', { name: 'Copy', exact: true }).click();
   await blocks(page)
     .last()
     .click({ modifiers: ['Shift'] });
@@ -238,7 +255,7 @@ test('a rejected duplicate at the last beat preserves selection, history and cli
   await expect(page.locator('.notice.err')).toContainText('do not fit');
   await expect(selected(page)).toHaveCount(2);
   await expect(button(page, 'Undo')).toBeDisabled();
-  await action(page, 'Paste').click();
+  await (await timelineAction(page, 'Paste at the playhead')).click();
   await expect(blocks(page)).toHaveCount(3);
   await expect(selected(page).locator('.cue-block-text')).toHaveText([project.song.cues[0]!.text]);
 });
@@ -249,7 +266,8 @@ test('@mobile selection controls fit a 320px screen and the empty lane clears se
   await page.setViewportSize({ width: 320, height: 640 });
   await mixedSong(page);
   await action(page, 'Select cues').click();
-  await action(page, 'Select all cues').click();
+  await button(page, '0 selected · Cue actions').click();
+  await page.getByRole('menuitem', { name: 'Select all cues' }).click();
   await expect(selected(page)).toHaveCount(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.locator('.cue-lane').click({ position: { x: 5, y: 60 } });

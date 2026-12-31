@@ -208,8 +208,9 @@ test('Mac hints, help focus and outside dismissal at a narrow height', async ({ 
   );
   await page.setViewportSize({ width: 768, height: 300 });
   await openDemo(page);
-  const help = button(page, 'Keyboard shortcuts');
+  const help = button(page, 'Help');
   await help.click();
+  await button(page, 'Keyboard shortcuts').click();
   await expect(page.getByRole('dialog')).toContainText('⌘⇧Z');
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();

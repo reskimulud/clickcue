@@ -180,16 +180,41 @@ if (process.env.ACCOUNT_API_ORIGIN) {
 }
 
 if (process.env.ACCOUNT_API_ORIGIN && sync) {
+  test('@mobile File and song shortcuts share Library and return to the opener', async ({
+    page,
+  }) => {
+    await enable(page, server());
+    await page.locator('.cue-block').first().click();
+    const file = button(page, 'File');
+    await file.click();
+    await button(page, 'Library').click();
+    await expect(page.getByRole('heading', { name: 'Library' })).toBeVisible();
+    await button(page, 'Back to Studio').click();
+    await expect(file).toBeFocused();
+    const song = button(page, 'Song actions');
+    await expect(song).toHaveAccessibleDescription('Synced');
+    for (const name of ['Manage sync', 'Version history']) {
+      await song.click();
+      await button(page, name).click();
+      const detail = page.getByRole('dialog', { name, exact: true });
+      await expect(detail).toBeVisible();
+      await expect(detail).toHaveCount(1);
+      await page.keyboard.press('Escape');
+      await expect(detail).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: 'Library' })).toBeVisible();
+      await button(page, 'Back to Studio').click();
+      await expect(song).toBeFocused();
+      await expect(page.locator('.cue-block[aria-pressed=true]')).toHaveCount(1);
+    }
+  });
+
   test('song actions follow feature flags, playback, mode and cue drag', async ({ page }) => {
     const sharing = process.env.STUDIO_SHARING === 'true';
     const cloud = server();
     await enable(page, cloud);
     const actions = button(page, 'Song actions');
-    if (!sharing && !mcp) {
-      await expect(actions).toHaveCount(0);
-      return;
-    }
     await actions.click();
+    await expect(button(page, 'Manage sync')).toBeVisible();
     await expect(button(page, 'Share this song')).toHaveCount(sharing ? 1 : 0);
     await expect(button(page, 'Review assistant drafts')).toHaveCount(mcp ? 1 : 0);
     await page.keyboard.press('Escape');
@@ -197,16 +222,21 @@ if (process.env.ACCOUNT_API_ORIGIN && sync) {
     const cue = page.locator('.cue-block').first();
     await cue.hover();
     await page.mouse.down();
-    if (sharing) {
-      await actions.press('Enter');
-      await expect(button(page, 'Share this song')).toBeVisible();
-      await expect(button(page, 'Review assistant drafts')).toHaveCount(0);
-      await page.keyboard.press('Escape');
-    } else await expect(actions).toHaveCount(0);
+    await actions.press('Enter');
+    await expect(button(page, 'Manage sync')).toBeVisible();
+    await expect(button(page, 'Share this song')).toHaveCount(sharing ? 1 : 0);
+    await expect(button(page, 'Review assistant drafts')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+
     await page.mouse.up();
     await button(page, 'Play').click();
     await expect(button(page, 'Stop')).toBeVisible();
-    await expect(actions).toHaveCount(0);
+    await actions.click();
+    await expect(button(page, 'Manage sync')).toBeVisible();
+    await expect(button(page, 'Share this song')).toHaveCount(0);
+    await expect(button(page, 'Review assistant drafts')).toHaveCount(0);
+    await expect(button(page, 'Version history')).toHaveCount(0);
+    await page.keyboard.press('Escape');
     await button(page, 'Stop').click();
     await expect(actions).toBeVisible();
     await enterLive(page);

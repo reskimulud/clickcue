@@ -122,9 +122,6 @@
   background: var(--bg-deep);
   font-size: 16px;
 }
-.account-trigger[data-sync]:not([data-sync='off'], [data-sync='synced']) {
-  border-color: var(--warn);
-}
 .account-menu.command-menu {
   width: 252px;
   overflow-wrap: anywhere;
@@ -135,7 +132,7 @@
   border-bottom: 1px solid var(--border);
   color: var(--muted);
 }
-.account-menu .command-body > button,
+.account-menu .command-body > :is(button, a),
 .account-nav button {
   display: flex;
   align-items: center;
@@ -150,7 +147,7 @@
   font-weight: 600;
   text-align: left;
 }
-.account-menu .command-body > button:hover,
+.account-menu .command-body > :is(button, a):hover,
 .account-nav button:hover {
   background: var(--surface);
 }
@@ -194,4 +191,21 @@
   display: block;
   margin-block: 10px;
   color: #cbd5e1;
+}
+
+.dropdown.command-menu {
+  width: 300px;
+}
+.dropdown .command-body > p {
+  padding: 8px 12px;
+  line-height: 1.5;
+  color: #cbd5e1;
+  white-space: normal;
+}
+.dropdown button:disabled {
+  opacity: 0.55;
+}
+.dropdown .command-close {
+  min-width: 44px;
+  min-height: 44px;
 }

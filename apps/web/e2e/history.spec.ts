@@ -1,7 +1,18 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { buildMcue, parseMcue } from '../src/lib/mcue';
-import { test, expect, studio, button, enterLive, demo, demoFile, addTracks } from './fixtures';
+import {
+  timelineAction,
+  fileAction,
+  test,
+  expect,
+  studio,
+  button,
+  enterLive,
+  demo,
+  demoFile,
+  addTracks,
+} from './fixtures';
 
 test('@smoke @mobile restore a deleted section with cues, selection and rendered audio', async ({
   page,
@@ -40,7 +51,7 @@ test('@smoke @mobile restore a deleted section with cues, selection and rendered
   await expect(page.getByLabel('Section name')).toHaveValue(name);
   await expect(page.locator('.cue-block')).toHaveCount(2);
   const download = page.waitForEvent('download');
-  await button(page, 'Save .mcue').click();
+  await fileAction(page, 'Save .mcue');
   const saved = parseMcue(await readFile(await (await download).path()));
   expect(saved.project.song).toEqual(project.song);
   expect(saved.audio).toEqual(demo.audio);
@@ -195,7 +206,7 @@ test('a failed import keeps history, successful replacement and reload start fre
   await expect(button(page, 'Redo')).toBeDisabled();
   await page.getByLabel('Song title').fill('Draft');
   page.once('dialog', (d) => d.accept());
-  await button(page, 'New').click();
+  await fileAction(page, 'New');
   await expect(button(page, 'Undo')).toBeDisabled();
   const title = page.getByLabel('Song title');
   await title.fill('Keep this');
@@ -249,11 +260,17 @@ test('late Render all cannot overwrite edits and undo never generates speech', a
   await button(page, '+ Cue at playhead').click();
   const text = page.getByLabel(/Cue text/);
   await text.fill('Start');
-  await button(page, 'Render all cues').click();
+  await (await timelineAction(page, 'Render all cues')).click();
   await expect.poll(() => requests.length).toBe(1);
+  await expect(page.locator('.transport-status')).toContainText('Rendering');
+  await button(page, 'File').click();
+  await expect(button(page, 'Open .mcue')).toBeDisabled();
+  await expect(button(page, 'Save .mcue')).toBeDisabled();
+  await page.keyboard.press('Escape');
   await text.fill('Finish');
   release();
-  await expect(button(page, 'Render all cues')).toBeEnabled();
+  await expect(await timelineAction(page, 'Render all cues')).toBeEnabled();
+  await page.keyboard.press('Escape');
   await expect(text).toHaveValue('Finish');
   await expect(button(page, 'Play cue')).toBeDisabled();
   await button(page, 'Undo').click();
@@ -273,11 +290,12 @@ test('undo during bulk generation invalidates late results and stops the remaini
     await button(page, '+ Cue at playhead').click();
     await page.getByLabel(/Cue text/).fill(phrase);
   }
-  await button(page, 'Render all cues').click();
+  await (await timelineAction(page, 'Render all cues')).click();
   await expect.poll(() => requests.length).toBe(1);
   await button(page, 'Undo').click();
   release();
-  await expect(button(page, 'Render all cues')).toBeEnabled();
+  await expect(await timelineAction(page, 'Render all cues')).toBeEnabled();
+  await page.keyboard.press('Escape');
   await expect(page.getByLabel(/Cue text/)).toHaveValue('');
   await expect(page.locator('.cue-block.pending')).toHaveCount(2);
   await button(page, 'Redo').click();

@@ -1,6 +1,8 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { type Locator } from '@playwright/test';
 import {
+  timelineAction,
+  fileAction,
   test,
   expect,
   button,
@@ -51,7 +53,7 @@ test('snap follows zoom and manual ticks survive selection, drag undo and paste'
   await cue.press('Control+c');
   await snap.selectOption('half');
   await ruler.click({ position: { x: 125, y: 8 } });
-  await page.locator('.cue-toolbar').getByRole('button', { name: 'Paste', exact: true }).click();
+  await (await timelineAction(page, 'Paste at the playhead')).click();
   await expect(page.locator('.cue-block-meta')).toHaveText(['1.1 +123', '1.2 +480']);
 });
 
@@ -179,7 +181,7 @@ test('edits stop a loop, invalid anchors clear and failed imports preserve the r
   await expect(page.locator('.notice.err')).toBeVisible();
   await expect(button(page, 'Loop · On')).toBeVisible();
   page.once('dialog', (dialog) => dialog.accept());
-  await button(page, 'New').click();
+  await fileAction(page, 'New');
   await expect(button(page, 'Loop · Off')).toBeVisible();
   await expect(page.locator('.loop-range')).toHaveCount(0);
   await expect(snap).toHaveValue('beat');

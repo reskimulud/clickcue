@@ -1,7 +1,6 @@
 import type { Section } from '@/lib/types';
 import type { CueCommands } from '../hooks/useCueClipboard';
 import type { Translate } from '../types';
-import { CueActions } from '../editor/CueSelectionToolbar';
 
 export default function CueSelectionInspector({
   commands,
@@ -23,7 +22,6 @@ export default function CueSelectionInspector({
       <h2>{tt('cueEdit.count', group.length)}</h2>
       <p>{names.join(' → ')}</p>
       <span className="pill">{tt('cueEdit.ready', group.filter(ready).length, group.length)}</span>
-      <CueActions tt={tt} compact />
     </div>
   );
 }

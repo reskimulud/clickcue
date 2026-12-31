@@ -12,6 +12,8 @@ import type { Translate } from '../types';
 
 type Props = {
   menu: Menu;
+  renderAll: () => void;
+  canRender: boolean;
   point: { x: number; y: number };
   close: () => void;
   tt: Translate;
@@ -20,7 +22,17 @@ type Props = {
   enabled: (command: Command) => boolean;
 };
 
-export default function ContextMenu({ menu, point, close, tt, mac, run, enabled }: Props) {
+export default function ContextMenu({
+  menu,
+  point,
+  close,
+  tt,
+  mac,
+  run,
+  enabled,
+  renderAll,
+  canRender,
+}: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const label = tt('commands.' + menu);
   useLayoutEffect(() => {
@@ -106,6 +118,22 @@ export default function ContextMenu({ menu, point, close, tt, mac, run, enabled 
               </button>
             );
           })}
+          {menu === 'timeline' && (
+            <button
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              aria-disabled={!canRender}
+              onClick={() => {
+                if (canRender) {
+                  close();
+                  renderAll();
+                }
+              }}
+            >
+              {tt('transport.render-all')}
+            </button>
+          )}
         </div>
       </div>
     </dialog>

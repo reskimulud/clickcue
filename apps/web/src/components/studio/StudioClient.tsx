@@ -8,10 +8,10 @@ import { useHistoryControls } from './hooks/useHistoryControls';
 import { useCueClipboard } from './hooks/useCueClipboard';
 import { useEditor } from './hooks/useEditor';
 import PlaybackNotice from './PlaybackNotice';
-import AccountControls from './account/AccountControls';
-import StudioHeader from './StudioHeader';
+import AccountControls, { type StudioEntries } from './account/AccountControls';
+import StudioHeader, { SongTitle } from './StudioHeader';
 import EditorCommands from './editor/EditorCommands';
-import ProjectBar from './editor/ProjectBar';
+import Transport from './editor/Transport';
 import Arrangement from './editor/Arrangement';
 import Inspector from './inspector/Inspector';
 import type { FixTarget } from './live/LiveWarnings';
@@ -37,7 +37,7 @@ export default function StudioClient() {
 }
 
 function Studio({ state }: { state: StudioProject }) {
-  const { project, updateSong } = state;
+  const { project } = state;
   const { song } = project;
   const { locale, changeLocale } = useLocale();
   const tt = (key: string, ...args: unknown[]) => t(key, locale, ...args);
@@ -53,7 +53,10 @@ function Studio({ state }: { state: StudioProject }) {
   const controls = useHistoryControls(state, playback, cues.stopPreview, mixer.clearReferenceMix);
   const pendingFocus = useRef<string | null>(null);
   const fix: FixTarget = (selection) => {
-    if (selection) setSelection(selection);
+    if (selection) {
+      editor.setInspectorOpen(true);
+      setSelection(selection);
+    }
     if (selection?.kind === 'cue') pendingFocus.current = '[data-cue-generate]:enabled';
     else if (selection?.kind === 'reference')
       pendingFocus.current = '.ref-file-actions button:enabled';
@@ -81,29 +84,103 @@ function Studio({ state }: { state: StudioProject }) {
     setSelection(null);
   });
 
-  return (
-    <main className="studio">
+  function workspace({ avatar, title, library, liveStatus }: StudioEntries) {
+    const header = (
       <StudioHeader
+        avatar={avatar}
         mode={playback.mode}
         setMode={playback.changeMode}
         locale={locale}
         setAppLocale={changeLocale}
         tt={tt}
       >
-        {process.env.CLICKCUE_ACCOUNTS === 'on' && (
-          <AccountControls
-            tt={tt}
-            state={state}
-            changeLocale={changeLocale}
-            notify={notify}
-            backup={files.saveMcue}
-            openCloud={
-              playback.mode === 'editor' && !playback.playing ? files.openCloud : undefined
-            }
-            locale={locale}
-          />
-        )}
+        {playback.mode === 'editor'
+          ? (title ?? <SongTitle state={state} duration={timeline.duration} />)
+          : liveStatus}
       </StudioHeader>
+    );
+    return (
+      <>
+        {playback.mode === 'editor' ? (
+          <EditorCommands
+            cues={cues}
+            state={state}
+            timeline={timeline}
+            commands={commands}
+            controls={controls}
+            actions={actions}
+            playback={playback}
+            addCue={() =>
+              cues.addCueAtPlayhead(timeline, playback.playhead, playback.rehearsal.snap)
+            }
+            tt={tt}
+          >
+            {header}
+            <Transport
+              {...{ song, playback, cues, timeline, editor, commands, files, library, tt }}
+            />
+            <div className="editor-workspace" data-inspector={editor.inspectorOpen}>
+              <Arrangement
+                commands={commands}
+                song={song}
+                timeline={timeline}
+                editor={editor}
+                playback={playback}
+                mixer={mixer}
+                tracks={tracks}
+                cues={cues}
+                tt={tt}
+              />
+              <Inspector
+                commands={commands}
+                song={song}
+                timeline={timeline}
+                editor={editor}
+                actions={actions}
+                tracks={tracks}
+                cues={cues}
+                playback={playback}
+                setReferenceGain={mixer.setReferenceGain}
+                tt={tt}
+              />
+            </div>
+          </EditorCommands>
+        ) : (
+          <>
+            {header}
+            <LiveMode
+              mixer={mixer}
+              song={song}
+              timeline={timeline}
+              playback={playback}
+              hasAudio={cues.hasAudio}
+              state={state}
+              fix={fix}
+              tt={tt}
+            />
+          </>
+        )}
+      </>
+    );
+  }
+  return (
+    <main className="studio">
+      {process.env.CLICKCUE_ACCOUNTS === 'on' ? (
+        <AccountControls
+          tt={tt}
+          state={state}
+          changeLocale={changeLocale}
+          notify={notify}
+          backup={files.saveMcue}
+          openCloud={playback.mode === 'editor' && !playback.playing ? files.openCloud : undefined}
+          locale={locale}
+          duration={timeline.duration}
+        >
+          {workspace}
+        </AccountControls>
+      ) : (
+        workspace({})
+      )}
       {playback.failure ? (
         <PlaybackNotice playback={playback} song={song} tt={tt} failure={playback.failure} />
       ) : notice ? (
@@ -118,64 +195,6 @@ function Studio({ state }: { state: StudioProject }) {
           </button>
         </div>
       ) : null}
-
-      {playback.mode === 'editor' ? (
-        <EditorCommands
-          state={state}
-          timeline={timeline}
-          commands={commands}
-          controls={controls}
-          actions={actions}
-          playback={playback}
-          addCue={() => cues.addCueAtPlayhead(timeline, playback.playhead, playback.rehearsal.snap)}
-          tt={tt}
-        >
-          <ProjectBar
-            song={song}
-            updateSong={updateSong}
-            files={files}
-            rendering={cues.rendering}
-            totalDuration={timeline.duration}
-            tt={tt}
-          />
-          <div className="editor-workspace">
-            <Arrangement
-              commands={commands}
-              song={song}
-              timeline={timeline}
-              editor={editor}
-              playback={playback}
-              mixer={mixer}
-              tracks={tracks}
-              cues={cues}
-              tt={tt}
-            />
-            <Inspector
-              commands={commands}
-              song={song}
-              timeline={timeline}
-              editor={editor}
-              actions={actions}
-              tracks={tracks}
-              cues={cues}
-              playback={playback}
-              setReferenceGain={mixer.setReferenceGain}
-              tt={tt}
-            />
-          </div>
-        </EditorCommands>
-      ) : (
-        <LiveMode
-          mixer={mixer}
-          song={song}
-          timeline={timeline}
-          playback={playback}
-          hasAudio={cues.hasAudio}
-          state={state}
-          fix={fix}
-          tt={tt}
-        />
-      )}
     </main>
   );
 }

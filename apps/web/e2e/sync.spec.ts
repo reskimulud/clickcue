@@ -1,7 +1,16 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { test, expect, button, openDemo, enterLive, demo, openAccount } from './fixtures';
+import {
+  fileAction,
+  test,
+  expect,
+  button,
+  openDemo,
+  enterLive,
+  demo,
+  openAccount,
+} from './fixtures';
 
 async function cloud(page: Page) {
   const api = {
@@ -83,7 +92,7 @@ async function enable(page: Page) {
   await openAccount(page);
   await button(page, 'Set up sync').click();
   await button(page, 'Sync this song').click();
-  await expect(page.getByText('Synced', { exact: true })).toBeVisible();
+  await expect(page.locator('.song-sync').getByText('Synced', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
 }
 
@@ -152,7 +161,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     const title = page.getByLabel('Song title');
     await title.fill('Waiting edit');
     page.once('dialog', (dialog) => dialog.accept());
-    await button(page, 'New').click();
+    await fileAction(page, 'New');
     await expect
       .poll(() => queue(page))
       .toEqual({ saved: 'New Song', songs: [['ani', 'Waiting edit']] });
@@ -208,14 +217,15 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     await wake(page);
     await enterLive(page);
     await button(page, 'Start').click();
+    await expect(page.locator('.song-status')).toContainText('Waiting to sync');
     await openAccount(page);
-    await expect(page.getByText(/Waiting to sync/)).toBeVisible();
+    await expect(page.locator('.song-sync').getByText(/Waiting to sync/)).toBeVisible();
     const clock = page.locator('.live-position');
     await expect(clock).not.toHaveText((await clock.textContent())!);
     api.down = false;
     await button(page, 'Manage sync').click();
     await button(page, 'Retry sync').click();
-    await expect(page.getByText('Synced', { exact: true })).toBeVisible();
+    await expect(page.locator('.song-sync').getByText('Synced', { exact: true })).toBeVisible();
     expect(api.saves.at(-1)?.title).toBe('Rehearsal');
     await button(page, 'Manage sync').click();
     await button(page, 'Delete cloud copy').click();
@@ -246,7 +256,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     expect(api.saves).toHaveLength(1);
     api.owner = 'ani';
     await button(page, 'Account').click();
-    await expect(page.getByText('Synced', { exact: true })).toBeVisible();
+    await expect(page.locator('.song-sync').getByText('Synced', { exact: true })).toBeVisible();
     expect(api.saves.at(-1)).toEqual({ owner: 'ani', title: 'Expired edit' });
   });
 

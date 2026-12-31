@@ -14,8 +14,8 @@ export const gettingStarted: Chapter = {
       ),
       steps: [
         step(
-          'Open **Studio** and stay in **Editor**. On a first visit you get an eight-bar Verse at 120 BPM in 4/4. If a song opens instead, save it before choosing **New**.',
-          'Buka **Studio** dan tetap di **Editor**. Saat pertama dibuka, ada Verse delapan bar dengan tempo 120 BPM dan birama 4/4. Kalau lagu lama muncul, simpan dulu sebelum memilih **Baru**.',
+          'Open **Studio** and stay in **Editor**. On a first visit you get an eight-bar Verse at 120 BPM in 4/4. If a song opens instead, save it before choosing **File → New**.',
+          'Buka **Studio** dan tetap di **Editor**. Saat pertama dibuka, ada Verse delapan bar dengan tempo 120 BPM dan birama 4/4. Kalau lagu lama muncul, simpan dulu sebelum memilih **Berkas → Baru**.',
           'new',
         ),
         step(
@@ -42,13 +42,13 @@ export const gettingStarted: Chapter = {
       ),
       steps: [
         step(
-          'Use the top bar for the song title and project files. Below it, the transport combines playback, the current time, section and cue buttons, and zoom.',
-          'Gunakan bar atas untuk judul lagu dan file proyek. Di bawahnya ada kontrol pemutaran, waktu, tombol bagian dan cue, serta zoom.',
+          'Edit the song title at the top. Open the arrow beside it for song details. Use **File** in the toolbar below to create, open or save a project.',
+          'Edit judul lagu di atas. Pilih panah di sampingnya untuk melihat detail lagu. Gunakan **Berkas** di bilah bawah judul untuk membuat, membuka, atau menyimpan proyek.',
           'studio',
         ),
         step(
-          'Use **Undo** and **Redo** beside the title to reverse or repeat an edit. After leaving a text field, press Ctrl+Z or Ctrl+Shift+Z (Cmd on Mac). One drag counts as one edit. Opening a project or reloading clears the history.',
-          'Gunakan **Urungkan** dan **Ulangi** di samping judul untuk membatalkan atau mengulangi perubahan. Setelah keluar dari kolom teks, tekan Ctrl+Z atau Ctrl+Shift+Z (Cmd di Mac). Satu kali geser dihitung sebagai satu perubahan. Riwayat dihapus saat membuka proyek atau memuat ulang halaman.',
+          'Use **Undo** and **Redo** beside **File** or in **⋯** to reverse or repeat an edit. After leaving a text field, press Ctrl+Z or Ctrl+Shift+Z (Cmd on Mac). One drag counts as one edit. Opening a project or reloading clears the history.',
+          'Gunakan **Urungkan** dan **Ulangi** di samping **Berkas** atau di **⋯** untuk membatalkan atau mengulangi perubahan. Setelah keluar dari kolom teks, tekan Ctrl+Z atau Ctrl+Shift+Z (Cmd di Mac). Satu kali geser dihitung sebagai satu perubahan. Riwayat dihapus saat membuka proyek atau memuat ulang halaman.',
         ),
         step(
           'Select a section on the ruler, a cue block or a waveform. The **Inspector** shows settings for that selection on the left, or below the timeline on a narrow screen.',
@@ -74,13 +74,13 @@ export const gettingStarted: Chapter = {
       ),
       steps: [
         step(
-          'If the current song matters, choose **Save .mcue** first. Check the download before replacing the song.',
-          'Jika lagu saat ini masih diperlukan, pilih **Simpan .mcue** dulu. Periksa hasil unduhan sebelum mengganti lagu.',
+          'If the current song matters, choose **File → Save .mcue** first. Check the download before replacing the song.',
+          'Jika lagu saat ini masih diperlukan, pilih **Berkas → Simpan .mcue** dulu. Periksa hasil unduhan sebelum mengganti lagu.',
           'save',
         ),
         step(
-          'Press **New** and confirm. The playhead returns to the start and the editor opens a fresh Verse.',
-          'Tekan **Baru** dan konfirmasi. Playhead kembali ke awal dan editor menampilkan Verse baru.',
+          'Press **File → New** and confirm. The playhead returns to the start and the editor opens a fresh Verse.',
+          'Tekan **Berkas → Baru** dan konfirmasi. Playhead kembali ke awal dan editor menampilkan Verse baru.',
           'new',
         ),
         step(

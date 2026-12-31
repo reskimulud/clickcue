@@ -1,4 +1,5 @@
 import {
+  fileAction,
   test,
   expect,
   button,
@@ -74,6 +75,8 @@ test('unreadable cue is regenerated only after the explicit repair action', asyn
     ),
   });
   await expect(page.locator('.cue-block')).toHaveCount(2);
+  await button(page, 'Project inspector').click();
+  await expect(page.locator('.inspector')).toBeHidden();
   await enterLive(page);
   await button(page, 'Check audio').click();
   await expect(page.locator('[data-check=decode]')).toContainText('Failed');
@@ -213,7 +216,7 @@ test('a late check cannot overwrite playback or a different project', async ({ p
   await button(page, 'Stop').click();
   await page.getByRole('tab', { name: 'Editor' }).click();
   page.once('dialog', (d) => d.accept());
-  await button(page, 'New').click();
+  await fileAction(page, 'New');
   await page.evaluate('window.finishCheck()');
   await enterLive(page);
   await expect(page.locator('[data-check=decode]')).toContainText('Not needed');

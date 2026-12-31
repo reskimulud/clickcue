@@ -1,6 +1,15 @@
 import { readFile } from 'node:fs/promises';
 import { parseMcue } from '../src/lib/mcue';
-import { test, expect, studio, button, demo, enterLive } from './fixtures';
+import {
+  timelineAction,
+  fileAction,
+  test,
+  expect,
+  studio,
+  button,
+  demo,
+  enterLive,
+} from './fixtures';
 
 test('@smoke @mobile edit a section, seek and add a cue', async ({ page }) => {
   await studio(page);
@@ -61,14 +70,14 @@ test('generate and preview a cue, then reopen its embedded audio without TTS', a
   await button(page, 'Play cue').click();
   await expect(button(page, 'Playing…')).toBeVisible();
   const downloaded = page.waitForEvent('download');
-  await button(page, 'Save .mcue').click();
+  await fileAction(page, 'Save .mcue');
   const file = await downloaded;
   const buffer = await readFile(await file.path());
   const result = parseMcue(buffer);
   expect(result.project.song.title).toBe('Practice');
   expect(Object.values(result.audio)).toEqual([audio]);
   page.once('dialog', (d) => d.accept());
-  await button(page, 'New').click();
+  await fileAction(page, 'New');
   await expect(title).toHaveValue('New Song');
   await page
     .locator('input[type=file]')
@@ -76,10 +85,11 @@ test('generate and preview a cue, then reopen its embedded audio without TTS', a
   await expect(title).toHaveValue('Practice');
   await cue.click();
   await expect(button(page, 'Play cue')).toBeEnabled();
-  await button(page, 'Render all cues').click();
+  await (await timelineAction(page, 'Render all cues')).click();
   await expect(page.getByRole('status')).toContainText('All cues already have audio');
   expect(requests).toEqual(['Verse']);
-  await button(page, 'Delete cue').click();
+  await button(page, 'Cue actions').click();
+  await page.getByRole('menuitem', { name: 'Delete selected cues' }).click();
   await expect(cue).toHaveCount(0);
 });
 
@@ -129,7 +139,7 @@ test('@mobile preserve the selected section, zoom and mixer across Live Mode', a
   await expect(zoom).toHaveValue('160');
   await expect(mute).toHaveAttribute('aria-pressed', 'true');
   page.once('dialog', (d) => d.accept());
-  await button(page, 'New').click();
+  await fileAction(page, 'New');
   await expect(mute).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByLabel('Section name')).toHaveCount(0);
   await expect(page.locator('.ruler-section-name')).toHaveCount(1);
