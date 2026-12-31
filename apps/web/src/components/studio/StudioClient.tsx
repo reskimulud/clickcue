@@ -140,7 +140,6 @@ function Studio({ state }: { state: StudioProject }) {
                 tracks={tracks}
                 cues={cues}
                 playback={playback}
-                setReferenceGain={mixer.setReferenceGain}
                 tt={tt}
               />
             </div>

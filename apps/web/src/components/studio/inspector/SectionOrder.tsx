@@ -14,38 +14,37 @@ export default function SectionOrder({
   tt,
 }: {
   sections: Section[];
-  selectedSection: Section;
+  selectedSection: Section | undefined;
   actions: Sections;
   setSelection: SetSelection;
   playback: Playback;
   tt: Translate;
 }) {
-  const { openSectionCard, toggleCard, duplicateSectionById, reorderSection } = actions;
+  const { orderOpen, setOrderOpen, duplicateSectionById, reorderSection } = actions;
   const { dragSectionId, sectionListRef, sectionItemRefs, handleSectionDragStart } =
-    useSectionOrder(selectedSection.id, openSectionCard === 'order', playback, reorderSection);
+    useSectionOrder(selectedSection?.id, orderOpen, playback, reorderSection);
   return (
-    <div
-      className={`inspector-card arrange-sections-card${openSectionCard === 'order' ? ' open' : ''}`}
-    >
+    <div className={`inspector-card arrange-sections-card${orderOpen ? ' open' : ''}`}>
       <button
         type="button"
         className="arrange-toggle"
-        aria-expanded={openSectionCard === 'order'}
-        aria-controls="arrange-section-list"
-        onClick={() => toggleCard('order')}
+        aria-expanded={orderOpen}
+        aria-controls={orderOpen ? 'arrange-section-list' : undefined}
+        onClick={() => setOrderOpen(!orderOpen)}
       >
         <h2>{tt('inspector.section-order')}</h2>
         <UiIcon name="chevron" size={16} />
       </button>
-      {openSectionCard === 'order' ? (
+      {orderOpen ? (
         <ul
           id="arrange-section-list"
           className="arrange-section-list"
           ref={sectionListRef}
           aria-label={tt('inspector.section-order')}
         >
-          {sections.map((section) => {
-            const active = section.id === selectedSection.id;
+          {!sections.length && <li className="hint">{tt('live.no-section')}</li>}
+          {sections.map((section, index) => {
+            const active = section.id === selectedSection?.id;
             const name = section.name || tt('notify.section-empty-name');
             return (
               <li
@@ -68,6 +67,9 @@ export default function SectionOrder({
                 >
                   <UiIcon name="grip" size={16} />
                 </button>
+                <span className="order-number" aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
                 <button
                   type="button"
                   className="section-order-name"

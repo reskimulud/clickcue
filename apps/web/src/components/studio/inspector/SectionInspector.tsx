@@ -1,4 +1,4 @@
-import { MenuButton, useCommands } from '../editor/EditorCommands';
+import { MenuButton } from '../editor/EditorCommands';
 import type { Section } from '@/lib/types';
 import { formatTime, type Timeline } from '@/lib/timeline';
 import type { Translate } from '../types';
@@ -19,8 +19,7 @@ export default function SectionInspector({
   actions: Sections;
   tt: Translate;
 }) {
-  const { run } = useCommands();
-  const { openSectionCard, toggleCard, updateSection } = actions;
+  const { detailOpen, setDetailOpen, updateSection } = actions;
   const selectedSectionIndexInSong = sections.indexOf(selectedSection);
   const selectedSectionDuration = timeline.spans[selectedSectionIndexInSong]?.duration ?? 0;
 
@@ -30,9 +29,9 @@ export default function SectionInspector({
         <button
           type="button"
           className="section-card-toggle"
-          aria-expanded={openSectionCard === 'detail'}
-          aria-controls="section-detail-body"
-          onClick={() => toggleCard('detail')}
+          aria-expanded={detailOpen}
+          aria-controls={detailOpen ? 'section-detail-body' : undefined}
+          onClick={() => setDetailOpen(!detailOpen)}
         >
           <span className="section-toggle-text">
             <span className="eyebrow">
@@ -53,30 +52,10 @@ export default function SectionInspector({
           </span>
           <UiIcon name="chevron" size={16} />
         </button>
-        <div className="section-head-actions">
-          <MenuButton menu="section" />
-          <button
-            type="button"
-            className="editor-icon-btn"
-            onClick={() => run('duplicateSection')}
-            aria-label={tt('inspector.copy-section')}
-            title={tt('inspector.copy-section')}
-          >
-            <UiIcon name="copy" size={15} />
-          </button>
-          <button
-            type="button"
-            className="editor-icon-btn danger"
-            onClick={() => run('deleteSection')}
-            aria-label={tt('inspector.delete-section')}
-            title={tt('inspector.delete-section')}
-          >
-            <UiIcon name="trash" size={15} />
-          </button>
-        </div>
+        <MenuButton menu="section" />
       </div>
 
-      {openSectionCard === 'detail' ? (
+      {detailOpen ? (
         <div id="section-detail-body" className="section-detail-body">
           <label className="field section-name-field">
             <span>{tt('inspector.section-name')}</span>

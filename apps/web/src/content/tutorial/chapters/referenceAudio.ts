@@ -20,8 +20,8 @@ export const referenceAudio: Chapter = {
       ),
       steps: [
         step(
-          'In Editor, find **+ Add reference** below the Ref rows and select one audio file. Start with an MP3 or WAV your browser can decode.',
-          'Di Editor, cari **+ Tambah referensi** di bawah baris Ref lalu pilih satu file audio. Mulai dengan MP3 atau WAV yang bisa dibaca browser.',
+          'In Editor, press **+** beside the Ref count and select one audio file. Start with an MP3 or WAV your browser can decode.',
+          'Di Editor, tekan **+** di samping jumlah Ref lalu pilih satu file audio. Mulai dengan MP3 atau WAV yang bisa dibaca browser.',
           'empty',
         ),
         step(
@@ -53,8 +53,8 @@ export const referenceAudio: Chapter = {
           'Gunakan **+ Tambah referensi** untuk tiap file. Pilih rekaman yang diekspor dari titik awal yang sama. Memilih file dengan isi identik akan memilih track yang sudah ada.',
         ),
         step(
-          'Scroll vertically over either the track heads or the waveforms. Both move together, showing up to three rows at a time. The add button stays below them.',
-          'Gulir vertikal di kepala track atau waveform. Keduanya bergerak bersama dan menampilkan hingga tiga baris. Tombol tambah tetap di bawahnya.',
+          'Scroll vertically over either the track heads or the waveforms. Both move together, showing up to three rows at a time. The add button stays above them. Adjust volume on each mixer row.',
+          'Gulir vertikal di kepala track atau waveform. Keduanya bergerak bersama dan menampilkan hingga tiga baris. Tombol tambah tetap di atas. Atur volume di tiap baris mixer.',
           'tracks',
         ),
         step(

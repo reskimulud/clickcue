@@ -1,20 +1,18 @@
 import type { ReferenceTrack } from '@/lib/types';
 import type { Translate } from '../types';
-import { numberOr, rangeFill, safeGain, MAX_GAIN, MAX_REFERENCE_OFFSET } from '../controls';
-import { SpeakerIcon, UiIcon } from '../StudioIcons';
+import { numberOr, MAX_REFERENCE_OFFSET } from '../controls';
+import { UiIcon } from '../StudioIcons';
 import InfoTooltip from '../InfoTooltip';
-import type { Mixer } from '../hooks/useMixer';
+import { useLayoutEffect, useRef } from 'react';
 import type { References } from '../hooks/useReferences';
 
 export default function ReferenceInspector({
   selectedRef,
   tracks,
-  setReferenceGain,
   tt,
 }: {
   selectedRef: ReferenceTrack | undefined;
   tracks: References;
-  setReferenceGain: Mixer['setReferenceGain'];
   tt: Translate;
 }) {
   const {
@@ -29,7 +27,14 @@ export default function ReferenceInspector({
   } = tracks;
   const refConnected = Boolean(selectedRef && refFiles[selectedRef.sha256]);
   const selectedRefOffset = selectedRef?.offset ?? 0;
-  const selectedRefGain = safeGain(selectedRef?.gain, 0.7);
+  const choose = useRef<HTMLButtonElement>(null);
+  const previous = useRef(selectedRef);
+  useLayoutEffect(() => {
+    if (previous.current && !selectedRef && document.activeElement === document.body) {
+      choose.current?.focus();
+    }
+    previous.current = selectedRef;
+  }, [selectedRef]);
 
   return (
     <>
@@ -106,6 +111,7 @@ export default function ReferenceInspector({
           <button
             type="button"
             className="btn primary small"
+            ref={choose}
             onClick={() => void chooseReferenceFile()}
             disabled={refBusy}
           >
@@ -183,32 +189,6 @@ export default function ReferenceInspector({
             <InfoTooltip text={tt('inspector.snap-hint')} label={tt('tooltip.info')} />
           </div>
         </>
-      ) : null}
-
-      {selectedRef ? (
-        <div className="ref-volume">
-          <span className="group-label">
-            {tt('inspector.volume-label', Math.round(selectedRefGain * 100))}
-          </span>
-          <div className="volume-row">
-            <span className="volume-icon" aria-hidden="true">
-              <SpeakerIcon muted={false} />
-            </span>
-            <input
-              data-history-drag
-              type="range"
-              className="volume-range"
-              min={0}
-              max={MAX_GAIN}
-              step={0.05}
-              value={selectedRefGain}
-              onChange={(event) => setReferenceGain(selectedRef.sha256, Number(event.target.value))}
-              aria-label={tt('inspector.volume-aria')}
-              style={rangeFill(selectedRefGain, 0, MAX_GAIN)}
-            />
-            <span className="volume-value">{Math.round(selectedRefGain * 100)}%</span>
-          </div>
-        </div>
       ) : null}
     </>
   );

@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  min-height: 480px;
+  min-height: 0;
 }
 
 .panel {
@@ -57,7 +57,7 @@
   font-weight: 600;
   color: var(--muted);
   border-radius: 6px;
-  padding: 2px 0;
+  min-height: 44px;
   width: fit-content;
   list-style: none;
 }
@@ -115,25 +115,24 @@
 }
 .editor-workspace {
   width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 10px 24px 14px;
+  overflow: hidden;
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 360px minmax(0, 1fr);
+  grid-template-columns: 320px minmax(0, 1fr);
   grid-template-areas: 'inspector arrange';
-  gap: 12px;
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .arrange-panel {
   grid-area: arrange;
   min-width: 0;
-  padding: 12px 14px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  overflow: clip;
+  overflow: auto;
 }
 
 .editor-icon-btn {
@@ -141,8 +140,8 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 1px solid var(--border-strong);
   border-radius: 999px;
@@ -154,28 +153,10 @@
     color 140ms ease;
 }
 
-/* 44px touch target without making the button bulky. */
-.editor-icon-btn::after {
-  content: '';
-  position: absolute;
-  inset: -5px;
-}
-
-.editor-icon-btn:enabled:not(.danger):hover {
+.editor-icon-btn:enabled:hover {
   border-color: rgba(148, 163, 184, 0.34);
   background: rgba(255, 255, 255, 0.08);
   color: var(--fg);
-}
-
-.editor-icon-btn.danger {
-  border-color: rgba(248, 113, 113, 0.26);
-  background: rgba(248, 113, 113, 0.07);
-  color: #fca5a5;
-}
-
-.editor-icon-btn.danger:hover {
-  border-color: rgba(248, 113, 113, 0.4);
-  background: rgba(248, 113, 113, 0.13);
 }
 
 .editor-icon-btn:disabled {
