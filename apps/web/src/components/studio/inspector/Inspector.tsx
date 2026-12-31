@@ -9,7 +9,6 @@ import CueInspector from './CueInspector';
 import SectionInspector from './SectionInspector';
 import SectionOrder from './SectionOrder';
 import ReferenceInspector from './ReferenceInspector';
-import type { Mixer } from '../hooks/useMixer';
 import type { Cues } from '../hooks/useCues';
 import type { Playback } from '../hooks/usePlayback';
 import type { Sections } from '../hooks/useSections';
@@ -24,7 +23,6 @@ export default function Inspector({
   tracks,
   cues,
   playback,
-  setReferenceGain,
   tt,
 }: {
   commands: CueCommands;
@@ -35,7 +33,6 @@ export default function Inspector({
   tracks: References;
   cues: Cues;
   playback: Playback;
-  setReferenceGain: Mixer['setReferenceGain'];
   tt: Translate;
 }) {
   const { selection, setSelection } = editor;
@@ -47,19 +44,15 @@ export default function Inspector({
 
   return (
     <section id="inspector" className="panel inspector" aria-label={tt('aria.project-inspector')}>
-      {selectedSection ? (
-        <SectionOrder
-          sections={sections}
-          selectedSection={selectedSection}
-          actions={actions}
-          setSelection={setSelection}
-          playback={playback}
-          tt={tt}
-        />
-      ) : null}
-      <div
-        className={`inspector-card${selectedSection ? ` section-detail-card${actions.openSectionCard === 'detail' ? ' open' : ''}` : ''}`}
-      >
+      <SectionOrder
+        sections={sections}
+        selectedSection={selectedSection}
+        actions={actions}
+        setSelection={setSelection}
+        playback={playback}
+        tt={tt}
+      />
+      <div className={selectedSection ? 'inspector-card section-detail-card' : 'inspector-card'}>
         {commands.group.length > 1 ? (
           <CueSelectionInspector commands={commands} sections={sections} tt={tt} />
         ) : selectedCue ? (
@@ -82,7 +75,6 @@ export default function Inspector({
           <ReferenceInspector
             selectedRef={references.find((r) => r.sha256 === selection.id)}
             tracks={tracks}
-            setReferenceGain={setReferenceGain}
             tt={tt}
           />
         ) : (

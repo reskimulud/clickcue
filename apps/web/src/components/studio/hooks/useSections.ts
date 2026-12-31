@@ -12,10 +12,8 @@ export function useSections(
   setSelection: SetSelection,
   { setLiveSection }: Playback,
 ) {
-  const [openSectionCard, setOpenSectionCard] = useState<'order' | 'detail' | null>('detail');
-  function toggleCard(card: 'order' | 'detail') {
-    setOpenSectionCard((open) => (open === card ? null : card));
-  }
+  const [orderOpen, setOrderOpen] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(true);
 
   function addSection() {
     const id = newId();
@@ -104,8 +102,10 @@ export function useSections(
   }
 
   return {
-    openSectionCard,
-    toggleCard,
+    orderOpen,
+    setOrderOpen,
+    detailOpen,
+    setDetailOpen,
     reorderSection,
     addSection,
     updateSection,

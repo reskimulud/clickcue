@@ -12,7 +12,7 @@
 .transport {
   background: var(--card-surface);
   border-bottom: 1px solid var(--card-border);
-  padding: 3px max(12px, (100% - 1400px) / 2);
+  padding: 3px 12px;
   flex: none;
   gap: 8px;
   font-size: 12px;
@@ -26,9 +26,6 @@
   padding: 0 10px;
   font-size: 13px;
   border-radius: 10px;
-}
-.transport .editor-icon-btn::after {
-  display: none;
 }
 .transport .editor-icon-btn {
   color: var(--fg);

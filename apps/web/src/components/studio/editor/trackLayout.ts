@@ -2,14 +2,13 @@ import type { Cue, ReferenceTrack } from '@/lib/types';
 import { cueBlockWidth, type Timeline } from '@/lib/timeline';
 import type { Waveforms } from '../hooks/useWaveforms';
 
-export const RULER_HEIGHT = 40;
-export const CLICK_LANE_HEIGHT = 40;
-export const DIVIDER_HEIGHT = 20;
-export const REF_GROUP_HEIGHT = 30;
-export const REF_ADD_HEIGHT = 60;
+export const RULER_HEIGHT = 48;
+export const CLICK_LANE_HEIGHT = 52;
+export const DIVIDER_HEIGHT = 8;
+export const REF_GROUP_HEIGHT = 48;
 export const REF_LANE_HEIGHT = 52;
 export const REF_LIST_MAX_HEIGHT = REF_LANE_HEIGHT * 3;
-export const CUE_ROW_STEP = 42;
+export const CUE_ROW_STEP = 48;
 
 export function getTrackLayout(
   timeline: Timeline,
@@ -48,12 +47,7 @@ export function getTrackLayout(
   }
   const cueLaneHeight = Math.max(1, cueRowEnds.length) * CUE_ROW_STEP + 6;
   const fixedTrackHeight =
-    RULER_HEIGHT +
-    CLICK_LANE_HEIGHT +
-    cueLaneHeight +
-    DIVIDER_HEIGHT +
-    REF_GROUP_HEIGHT +
-    REF_ADD_HEIGHT;
+    RULER_HEIGHT + CLICK_LANE_HEIGHT + cueLaneHeight + DIVIDER_HEIGHT + REF_GROUP_HEIGHT;
   const refListHeight = Math.min(
     REF_LIST_MAX_HEIGHT,
     Math.max(1, references.length) * REF_LANE_HEIGHT,

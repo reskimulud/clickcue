@@ -45,7 +45,8 @@ test('@smoke @mobile restore a deleted section with cues, selection and rendered
   await page.locator('.arrange-ruler').click({ position: { x: left + 1, y: 10 } });
   const name = await page.getByLabel('Section name').inputValue();
   page.once('dialog', (d) => d.accept());
-  await button(page, 'Delete section').click();
+  await button(page, 'Section actions').click();
+  await page.getByRole('menuitem', { name: 'Delete section' }).click();
   await expect(page.locator('.cue-block')).not.toHaveCount(2);
   await button(page, 'Undo').click();
   await expect(page.getByLabel('Section name')).toHaveValue(name);
@@ -141,7 +142,8 @@ test('one continuous cue drag, a cancelled drag and a section reorder', async ({
   await button(page, 'Redo').click();
   await expect(meta).toHaveText('2.1');
   await button(page, '+ Section').click();
-  await button(page, 'Duplicate section').click();
+  await button(page, 'Section actions').click();
+  await page.getByRole('menuitem', { name: 'Duplicate section' }).click();
   await page.locator('.arrange-toggle').click();
   const handles = page.getByLabel('Drag to reorder');
   await handles.nth(2).dragTo(handles.first(), { targetPosition: { x: 5, y: 1 } });

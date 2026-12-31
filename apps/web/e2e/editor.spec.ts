@@ -29,7 +29,8 @@ test('@smoke @mobile edit a section, seek and add a cue', async ({ page }) => {
 test('duplicate, drag to reorder, and delete a section', async ({ page }) => {
   await studio(page);
   await button(page, '+ Section').click();
-  await button(page, 'Duplicate section').click();
+  await button(page, 'Section actions').click();
+  await page.getByRole('menuitem', { name: 'Duplicate section' }).click();
   const names = page.locator('.ruler-section-name');
   await expect(names).toHaveCount(3);
   await page.locator('.arrange-toggle').click();
@@ -38,7 +39,8 @@ test('duplicate, drag to reorder, and delete a section', async ({ page }) => {
   await expect(names.first()).toContainText('Copy of Section 2');
   await page.locator('.arrange-ruler').click({ position: { x: 8, y: 10 } });
   page.once('dialog', (d) => d.accept());
-  await button(page, 'Delete section').click();
+  await button(page, 'Section actions').click();
+  await page.getByRole('menuitem', { name: 'Delete section' }).click();
   await expect(names).toHaveText(['1. Verse', '2. Section 2']);
 });
 

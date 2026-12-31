@@ -21,7 +21,7 @@
   }
 
   .editor-workspace {
-    padding: 10px 14px 28px;
+    grid-template-rows: auto auto;
     grid-template-columns: 1fr;
     grid-template-areas:
       'arrange'
@@ -29,17 +29,11 @@
   }
 
   .arrange-grid {
-    contain-intrinsic-height: calc(var(--fixed-track-height) + var(--ref-list-height));
+    contain-intrinsic-height: calc(var(--fixed-track-height) + var(--ref-list-height) + 10px);
   }
 
   .inspector {
     overflow: visible;
-  }
-
-  .arrange-sections-card.open {
-    flex: none;
-    height: 300px;
-    min-height: 0;
   }
 }
 
@@ -48,14 +42,10 @@
     padding: 16px 14px 48px;
   }
 
-  .panel,
+  .panel:not(.inspector, .arrange-panel),
   .section-card,
   .live-panel {
     padding: 16px;
-  }
-
-  .arrange-panel {
-    padding: 12px;
   }
 
   .arrange-grid {
@@ -63,10 +53,13 @@
   }
 
   .track-head {
-    gap: 4px;
-    padding: 0 6px 5px;
+    padding-inline: 3px;
+    gap: 2px;
   }
 
+  .track-head-mix .track-label {
+    flex-basis: 48px;
+  }
   .track-head .meter {
     left: 6px;
     right: 6px;
@@ -82,12 +75,6 @@
     padding-right: 6px;
   }
 
-  .ref-add-btn {
-    font-size: 10.5px;
-    padding-left: 4px;
-    padding-right: 4px;
-  }
-
   .master-body {
     gap: 3px;
     padding: 8px 4px;
@@ -96,10 +83,6 @@
   .master-scale {
     width: 20px;
     font-size: 8px;
-  }
-
-  .inspector {
-    padding: 2px 4px 4px 2px;
   }
 
   .inspector-fields {
@@ -121,17 +104,6 @@
   .cue-text-field {
     min-width: 0;
     width: 100%;
-  }
-}
-
-@media (pointer: coarse) {
-  .mute-btn {
-    width: 28px;
-    height: 28px;
-  }
-
-  .track-gain {
-    height: 28px;
   }
 }
 

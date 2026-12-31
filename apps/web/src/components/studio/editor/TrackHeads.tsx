@@ -10,7 +10,6 @@ import {
   CLICK_LANE_HEIGHT,
   DIVIDER_HEIGHT,
   REF_GROUP_HEIGHT,
-  REF_ADD_HEIGHT,
   REF_LANE_HEIGHT,
 } from './trackLayout';
 import type { Mixer } from '../hooks/useMixer';
@@ -38,6 +37,7 @@ export default function TrackHeads({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { refBusy, chooseReferenceFile } = tracks;
+  const addLabel = tt(refBusy ? 'inspector.reading-file' : 'arrange.add-reference');
 
   return (
     <div className="track-heads">
@@ -99,6 +99,16 @@ export default function TrackHeads({
           <span className="track-micro">{tt('arrange.track.reference')}</span>
         </span>
         <span className="ref-count">{references.length}</span>
+        <button
+          type="button"
+          className="ref-add-btn"
+          onClick={() => void chooseReferenceFile()}
+          disabled={refBusy}
+          aria-label={addLabel}
+          title={addLabel}
+        >
+          {refBusy ? '…' : '+'}
+        </button>
       </div>
 
       <div
@@ -128,18 +138,6 @@ export default function TrackHeads({
             aria-hidden="true"
           />
         ) : null}
-      </div>
-
-      <div className="track-head ref-add-row" style={{ height: REF_ADD_HEIGHT }}>
-        <button
-          type="button"
-          className="btn subtle small ref-add-btn"
-          onClick={() => void chooseReferenceFile()}
-          disabled={refBusy}
-          title={tt('arrange.add-reference')}
-        >
-          {refBusy ? tt('inspector.reading-file') : tt('arrange.add-reference')}
-        </button>
       </div>
     </div>
   );
