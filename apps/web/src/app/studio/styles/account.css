@@ -1,7 +1,3 @@
-.account-trigger[data-active='true'] svg {
-  color: var(--ok);
-}
-
 .account-dialog {
   width: min(440px, calc(100% - 24px));
   max-width: none;
@@ -35,7 +31,7 @@
 }
 
 .account-dialog h2 svg,
-.account-dialog summary {
+.account-page summary {
   color: var(--primary-text);
 }
 
@@ -55,7 +51,7 @@
   background: var(--surface);
 }
 
-.account-dialog fieldset {
+.account-page fieldset {
   display: grid;
   gap: 12px;
   min-width: 0;
@@ -69,19 +65,21 @@
   margin: 0;
 }
 
+.account-page .btn,
 .account-dialog .btn {
   min-height: 44px;
   white-space: normal;
 }
 
-.account-dialog summary,
+.account-page summary,
 .account-consent {
+  min-height: 44px;
   cursor: pointer;
   padding-block: 8px;
   font-weight: 600;
 }
 
-.account-dialog details p {
+.account-page details p {
   margin-top: 8px;
 }
 
@@ -99,28 +97,6 @@
   accent-color: var(--primary);
 }
 
-.account-identity span,
-.account-dialog footer {
-  font-size: 13px;
-  color: #cbd5e1;
-}
-
-.account-identity strong {
-  display: block;
-  font-size: 16px;
-  margin-bottom: 6px;
-}
-
-.account-dialog footer {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border-strong);
-}
-
-.account-dialog footer strong {
-  color: var(--fg);
-}
-
 .account-status:not(:empty) {
   padding: 12px;
   border-radius: var(--radius-sm);
@@ -128,18 +104,71 @@
   background: var(--bg-deep);
 }
 
-.account-dialog > .btn {
+.account-trigger.btn,
+.song-actions.btn,
+.account-avatar.btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+.account-trigger[data-active='true'],
+.account-avatar.btn,
+.song-actions.btn {
+  padding: 0;
+  width: 44px;
+}
+.account-trigger[data-active='true'],
+.account-avatar.btn {
+  border-color: var(--ok);
+  background: var(--bg-deep);
+  font-size: 16px;
+}
+.account-trigger[data-sync]:not([data-sync='off'], [data-sync='synced']) {
+  border-color: var(--warn);
+}
+.account-menu.command-menu {
+  width: 252px;
+  overflow-wrap: anywhere;
+}
+.account-menu .command-body > strong {
+  display: block;
+  padding: 8px 12px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+}
+.account-menu .command-body > button,
+.account-nav button {
+  display: flex;
+  align-items: center;
   width: 100%;
-  margin-bottom: 12px;
+  min-height: 44px;
+  padding: 10px 12px;
+  gap: 10px;
+  font-size: 14px;
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  text-align: left;
+}
+.account-menu .command-body > button:hover,
+.account-nav button:hover {
+  background: var(--surface);
+}
+.account-nav button[aria-current],
+.account-menu button[aria-current] {
+  color: var(--primary-text);
+  background: rgb(236 72 153 / 12%);
+}
+.account-signout {
+  margin-top: 12px;
+  box-shadow: 0 -1px var(--border);
 }
 
 @media (max-width: 720px) {
   .studio-top-actions:has(.account-trigger) .lang-toggle > span {
     display: none;
   }
-  .account-trigger.btn {
-    min-height: 44px;
-  }
+
   .account-dialog {
     padding: 12px 18px 20px;
   }
@@ -170,14 +199,6 @@
   flex: 1 1 auto;
 }
 
-.account-trigger[data-sync='synced'] svg {
-  color: var(--ok);
-}
-
-.account-trigger[data-sync]:not([data-sync='off'], [data-sync='synced']) svg {
-  color: var(--warn);
-}
-
 .cloud-library {
   display: grid;
   min-width: 0;
@@ -203,9 +224,6 @@
   margin: 0;
   padding: 0 10px;
   list-style: none;
-  max-height: min(40dvh, 320px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
   background: var(--bg-deep);
   border-radius: var(--radius-sm);
 }
@@ -243,11 +261,6 @@
   color: var(--warn);
 }
 
-.assistant-list summary {
-  min-height: 44px;
-  display: list-item;
-  padding-block: 11px;
-}
 .assistant-list ul {
   padding: 0;
   list-style: none;

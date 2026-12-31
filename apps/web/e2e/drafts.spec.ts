@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { test, expect, button, studio, enterLive } from './fixtures';
+import { test, expect, button, studio, enterLive, openAccount } from './fixtures';
 import type { Attempt } from '../src/lib/cloudApi';
 
 const first = 'a'.repeat(64);
@@ -80,7 +80,7 @@ async function setup(page: Page) {
     throw new Error('Unexpected request ' + path);
   });
   await studio(page);
-  await button(page, 'Account').click();
+  await openAccount(page);
   await button(page, 'Set up sync').click();
   await button(page, 'Sync this song').click();
   await expect(page.getByText('Synced', { exact: true })).toBeVisible();
@@ -115,12 +115,12 @@ async function saved(page: Page, change = false) {
 async function open(page: Page, id = false, touch = false) {
   if (id) await page.locator('.lang-toggle select').selectOption('id');
   const trigger = button(page, id ? 'Tinjau draf asisten' : 'Review assistant drafts');
-  const account = button(page, id ? 'Akun' : 'Account');
+  const actions = button(page, id ? 'Tindakan lagu' : 'Song actions');
   if (touch) {
-    await account.tap();
+    await actions.tap();
     await trigger.tap();
   } else {
-    await account.press('Enter');
+    await actions.press('Enter');
     await trigger.press('Enter');
   }
   await expect(page.getByText('Studio Helper', { exact: true })).toBeVisible();
@@ -203,7 +203,8 @@ if (
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await enterLive(page);
-    await button(page, 'Account').click();
+    await expect(button(page, 'Song actions')).toHaveCount(0);
+    await openAccount(page);
     await expect(button(page, 'Review assistant drafts')).toHaveCount(0);
     expect(api.reads).toBe(2);
     expect(api.saves).toHaveLength(1);
@@ -279,7 +280,7 @@ if (
         await expect.poll(() => api.answers).toEqual([first]);
         expect(api.saves[1].parent).toBe(api.version);
         expect(api.saves[1].song.sections[0].name).toBe('Intro');
-        await button(page, 'Account').click();
+        await openAccount(page);
         await expect(page.locator('.song-sync')).toContainText(
           conflict ? 'Sync is paused' : 'Synced',
         );

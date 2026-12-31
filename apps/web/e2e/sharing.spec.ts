@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import type { Browser, Page } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { parseMcue } from '../src/lib/mcue';
-import { test, expect, button, studio, demo, drums, pick } from './fixtures';
+import { test, expect, button, studio, demo, drums, pick, openAccount } from './fixtures';
 import { server, enable, title } from './cloudServer';
 
 const open = 'Open a copy in Studio';
@@ -11,7 +11,7 @@ async function owner(page: Page, edit?: string) {
   const cloud = server();
   await enable(page, cloud);
   if (edit) await title(page).fill(edit);
-  await button(page, 'Account').click();
+  await button(page, 'Song actions').click();
   await button(page, 'Share this song').press('Enter');
   await expect(button(page, 'Create link')).toBeVisible();
   return cloud;
@@ -164,7 +164,7 @@ if (
       await expect(phone.locator('.waveform-canvas')).toBeVisible();
       await title(phone).fill('My own arrangement');
       await phone.context().setOffline(false);
-      await button(phone, 'Account').click();
+      await openAccount(phone);
       await button(phone, 'Set up sync').click();
       await button(phone, 'Sync this song').click();
       await expect.poll(() => cloud.projects.get(copy.id)?.title).toBe('My own arrangement');
@@ -319,7 +319,7 @@ if (
       contentType: 'image/png',
     });
     await page.goto('/studio');
-    await button(page, 'Akun').click();
+    await button(page, 'Tindakan lagu').click();
     await button(page, 'Bagikan lagu ini').click();
     const createButton = button(page, 'Buat tautan');
     if (info.project.use.hasTouch) await createButton.tap();
@@ -340,7 +340,7 @@ if (
     cloud.versions.set(other.id, other);
     project.head = other.id;
     await title(page).fill('Local edit');
-    await button(page, 'Account').click();
+    await button(page, 'Song actions').click();
     await button(page, 'Share this song').click();
     await expect(page.locator('.snapshot-dialog [role=status]')).toContainText(
       'Choose a version first',

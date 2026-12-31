@@ -191,14 +191,14 @@ if (enabled) {
         const manage = async () => {
           await page.goto('/studio');
           await button(page, id ? 'Akun' : 'Account').press('Enter');
-          await page.locator('.assistant-list summary').press('Enter');
+          await button(page, id ? 'Asisten' : 'Assistants').press('Enter');
           await expect(page.locator('.assistant-list time')).toContainText('2030');
         };
         await manage();
         await expect(page.locator('.assistant-list')).toContainText(
           id ? '3.800 dari 5.000' : '3,800 of 5,000',
         );
-        await scan(page, '.account-dialog');
+        await scan(page, '.account-page');
         await info.attach('connections', {
           body: await page.locator('.assistant-list').screenshot(),
           contentType: 'image/png',
@@ -220,7 +220,9 @@ if (enabled) {
         await manage();
         await expect(page.locator('.assistant-list')).not.toContainText('Sound Check');
         await page.getByRole('button', { name: /arranger.example.test/ }).press('Enter');
-        await expect(page.locator('.assistant-list summary')).toBeFocused();
+        await expect(
+          page.locator('.assistant-list').getByRole('heading', { level: 2 }),
+        ).toBeFocused();
         await expect(page.locator('.assistant-list')).toContainText(
           id ? 'Tidak ada asisten' : 'No connected assistants',
         );

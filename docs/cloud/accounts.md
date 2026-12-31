@@ -65,7 +65,11 @@ Better Auth keeps the session token readable in the database. The cookie also ne
 
 Sign-in leaves the page. Studio normally saves 400 ms after the last change. After consent, [the save hook](../../apps/web/src/components/studio/hooks/useProjectSave.ts) cancels that timer, waits for older writes and commits the current project and rendered cue audio together. If a write fails or the song changes while waiting for Google, Studio stays open and offers a `.mcue` backup. Switching accounts also requires consent and a successful save before signing out the previous account.
 
-[The Studio dialog](../../apps/web/src/components/studio/account/AccountControls.tsx) offers the privacy notice in both languages. It requests a session asynchronously on startup, on opening the dialog and on return to the tab or network. The API returns `null` for both absent and expired sessions. A per-tab flag in session storage remembers a previous session without storing a user ID or email. An explicit sign-out or deletion clears it. With session storage blocked, that distinction lasts until reload. A service error shows retry and leaves the cookie alone.
+[Account in Studio](../../apps/web/src/components/studio/account/AccountControls.tsx) offers the privacy notice in both languages. It requests a session asynchronously on startup, when opening account or song actions and on return to the tab or network. The API returns `null` for both absent and expired sessions. A per-tab flag in session storage remembers a previous session without storing a user ID or email. An explicit sign-out or deletion clears it. With session storage blocked, that distinction lasts until reload. A service error shows retry and leaves the cookie alone.
+
+Choose **Sign in** to review consent or **Back to Studio** to keep working locally. Once signed in, open the avatar for **Library** when sync is available, **Assistants** when enabled, **Settings** and **Sign out**. Settings contains account switching, session revocation, privacy and deletion. The same destinations appear in the sidebar or along the bottom on small screens. The avatar keeps sign-out available on phones.
+
+The [full-screen view](../../apps/web/src/components/studio/account/AccountPage.tsx) uses a native modal dialog over the current Studio instance. The browser keeps focus inside it. **Back to Studio** returns to the current mode and song. Only a confirmed cloud operation can replace the song. Use **Song actions** in the stopped editor to share a synced song or review assistant drafts.
 
 ## Shared devices
 

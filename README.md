@@ -225,7 +225,7 @@ For accounts, create a local PostgreSQL database and set the four values in [loc
 
 | Variable | File | Default | Purpose |
 | --- | --- | --- | --- |
-| `ACCOUNT_API_ORIGIN` | Web build, root `.env` for Compose | — | Trusted HTTPS API origin. Enables the Studio account dialog and same-origin `/account` proxy on trusted deployments. Rebuild after changes. |
+| `ACCOUNT_API_ORIGIN` | Web build, root `.env` for Compose | — | Trusted HTTPS API origin. Enables the Studio Account page and same-origin `/account` proxy on trusted deployments. Rebuild after changes. |
 | `STAGING_API_BYPASS` | Web server, protected `development` Preview only | — | API automation secret for [private staging](docs/cloud/release.md#private-staging). Never expose it to the browser. |
 | `SHARING_ENABLED` | API only | `false` | Enables [fixed-version links](docs/local-development.md#optional-snapshot-links) in the API and local Studio. Creating a link also requires sync. Keep off in production. |
 | `MCP_ENABLED` | API only | `false` | Enables [MCP discovery, consent and scoped song reads](docs/local-development.md#optional-mcp-discovery) with accounts and sync in local development. Keep off in production. |
@@ -329,7 +329,7 @@ GitHub uses a separate [1280 × 640 social preview](docs/assets/github-social-pr
 
 Only `apps/api` owns Prisma and PostgreSQL. Studio and voice requests still work without account settings. Keep sign-in off in production until privacy review and project sync are complete. For isolated testing use a separate database, signing secret and Google OAuth client per environment. Register `<web origin>/account/callback/google` with Google. For deployment, set `ACCOUNT_ORIGIN` on the API and `ACCOUNT_API_ORIGIN` at web build time. Both require HTTPS. [Local development](docs/local-development.md) supplies these automatically.
 
-In a configured build, open **Account** in Studio to review the privacy notice and consent before continuing to Google. Studio saves the latest edit and rendered cues locally first. If saving fails, download a `.mcue` backup and retry. Signing out or deleting the account leaves songs and audio on the device. Use separate browser profiles on a shared device. See the [account test guide](docs/testing.md#studio-accounts) to try the flow with synthetic data.
+In a configured build, choose **Sign in** in Studio to review the privacy notice and consent before continuing to Google. Studio saves the latest edit and rendered cues locally first. If saving fails, download a `.mcue` backup and retry. Signing out or deleting the account leaves songs and audio on the device. Use separate browser profiles on a shared device. See the [account test guide](docs/testing.md#studio-accounts) to try the flow with synthetic data.
 
 - **Local and Docker Compose** use [apps/api/.env](apps/api/.env.example) for API runtime settings. The API build generates Prisma Client without credentials. Keep credentials out of web configuration and build arguments. Schedule [daily cleanup](docs/cloud/accounts.md#account-endpoints-and-cleanup) on the API host.
 - **Vercel** uses [private staging](docs/cloud/release.md#private-staging) on the `development` branch. A push runs verification and browser tests, then migrates the isolated database and deploys the API before the web app. Other previews have no account credentials. Production migrations stay separate.
@@ -376,7 +376,7 @@ docker compose up -d --build
 ## Roadmap / ideas
 
 - Accounts and cross-device projects (prerequisite for any server-side features). The [account](docs/cloud/accounts.md), [sync](docs/cloud/sync.md) and [sharing](docs/cloud/sharing.md) designs are ready. Shipping them needs its own issue.
-- [MCP connections](docs/cloud/assistants.md#connection-api) are available for local protocol tests. Connected apps can read chosen songs and propose drafts with permission. With playback stopped, open **Account → Review assistant drafts** in the Studio editor. Compare, accept or reject the proposal there. Undo restores an accepted draft in one step. With [speech permission](docs/cloud/assistants.md#limits-logs-and-cost), an assistant can generate cues before proposing a draft. Accepted recordings sync and play offline.
+- [MCP connections](docs/cloud/assistants.md#connection-api) are available for local protocol tests. Connected apps can read chosen songs and propose drafts with permission. With playback stopped, open **Song actions → Review assistant drafts** in the Studio editor. Compare, accept or reject the proposal there. Undo restores an accepted draft in one step. With [speech permission](docs/cloud/assistants.md#limits-logs-and-cost), an assistant can generate cues before proposing a draft. Accepted recordings sync and play offline.
 
 ## Contributing
 

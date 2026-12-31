@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { parseMcue } from '../src/lib/mcue';
-import { button, demo, expect, openDemo, test } from './fixtures';
+import { button, demo, expect, openDemo, test, openAccount } from './fixtures';
 
 // Run against both production builds. Simulate rollback on the server while
 // the browser still has a cloud-capable bundle and a local format-1 project.
@@ -46,7 +46,7 @@ test('@mobile rollback keeps playback and export local when account access retur
   await expect(page.getByLabel('Song title')).toHaveValue('Kept offline');
   await expect(page.locator('.cue-block')).toHaveCount(2);
   if (enabled) {
-    await button(page, 'Account').click();
+    await openAccount(page);
     await expect(button(page, 'Set up sync')).toBeVisible();
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await page.keyboard.press('Escape');

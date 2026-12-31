@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import type { Attempt, History } from '../src/lib/cloudApi';
-import { expect, button, openDemo } from './fixtures';
+import { expect, button, openDemo, openAccount } from './fixtures';
 
 export function server() {
   const projects = new Map<string, History>();
@@ -115,9 +115,10 @@ export const wake = (page: Page) =>
 export async function enable(page: Page, cloud: ReturnType<typeof server>) {
   await cloud.connect(page);
   await openDemo(page);
-  await button(page, 'Account').click();
+  await openAccount(page);
   await button(page, 'Set up sync').click();
   await button(page, 'Sync this song').click();
-  await expect(button(page, 'Account')).toHaveAttribute('data-sync', 'synced');
+  await expect(page.getByText('Synced', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(button(page, 'Account')).toHaveAttribute('data-sync', 'synced');
 }

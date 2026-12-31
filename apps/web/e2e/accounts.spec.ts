@@ -1,49 +1,16 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { test, expect, button, studio, openDemo, enterLive, demo } from './fixtures';
-
-async function accounts(page: Page) {
-  const api = {
-    user: '',
-    next: 'ani',
-    offline: false,
-    recent: true,
-    posts: [] as string[],
-    owners: [] as string[],
-    payloads: [] as unknown[],
-  };
-  await page.route('**/account/**', async (route) => {
-    const request = route.request();
-    const path = new URL(request.url()).pathname.slice('/account/'.length);
-    if (api.offline) return route.fulfill({ status: 503 });
-    if (path === 'get-session') {
-      const user = { id: api.user, email: api.user + '@example.test' };
-      return route.fulfill({
-        contentType: 'application/json',
-        body: JSON.stringify(api.user ? { user } : null),
-      });
-    }
-    api.posts.push(path);
-    api.payloads.push(request.postDataJSON());
-    if (path === 'sign-in/social')
-      return route.fulfill({ json: { url: 'https://accounts.google.com/select' } });
-    const owner = request.headers()['x-clickcue-account'];
-    api.owners.push(owner);
-    if (!api.user) return route.fulfill({ status: 401 });
-    if (owner !== api.user) return route.fulfill({ status: 409 });
-    if (path === 'delete-user' && !api.recent)
-      return route.fulfill({ status: 400, json: { code: 'SESSION_EXPIRED' } });
-    if (path === 'revoke-other-sessions') return route.fulfill({ json: { status: true } });
-    if (path === 'sign-out' || path === 'delete-user') api.user = '';
-    return route.fulfill({ json: { success: true } });
-  });
-  await page.route('https://accounts.google.com/**', (route) => {
-    if (api.next) api.user = api.next;
-    const path = api.next ? '/studio' : '/studio?account=cancelled';
-    return route.fulfill({ status: 302, headers: { location: new URL(path, page.url()).href } });
-  });
-  return api;
-}
+import {
+  test,
+  expect,
+  button,
+  studio,
+  openDemo,
+  enterLive,
+  demo,
+  openAccount,
+  accounts,
+} from './fixtures';
 
 async function consent(page: Page) {
   const submit = button(page, 'Continue with Google');
@@ -78,7 +45,7 @@ async function localData(page: Page) {
 
 async function accessible(page: Page) {
   const scan = await new AxeBuilder({ page })
-    .include('.account-dialog')
+    .include('.account-page')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
     .analyze();
   expect(scan.violations.map((v) => v.id)).toEqual([]);
@@ -93,6 +60,7 @@ if (!process.env.ACCOUNT_API_ORIGIN) {
     await studio(page);
     await enterLive(page);
     await expect(button(page, 'Account')).toHaveCount(0);
+    await expect(button(page, 'Sign in')).toHaveCount(0);
     expect(requests).toEqual([]);
   });
 } else {
@@ -123,7 +91,7 @@ if (!process.env.ACCOUNT_API_ORIGIN) {
         timeout(fn, delay === 400 ? 60000 : delay, ...args)) as typeof window.setTimeout;
     });
     await page.getByLabel('Song title').fill('Last edit before login');
-    await button(page, 'Account').click();
+    await button(page, 'Sign in').click();
     await consent(page);
     await expect(page.getByLabel('Song title')).toHaveValue('Last edit before login');
     await expect(button(page, 'Account')).toHaveAttribute('data-active', 'true');
@@ -136,16 +104,20 @@ if (!process.env.ACCOUNT_API_ORIGIN) {
     expect(saved.clips).toHaveLength(2);
     expect(api.posts).toEqual(['sign-in/social']);
     expect(api.payloads).toEqual([{ provider: 'google', callbackURL: '/studio' }]);
-    await button(page, 'Account').click();
-    await expect(page.getByText('ani@example.test')).toBeVisible();
+    await openAccount(page, 'Settings');
+    await expect(
+      page.getByRole('group', { name: 'Account' }).getByText('ani@example.test'),
+    ).toBeVisible();
     await button(page, 'Sign out other devices').click();
     await expect(page.getByText('Other devices have been signed out.')).toBeVisible();
     api.next = 'budi';
     await button(page, 'Switch account').click();
     await consent(page);
     await expect(page.getByRole('dialog')).toBeHidden();
-    await button(page, 'Account').click();
-    await expect(page.getByText('budi@example.test')).toBeVisible();
+    await openAccount(page, 'Settings');
+    await expect(
+      page.getByRole('group', { name: 'Account' }).getByText('budi@example.test'),
+    ).toBeVisible();
     expect(await localData(page)).toEqual(saved);
     await button(page, 'Delete account').click();
     await button(page, 'Cancel').click();
@@ -179,7 +151,7 @@ if (!process.env.ACCOUNT_API_ORIGIN) {
       };
     });
     await page.getByLabel('Song title').fill('Recovery');
-    await button(page, 'Account').click();
+    await button(page, 'Sign in').click();
     await consent(page);
     await expect(page.getByText(/couldn’t save/)).toBeVisible();
     expect(api.posts).toEqual([]);
@@ -196,8 +168,10 @@ if (!process.env.ACCOUNT_API_ORIGIN) {
     const api = await accounts(page);
     api.user = 'ani';
     await studio(page);
-    await button(page, 'Account').click();
-    await expect(page.getByText('ani@example.test')).toBeVisible();
+    await openAccount(page, 'Settings');
+    await expect(
+      page.getByRole('group', { name: 'Account' }).getByText('ani@example.test'),
+    ).toBeVisible();
     api.recent = false;
     await button(page, 'Delete account').click();
     await button(page, 'Permanently delete account').click();
@@ -208,7 +182,9 @@ if (!process.env.ACCOUNT_API_ORIGIN) {
     api.user = 'budi';
     await button(page, 'Sign out').click();
     await expect(page.getByText(/active account changed/)).toBeVisible();
-    await expect(page.getByText('budi@example.test')).toBeVisible();
+    await expect(
+      page.getByRole('group', { name: 'Account' }).getByText('budi@example.test'),
+    ).toBeVisible();
     api.user = '';
     await page.reload();
     await button(page, 'Account').click();
@@ -219,7 +195,7 @@ if (!process.env.ACCOUNT_API_ORIGIN) {
     await button(page, 'Sign out').click();
     await expect(page.getByText('You’re signed out')).toBeVisible();
     await page.reload();
-    await button(page, 'Account').click();
+    await button(page, 'Sign in').click();
     await expect(page.getByText('You’re signed out')).toBeVisible();
   });
 
@@ -240,7 +216,10 @@ if (!process.env.ACCOUNT_API_ORIGIN) {
     await expect(clock).not.toHaveText(before!);
     api.offline = false;
     await button(page, 'Try again').click();
-    await expect(page.getByText('ani@example.test')).toBeVisible();
+    await button(page, 'Settings').click();
+    await expect(
+      page.getByRole('group', { name: 'Account' }).getByText('ani@example.test'),
+    ).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(button(page, 'Stop')).toBeEnabled();
     await button(page, 'Stop').click();
@@ -289,7 +268,7 @@ if (!process.env.ACCOUNT_API_ORIGIN) {
     });
   });
 
-  test('closing the dialog cancels a pending redirect', async ({ page }) => {
+  test('returning to Studio cancels a pending redirect', async ({ page }) => {
     await accounts(page);
     await studio(page);
     let release!: () => void;
@@ -300,7 +279,7 @@ if (!process.env.ACCOUNT_API_ORIGIN) {
       await wait;
       await route.fulfill({ json: { url: 'https://accounts.google.com/select' } });
     });
-    await button(page, 'Account').click();
+    await button(page, 'Sign in').click();
     const pending = page.waitForRequest('**/account/sign-in/social');
     await consent(page);
     await pending;
@@ -323,7 +302,7 @@ if (!process.env.ACCOUNT_API_ORIGIN) {
       await openDemo(page);
       const id = locale === 'id';
       await page.locator('.lang-toggle select').selectOption(locale);
-      const trigger = button(page, id ? 'Akun' : 'Account');
+      const trigger = button(page, id ? 'Masuk' : 'Sign in');
       const touch = info.project.use.hasTouch;
       if (touch) await trigger.tap();
       else await trigger.press('Enter');
@@ -357,7 +336,8 @@ if (!process.env.ACCOUNT_API_ORIGIN) {
       await page.keyboard.press('Escape');
       api.user = 'ani';
       await trigger.click();
-      await expect(dialog.getByText('ani@example.test')).toBeVisible();
+      await button(page, id ? 'Pengaturan' : 'Settings').click();
+      await expect(dialog.getByRole('group').getByText('ani@example.test')).toBeVisible();
       await accessible(page);
       await button(page, id ? 'Hapus akun' : 'Delete account').click();
       const confirm = button(
