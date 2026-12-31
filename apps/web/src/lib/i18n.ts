@@ -12,6 +12,7 @@ import * as landing from '../content/i18n/landing';
 import * as studio from '../content/i18n/studio';
 import * as inspector from '../content/i18n/inspector';
 import * as tutorial from '../content/i18n/tutorial';
+import * as responsive from '../content/i18n/responsive';
 import { readPreference, savePreference } from './preferences';
 
 export type Locale = 'en' | 'id';
@@ -41,6 +42,7 @@ export const translations = {
     ...studio.en,
     ...inspector.en,
     ...tutorial.en,
+    ...responsive.en,
   },
   id: {
     ...account.id,
@@ -57,6 +59,7 @@ export const translations = {
     ...studio.id,
     ...inspector.id,
     ...tutorial.id,
+    ...responsive.id,
   },
 };
 export type MessageKey = keyof typeof translations.en;

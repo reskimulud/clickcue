@@ -13,6 +13,8 @@ import {
   drums,
   pick,
   openAccount,
+  setLocale,
+  expectTitle,
 } from './fixtures';
 
 import { server, enable, title, wake } from './cloudServer';
@@ -213,7 +215,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     const cloud = server();
     await enable(page, cloud);
     const project = cloud.projects.get(demo.project.id)!;
-    await page.locator('.lang-toggle select').selectOption('id');
+    await setLocale(page, 'id');
     const trigger = button(page, 'Akun');
     await trigger.press('Enter');
     await button(page, 'Pustaka').press('Enter');
@@ -259,8 +261,8 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     await page.keyboard.press('Escape');
     await expect(page.locator('.account-page')).toHaveCount(0);
     await expect(page.locator('.cue-block')).toHaveCount(2);
-    await page.locator('.lang-toggle select').selectOption('en');
-    await expect(title(page)).toHaveValue(demo.project.song.title);
+    await setLocale(page, 'en');
+    await expectTitle(page, demo.project.song.title);
   });
 
   for (const locale of ['en', 'id']) {
@@ -286,7 +288,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
         page.on('request', (request) => {
           if (new URL(request.url()).pathname === '/account/projects') lists++;
         });
-        await page.locator('.lang-toggle select').selectOption(locale);
+        await setLocale(page, locale);
         await openAccount(page, id ? 'Pustaka' : 'Library', id);
         const rows = page.locator('.cloud-library tbody tr');
         await expect(rows).toHaveCount(15);
@@ -352,7 +354,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
         await page.keyboard.press('Escape');
         await expect(button(page, id ? 'Riwayat versi' : 'Version history')).toBeFocused();
         await page.keyboard.press('Escape');
-        await expect(page.getByLabel(id ? 'Judul lagu' : 'Song title')).toHaveValue(current.title);
+        await expectTitle(page, current.title);
       },
     );
   }

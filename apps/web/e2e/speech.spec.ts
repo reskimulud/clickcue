@@ -58,8 +58,18 @@ if (
       return route.fulfill({ json: { success: true } });
     });
     await button(page, 'Back to Studio').click();
-    await button(page, 'Song actions').click();
-    await button(page, 'Review assistant drafts').click();
+    if (
+      await page
+        .locator('.compact-title-btn')
+        .isVisible()
+        .catch(() => false)
+    ) {
+      await page.locator('.compact-title-btn').click();
+      await button(page, 'Review assistant drafts').click();
+    } else {
+      await button(page, 'Song actions').click();
+      await button(page, 'Review assistant drafts').click();
+    }
     await expect(page.getByText('Changed cues with speech ready — 1')).toBeVisible();
     expect(project.head).toBe(version);
     await button(page, 'Accept draft').click();

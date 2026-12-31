@@ -10,6 +10,7 @@ import {
   enterLive,
   demo,
   openAccount,
+  setLocale,
 } from './fixtures';
 
 async function cloud(page: Page) {
@@ -106,7 +107,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
       async ({ page }, info) => {
         const api = await cloud(page);
         await openDemo(page);
-        await page.locator('.lang-toggle select').selectOption(id ? 'id' : 'en');
+        await setLocale(page, id ? 'id' : 'en');
         await openAccount(page, id ? 'Pustaka' : 'Library', id);
         await button(page, id ? 'Atur sinkronisasi' : 'Set up sync').click();
         const panel = page.locator('.song-sync');

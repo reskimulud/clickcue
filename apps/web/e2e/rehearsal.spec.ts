@@ -11,6 +11,8 @@ import {
   demoFile,
   addTracks,
   observeMix,
+  setLocale,
+  openTools,
 } from './fixtures';
 
 test('snap follows zoom and manual ticks survive selection, drag undo and paste', async ({
@@ -136,7 +138,8 @@ test('@a11y @mobile Indonesian loop controls work at narrow widths', async ({ pa
   const tap = (target: Locator) => (info.project.use.hasTouch ? target.tap() : target.click());
   if (info.project.use.hasTouch) await page.setViewportSize({ width: 320, height: 568 });
   await studio(page);
-  await page.locator('.studio-header select').selectOption('id');
+  await setLocale(page, 'id');
+  if (await page.locator('[data-panel-action="tools"]').count()) await openTools(page);
   await page.getByRole('combobox', { name: 'Snap' }).selectOption({ label: '½ ketuk' });
   await tap(button(page, 'Loop · Mati'));
   const dialog = page.getByRole('dialog', { name: 'Loop' });

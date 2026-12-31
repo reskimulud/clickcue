@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { button, enterLive, expect, openDemo, studio, test } from './fixtures';
+import { button, enterLive, expect, openDemo, studio, test, setLocale } from './fixtures';
 
 type Mode = 'ok' | 'unsupported' | 'denied' | 'pending' | 'opening' | 'failed';
 async function mockMidi(page: Page, mode: Mode = 'ok') {
@@ -291,7 +291,7 @@ test('@a11y @mobile Indonesian MIDI controls fit at 320px and work with touch or
   await page.setViewportSize({ width: 320, height: 640 });
   await studio(page);
   await enterLive(page);
-  await page.locator('.lang-toggle select').selectOption('id');
+  await setLocale(page, 'id');
   for (const name of ['Hubungkan MIDI', '1 · Pedal', 'Pelajari Putar']) {
     if (info.project.use.hasTouch) await button(page, name).tap();
     else await button(page, name).press('Enter');

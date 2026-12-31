@@ -14,8 +14,8 @@ export const gettingStarted: Chapter = {
       ),
       steps: [
         step(
-          'Open **Studio** and stay in **Editor**. On a first visit you get an eight-bar Verse at 120 BPM in 4/4. If a song opens instead, save it before choosing **File → New**.',
-          'Buka **Studio** dan tetap di **Editor**. Saat pertama dibuka, ada Verse delapan bar dengan tempo 120 BPM dan birama 4/4. Kalau lagu lama muncul, simpan dulu sebelum memilih **Berkas → Baru**.',
+          'Open **Studio** and stay in **Editor**. On a first visit you get an eight-bar Verse at 120 BPM in 4/4. If a song opens instead, save it before choosing **File → New** (on a phone or tablet, open the song title and choose **New** in Project).',
+          'Buka **Studio** dan tetap di **Editor**. Saat pertama dibuka, ada Verse delapan bar dengan tempo 120 BPM dan birama 4/4. Kalau lagu lama muncul, simpan dulu sebelum memilih **Berkas → Baru** (di HP atau tablet, buka judul lagu lalu pilih **Baru** di Proyek).',
           'new',
         ),
         step(
@@ -42,22 +42,22 @@ export const gettingStarted: Chapter = {
       ),
       steps: [
         step(
-          'Edit the song title at the top. Open the arrow beside it for song details. Use **File** in the toolbar below to create, open or save a project.',
-          'Edit judul lagu di atas. Pilih panah di sampingnya untuk melihat detail lagu. Gunakan **Berkas** di bilah bawah judul untuk membuat, membuka, atau menyimpan proyek.',
+          'Edit the song title at the top. Open the arrow beside it for song details. Use **File** in the toolbar below to create, open or save a project. On a phone or tablet, tap the title to open **Project** for New, Open, Save and sync details.',
+          'Edit judul lagu di atas. Pilih panah di sampingnya untuk melihat detail lagu. Gunakan **Berkas** di bilah bawah judul untuk membuat, membuka, atau menyimpan proyek. Di HP atau tablet, ketuk judul untuk membuka **Proyek** dan memilih Baru, Buka, Simpan, serta detail sinkronisasi.',
           'studio',
         ),
         step(
-          'Use **Undo** and **Redo** beside **File** or in **⋯** to reverse or repeat an edit. After leaving a text field, press Ctrl+Z or Ctrl+Shift+Z (Cmd on Mac). One drag counts as one edit. Opening a project or reloading clears the history.',
-          'Gunakan **Urungkan** dan **Ulangi** di samping **Berkas** atau di **⋯** untuk membatalkan atau mengulangi perubahan. Setelah keluar dari kolom teks, tekan Ctrl+Z atau Ctrl+Shift+Z (Cmd di Mac). Satu kali geser dihitung sebagai satu perubahan. Riwayat dihapus saat membuka proyek atau memuat ulang halaman.',
+          'Use **Undo** and **Redo** beside **File** or in **⋯** to reverse or repeat an edit; on phones and tablets they sit in the transport, and **More** holds language, tutorial and keyboard shortcuts. After leaving a text field, press Ctrl+Z or Ctrl+Shift+Z (Cmd on Mac). One drag counts as one edit. Opening a project or reloading clears the history.',
+          'Gunakan **Urungkan** dan **Ulangi** di samping **Berkas** atau di **⋯** untuk membatalkan atau mengulangi perubahan; di HP dan tablet keduanya ada di transport, sedangkan **Lainnya** memuat bahasa, panduan, dan pintasan keyboard. Setelah keluar dari kolom teks, tekan Ctrl+Z atau Ctrl+Shift+Z (Cmd di Mac). Satu kali geser dihitung sebagai satu perubahan. Riwayat dihapus saat membuka proyek atau memuat ulang halaman.',
         ),
         step(
-          'Select a section on the ruler, a cue block or a waveform. The **Inspector** shows settings for that selection on the left, or below the timeline on a narrow screen.',
-          'Pilih bagian pada ruler, blok cue, atau waveform. **Inspector** menampilkan pengaturan pilihan itu di kiri, atau di bawah timeline pada layar sempit.',
+          'Select a section on the ruler, a cue block or a waveform. On desktop the **Inspector** stays open on the left; on phones, tablets and compact laptops it opens when you tap **Inspector** in the bottom or side bar, as a panel or drawer. Selecting alone does not open it.',
+          'Pilih bagian pada ruler, blok cue, atau waveform. Di desktop, **Inspector** tetap terbuka di kiri; di HP, tablet, dan laptop ringkas, Inspector terbuka saat kamu mengetuk **Inspector** di bilah bawah atau samping, sebagai panel atau laci. Memilih saja tidak membukanya.',
           'overview',
         ),
         step(
-          'Read the lanes from top to bottom. **Click** marks beats, **Cue** holds spoken prompts and **Ref** shows local recordings. The meter on the right shows the combined level.',
-          'Baca lajur dari atas. **Click** menandai ketukan, **Cue** memuat arahan suara, dan **Ref** menampilkan rekaman lokal. Meter di kanan menunjukkan level gabungan.',
+          'Read the lanes from top to bottom. **Click** marks beats, **Cue** holds spoken prompts and **Ref** shows local recordings. The master meter on the right (or inside **Mixer** on compact screens) shows the combined level.',
+          'Baca lajur dari atas. **Click** menandai ketukan, **Cue** memuat arahan suara, dan **Ref** menampilkan rekaman lokal. Meter master di kanan (atau di dalam **Mixer** pada layar ringkas) menunjukkan level gabungan.',
         ),
       ],
       tip: pair(
@@ -74,13 +74,13 @@ export const gettingStarted: Chapter = {
       ),
       steps: [
         step(
-          'If the current song matters, choose **File → Save .mcue** first. Check the download before replacing the song.',
-          'Jika lagu saat ini masih diperlukan, pilih **Berkas → Simpan .mcue** dulu. Periksa hasil unduhan sebelum mengganti lagu.',
+          'If the current song matters, choose **File → Save .mcue** first (on compact screens open the song title and choose **Save .mcue** in Project). Check the download before replacing the song.',
+          'Jika lagu saat ini masih diperlukan, pilih **Berkas → Simpan .mcue** dulu (di layar ringkas buka judul lagu lalu pilih **Simpan .mcue** di Proyek). Periksa hasil unduhan sebelum mengganti lagu.',
           'save',
         ),
         step(
-          'Press **File → New** and confirm. The playhead returns to the start and the editor opens a fresh Verse.',
-          'Tekan **Berkas → Baru** dan konfirmasi. Playhead kembali ke awal dan editor menampilkan Verse baru.',
+          'Press **File → New** and confirm (or **Project → New** from the title on compact screens). The playhead returns to the start and the editor opens a fresh Verse.',
+          'Tekan **Berkas → Baru** dan konfirmasi (atau **Proyek → Baru** dari judul di layar ringkas). Playhead kembali ke awal dan editor menampilkan Verse baru.',
           'new',
         ),
         step(

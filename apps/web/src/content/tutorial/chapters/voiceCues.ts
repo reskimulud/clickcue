@@ -24,8 +24,8 @@ export const voiceCues: Chapter = {
           'Pada Intro empat bar, klik awal bar 4 di ruler. Garis merah muda menandai playhead.',
         ),
         step(
-          'Click **+ Cue**. A block appears in the Cue lane and its settings open in the Inspector.',
-          'Klik **+ Cue**. Blok baru muncul di lajur Cue dan pengaturannya terbuka di Inspector.',
+          'Click **+ Cue**. A block appears in the Cue lane and its settings open in the Inspector. On compact screens choose **Add → + Cue at playhead**, then open **Inspector** to edit it.',
+          'Klik **+ Cue**. Blok baru muncul di lajur Cue dan pengaturannya terbuka di Inspector. Di layar ringkas pilih **Tambah → + Cue di playhead**, lalu buka **Inspector** untuk mengeditnya.',
           'add-cue',
         ),
         step(
@@ -62,8 +62,8 @@ export const voiceCues: Chapter = {
           'ruler',
         ),
         step(
-          'To repeat a group, choose **Select cues**, tap the cues, then choose **Done**. Open the selected count and choose **Copy**. Tap the next chorus on the ruler and choose **⋯ → Paste at the playhead**. The gaps stay the same number of beats.',
-          'Untuk mengulang satu grup, pilih **Pilih cue**, ketuk cue yang diinginkan, lalu pilih **Selesai**. Buka jumlah cue terpilih dan pilih **Salin**. Ketuk awal reff berikutnya di ruler lalu pilih **⋯ → Tempel di posisi playhead**. Jarak antarcue tetap sama dalam hitungan ketuk.',
+          'To repeat a group, choose **Select cues** (in **Tools → Cue** on compact screens), tap the cues, then choose **Done** or **Copy** in the selection bar. Tap the next chorus on the ruler and choose **Paste at the playhead** in **Tools → Cue** or the popup menu. The gaps stay the same number of beats.',
+          'Untuk mengulang satu grup, pilih **Pilih cue** (di **Alat → Cue** pada layar ringkas), ketuk cue yang diinginkan, lalu pilih **Selesai** atau **Salin** di bilah pilihan. Ketuk awal reff berikutnya di ruler lalu pilih **Tempel di posisi playhead** di **Alat → Cue** atau menu popup. Jarak antarcue tetap sama dalam hitungan ketuk.',
         ),
         step(
           'Use **Duplicate** to start the copy one beat after the last selected cue. If the group does not fit, add bars or paste it earlier.',
@@ -94,8 +94,8 @@ export const voiceCues: Chapter = {
           'generate',
         ),
         step(
-          'Use **⋯ → Render all cues** for the remaining cues with text and no audio. Check for errors and save the .mcue file again.',
-          'Gunakan **⋯ → Render semua cue** untuk cue berisi teks yang belum punya audio. Periksa jika ada kesalahan, lalu simpan ulang file .mcue.',
+          'Use **⋯ → Render all cues** for the remaining cues with text and no audio (on compact screens, **Tools → Cue → Render all cues**). Check for errors and save the .mcue file again.',
+          'Gunakan **⋯ → Render semua cue** untuk cue berisi teks yang belum punya audio (di layar ringkas, **Alat → Cue → Render semua cue**). Periksa jika ada kesalahan, lalu simpan ulang file .mcue.',
           'render',
         ),
       ],

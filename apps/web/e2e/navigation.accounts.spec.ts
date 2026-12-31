@@ -9,6 +9,10 @@ import {
   openDemo,
   studio,
   test,
+  setTitle,
+  ensureInspector,
+  openTools,
+  closeTools,
 } from './fixtures';
 
 const sync = process.env.STUDIO_SYNC === 'true';
@@ -28,16 +32,19 @@ if (process.env.ACCOUNT_API_ORIGIN) {
     });
     await openDemo(page);
     await addTracks(page, 1);
+    await setTitle(page, 'Rehearsal edit');
     const title = page.getByLabel('Song title');
-    await title.fill('Rehearsal edit');
+    if (await page.locator('[data-panel-action="tools"]').count()) await openTools(page);
     const zoom = page.getByLabel('Timeline zoom');
     await zoom.press('End');
+    if (await page.locator('.tools-panel').count()) await closeTools(page);
     const mute = page.locator('.track-head-click .mute-btn');
     await mute.click();
     await page.locator('.arrange-ruler').click({ position: { x: 95, y: 10 } });
     const clock = page.locator('.transport-time');
     const time = await clock.innerText();
     await page.locator('.cue-block').first().click();
+    await ensureInspector(page);
     const text = page.getByLabel(/Cue text/);
     const selected = await text.inputValue();
     const avatar = button(page, 'Account');
@@ -185,14 +192,20 @@ if (process.env.ACCOUNT_API_ORIGIN && sync) {
   }) => {
     await enable(page, server());
     await page.locator('.cue-block').first().click();
-    const file = button(page, 'File');
+    const compact = await page
+      .locator('.compact-title-btn')
+      .isVisible()
+      .catch(() => false);
+    const file = compact ? page.locator('.compact-title-btn') : button(page, 'File');
     await file.click();
     await button(page, 'Library').click();
     await expect(page.getByRole('heading', { name: 'Library' })).toBeVisible();
     await button(page, 'Back to Studio').click();
     await expect(file).toBeFocused();
-    const song = button(page, 'Song actions');
-    await expect(song).toHaveAccessibleDescription('Synced');
+    const song = compact ? page.locator('.compact-title-btn') : button(page, 'Song actions');
+    if (compact)
+      await expect(page.locator('.compact-sync')).toHaveAttribute('aria-label', 'Synced');
+    else await expect(song).toHaveAccessibleDescription('Synced');
     for (const name of ['Manage sync', 'Version history']) {
       await song.click();
       await button(page, name).click();

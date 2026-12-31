@@ -43,6 +43,16 @@ for (const [width, height] of sizes) {
       await check('tracks-toast');
       await page.getByLabel('Close notification').click();
       await page.locator('.arrange-ruler').click({ position: { x: 5, y: 10 } });
+      if (
+        !(await page
+          .locator('.arrange-toggle')
+          .isVisible()
+          .catch(() => false))
+      ) {
+        const inspector = page.locator('[data-panel-action="inspector"]');
+        if (await inspector.count()) await inspector.click();
+        else await page.locator('.transport .inspector-toggle').click();
+      }
       await page.locator('.arrange-toggle').click();
       await expect(page.locator('.arrange-section-list')).toBeVisible();
       await check('arrangement');

@@ -22,6 +22,7 @@ export const menus = {
   timeline: ['addSection', 'addCue', 'paste', 'all', 'undo', 'redo', 'help'],
   cue: ['cut', 'copy', 'paste', 'duplicate', 'all', 'clear', 'delete'],
   section: ['duplicateSection', 'up', 'down', 'loopSection', 'deleteSection'],
+  more: ['duplicate', 'all', 'clear'],
 } as const satisfies Record<string, readonly Command[]>;
 export type Menu = keyof typeof menus;
 

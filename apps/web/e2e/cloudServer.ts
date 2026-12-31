@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import type { Attempt, History } from '../src/lib/cloudApi';
-import { expect, button, openDemo, openAccount } from './fixtures';
+import { demo, expect, button, openDemo, openAccount } from './fixtures';
 
 export function server() {
   const projects = new Map<string, History>();
@@ -122,4 +122,23 @@ export async function enable(page: Page, cloud: ReturnType<typeof server>) {
   await page.keyboard.press('Escape');
   await expect(page.locator('.account-page')).toHaveCount(0);
   await expect(page.locator('.song-status')).toHaveAttribute('data-sync', 'synced');
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise<string | undefined>((resolve) => {
+            const open = indexedDB.open('clickcue');
+            open.onsuccess = () => {
+              const db = open.result;
+              if (!db.objectStoreNames.contains('kv')) return resolve(undefined);
+              const current = db.transaction('kv').objectStore('kv').get('current');
+              current.onsuccess = () => {
+                resolve(current.result?.song.title);
+                db.close();
+              };
+            };
+          }),
+      ),
+    )
+    .toBe(demo.project.song.title);
 }

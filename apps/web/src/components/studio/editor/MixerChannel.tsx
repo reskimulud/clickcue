@@ -13,6 +13,8 @@ export default function MixerChannel({
   height,
   mixer,
   playback,
+  compact = false,
+  detailed = false,
   tt,
 }: {
   source: TrackName | { sha256: string };
@@ -21,6 +23,8 @@ export default function MixerChannel({
   height: number;
   mixer: Mixer;
   playback: Playback;
+  compact?: boolean;
+  detailed?: boolean;
   tt: Translate;
 }) {
   const reference = typeof source !== 'string';
@@ -45,7 +49,9 @@ export default function MixerChannel({
 
   return (
     <div
-      className={`track-head track-head-mix ${className} ${muted ? 'is-muted' : ''}`}
+      className={`track-head track-head-mix ${compact ? 'compact-track' : ''} ${
+        detailed ? 'mixer-channel' : ''
+      } ${className} ${muted ? 'is-muted' : ''}`}
       style={{ height }}
       title={output ? title + ' · ' + tt('output.' + output) : title}
     >
@@ -67,19 +73,26 @@ export default function MixerChannel({
       >
         <SpeakerIcon muted={muted} />
       </button>
-      <input
-        className="track-gain"
-        data-history-drag
-        type="range"
-        min={0}
-        max={MAX_GAIN}
-        step={0.05}
-        value={gain}
-        style={rangeFill(gain, 0, MAX_GAIN)}
-        onChange={(event) => changeGain(Number(event.target.value))}
-        aria-label={volumeLabel}
-        title={volumeLabel}
-      />
+      {detailed && (
+        <span className="track-gain-value" aria-hidden="true">
+          {Math.round(gain * 100)}%
+        </span>
+      )}
+      {!compact && (
+        <input
+          className="track-gain"
+          data-history-drag
+          type="range"
+          min={0}
+          max={MAX_GAIN}
+          step={0.05}
+          value={gain}
+          style={rangeFill(gain, 0, MAX_GAIN)}
+          onChange={(event) => changeGain(Number(event.target.value))}
+          aria-label={volumeLabel}
+          title={volumeLabel}
+        />
+      )}
       <LevelMeter
         engineRef={playback.engineRef}
         source={key}

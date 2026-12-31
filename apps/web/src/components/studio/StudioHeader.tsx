@@ -4,6 +4,7 @@ import type { Locale } from '@/lib/i18n';
 import type { Translate, Mode } from './types';
 import { formatTime } from '@/lib/timeline';
 import type { StudioProject } from './hooks/useProject';
+import SongTitleInput from './SongTitleInput';
 import { Dropdown } from './StudioMenu';
 import { UiIcon } from './StudioIcons';
 import { useCommands } from './editor/EditorCommands';
@@ -131,20 +132,14 @@ export function SongTitle({
   const { tt } = useCommands();
   const {
     project: { song },
-    updateSong,
   } = state;
   const message = status && tt('sync.' + status);
   return (
     <div className="song-title">
-      <input
-        aria-label={tt('project.title-label')}
-        value={song.title}
-        onChange={(event) => {
-          const title = event.target.value;
-          updateSong((song) => ({ ...song, title }), 'title');
-        }}
+      <SongTitleInput
+        state={state}
+        label={tt('project.title-label')}
         placeholder={tt('project.title-placeholder')}
-        maxLength={120}
       />
       <Dropdown
         key={check ? 'online' : 'local'}

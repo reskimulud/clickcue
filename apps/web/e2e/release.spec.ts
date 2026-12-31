@@ -1,6 +1,17 @@
 import { readFile } from 'node:fs/promises';
 import { parseMcue } from '../src/lib/mcue';
-import { fileAction, button, demo, expect, openDemo, test, openAccount } from './fixtures';
+import {
+  fileAction,
+  button,
+  demo,
+  expect,
+  openDemo,
+  test,
+  openAccount,
+  setTitle,
+  expectTitle,
+  ensureInspector,
+} from './fixtures';
 
 // Run against both production builds. Simulate rollback on the server while
 // the browser still has a cloud-capable bundle and a local format-1 project.
@@ -30,8 +41,9 @@ test('@mobile rollback keeps playback and export local when account access retur
   if (enabled) await expect.poll(() => sessions).toBeGreaterThan(0);
   else await expect(button(page, 'Account')).toHaveCount(0);
   await context.setOffline(true);
-  await page.getByLabel('Song title').fill('Kept offline');
+  await setTitle(page, 'Kept offline');
   await page.locator('.cue-block').first().click();
+  await ensureInspector(page);
   await button(page, 'Play cue').click();
   await expect(button(page, 'Playing…')).toBeVisible();
   await expect(button(page, 'Play cue')).toBeEnabled();
@@ -45,7 +57,7 @@ test('@mobile rollback keeps playback and export local when account access retur
   restored = true;
   await context.setOffline(false);
   await page.reload();
-  await expect(page.getByLabel('Song title')).toHaveValue('Kept offline');
+  await expectTitle(page, 'Kept offline');
   await expect(page.locator('.cue-block')).toHaveCount(2);
   if (enabled) {
     await openAccount(page);
@@ -54,6 +66,7 @@ test('@mobile rollback keeps playback and export local when account access retur
     await page.keyboard.press('Escape');
   } else expect(sessions).toBe(0);
   await page.locator('.cue-block').first().click();
+  await ensureInspector(page);
   await expect(button(page, 'Play cue')).toBeEnabled();
   expect(unexpected).toEqual([]);
 });

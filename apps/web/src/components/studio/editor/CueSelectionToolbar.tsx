@@ -6,25 +6,41 @@ import type { Translate } from '../types';
 
 type Props = { commands: CueCommands; tt: Translate };
 
-function CueActions({ tt }: Pick<Props, 'tt'>) {
+export function CueActions({
+  tt,
+  compact = false,
+  labelled = false,
+}: Pick<Props, 'tt'> & { compact?: boolean; labelled?: boolean }) {
   const { mac, enabled, run } = useCommands();
+  const list = compact
+    ? (['cut', 'copy', 'paste', 'delete'] as const)
+    : (['cut', 'copy', 'paste', 'duplicate', 'delete'] as const);
   return (
-    <div className="cue-actions">
-      {(['cut', 'copy', 'paste', 'duplicate', 'delete'] as const).map((action) => {
+    <div className={labelled ? 'cue-actions responsive-cue-actions' : 'cue-actions'}>
+      {list.map((action) => {
         const label = tt('cueEdit.' + action);
         const hint = action === 'paste' ? tt('cueEdit.pasteHint') : label;
+        const accessible =
+          labelled && action === 'paste'
+            ? hint
+            : labelled
+              ? label
+              : action === 'delete'
+                ? tt('cueEdit.deleteSelected')
+                : label;
         return (
           <button
             key={action}
             type="button"
             className={action === 'delete' ? 'btn danger-soft small' : 'btn subtle small'}
-            aria-label={action === 'delete' ? tt('cueEdit.deleteSelected') : label}
+            aria-label={accessible}
             aria-keyshortcuts={ariaShortcut(action)}
             title={hint + ' (' + shortcutHint(action, mac) + ')'}
             disabled={!enabled(action)}
             onClick={() => run(action)}
           >
             <UiIcon name={action === 'delete' ? 'trash' : action} size={17} />
+            {labelled && <span>{label}</span>}
           </button>
         );
       })}

@@ -11,6 +11,7 @@ import {
   pick,
   pulse,
   studio,
+  setLocale,
 } from './fixtures';
 
 test('@mobile @a11y corrupt cue offers explicit, temporary click playback in both languages', async ({
@@ -33,7 +34,7 @@ test('@mobile @a11y corrupt cue offers explicit, temporary click playback in bot
   expect(await mix()).toEqual([]);
   await button(page, 'Try again').press('Enter');
   await expect(warning).toBeVisible();
-  await page.locator('.lang-toggle select').selectOption('id');
+  await setLocale(page, 'id');
   await expect(warning).toContainText('gagal diputar');
   await expect(button(page, 'Coba lagi')).toBeVisible();
   const issues = await new AxeBuilder({ page })
@@ -48,7 +49,7 @@ test('@mobile @a11y corrupt cue offers explicit, temporary click playback in bot
   await expect(page.getByText('Hanya click', { exact: true })).toBeVisible();
   await expect.poll(mix).toEqual([100, 85, 100]);
   await button(page, 'Stop').click();
-  await page.locator('.lang-toggle select').selectOption('en');
+  await setLocale(page, 'en');
   await button(page, 'Play').click();
   await expect(warning).toBeVisible();
 });
