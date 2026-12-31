@@ -52,6 +52,7 @@ export function SpeakerIcon({ muted }: { muted: boolean }) {
 }
 
 export type UiIconName =
+  | 'check'
   | 'trash'
   | 'pencil'
   | 'stopwatch'
@@ -77,7 +78,9 @@ export function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number })
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {name === 'trash' ? (
+      {name === 'check' ? (
+        <path d="M4 12l5 5L20 6" />
+      ) : name === 'trash' ? (
         <>
           <path d="M4 7h16" />
           <path d="M9 7V4h6v3" />

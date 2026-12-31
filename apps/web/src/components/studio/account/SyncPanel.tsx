@@ -1,67 +1,163 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { SyncStatus } from '@/lib/songSync';
 import type { StudioSync } from '@/lib/studioSync';
+import { UiIcon } from '../StudioIcons';
 import type { Translate } from '../types';
+import LibraryDetail from './LibraryDetail';
 
-type Props = { sync: StudioSync; status: SyncStatus; title: string; tt: Translate };
+type Props = {
+  sync: StudioSync;
+  status: SyncStatus;
+  title: string;
+  tt: Translate;
+  children: ReactNode;
+};
+type Mode = 'manage' | 'enable' | 'stop' | 'delete';
 
-export default function SyncPanel({ sync, status, title, tt }: Props) {
-  const [mode, setMode] = useState<'enable' | 'stop' | 'delete' | null>(null);
+function tone(status: SyncStatus) {
+  switch (status) {
+    case 'off':
+      return 'local';
+    case 'synced':
+      return 'success';
+    case 'changed':
+    case 'waiting':
+    case 'update':
+      return 'info';
+    case 'conflict':
+    case 'removed':
+    case 'signed-out':
+    case 'outdated':
+      return 'warning';
+    default:
+      return 'error';
+  }
+}
+
+export default function SyncPanel({ sync, status, title, tt, children }: Props) {
+  const [mode, setMode] = useState<Mode>();
   const [busy, setBusy] = useState(false);
-  async function confirm() {
-    if (!mode || busy) return;
+  const previous = useRef<Mode | null>(null);
+  const options = useRef<HTMLDivElement>(null);
+  const canEnable = status === 'off' || status === 'setupFailed';
+  const entry = canEnable ? 'enable' : 'manage';
+  const removed = status === 'removed';
+
+  useLayoutEffect(() => {
+    if (mode === 'manage' && previous.current)
+      options.current
+        ?.querySelector<HTMLButtonElement>(`[data-mode="${previous.current}"]`)
+        ?.focus();
+  }, [mode]);
+
+  function dismiss() {
+    setMode(undefined);
+    previous.current = null;
+  }
+  function back() {
+    if (mode === 'delete' || mode === 'stop') setMode('manage');
+    else dismiss();
+  }
+  async function confirm(action: Exclude<Mode, 'manage'> | 'retry') {
+    if (busy) return;
     setBusy(true);
-    await sync.action(mode);
-    setMode(null);
+    await sync.action(action);
     setBusy(false);
+    dismiss();
   }
   return (
     <section className="song-sync" aria-label={tt('sync.title')}>
-      <h3>{tt('sync.title')}</h3>
-      <strong>{title || tt('sync.untitled')}</strong>
-      <p role="status">{tt('sync.' + status)}</p>
-      {mode ? (
-        <>
-          <p>{tt('sync.info.' + mode)}</p>
-          <div>
-            <button
-              type="button"
-              className="btn subtle"
-              disabled={busy}
-              onClick={() => setMode(null)}
-            >
-              {tt('account.cancel')}
-            </button>
-            <button
-              type="button"
-              className={'btn ' + (mode === 'enable' ? 'primary' : 'subtle danger')}
-              disabled={busy}
-              onClick={() => void confirm()}
-            >
-              {busy ? tt('account.busy') : tt('sync.confirm.' + mode)}
-            </button>
-          </div>
-        </>
-      ) : status === 'off' || status === 'setupFailed' ? (
-        <button type="button" className="btn primary" onClick={() => setMode('enable')}>
-          {tt('sync.enable')}
+      <h2>
+        <UiIcon name="waveform" size={19} />
+        {tt('sync.title')}
+      </h2>
+      <div className="active-song">
+        <strong>{title}</strong>
+        <p role="status" data-tone={tone(status)}>
+          <UiIcon
+            name={status === 'synced' ? 'check' : status === 'waiting' ? 'stopwatch' : 'info'}
+            size={18}
+          />
+          {tt('sync.' + status)}
+        </p>
+      </div>
+      <div className="library-actions">
+        {children}
+        <button
+          data-sync-trigger
+          type="button"
+          className={'btn ' + (canEnable ? 'primary' : 'subtle')}
+          aria-haspopup="dialog"
+          onClick={() => setMode(entry)}
+        >
+          {tt('sync.' + entry)}
         </button>
-      ) : (
-        <div>
-          {status !== 'removed' && (
-            <button type="button" className="btn subtle" onClick={() => void sync.action('retry')}>
-              {tt('sync.retry')}
-            </button>
+      </div>
+      {mode && (
+        <LibraryDetail
+          sheet
+          heading={tt('sync.' + mode)}
+          title={title}
+          tt={tt}
+          busy={busy}
+          back={back}
+        >
+          {mode === 'manage' ? (
+            <div className="sync-options" ref={options}>
+              {!removed && (
+                <button
+                  type="button"
+                  className="btn subtle"
+                  disabled={busy}
+                  onClick={() => void confirm('retry')}
+                >
+                  {tt('sync.retry')}
+                </button>
+              )}
+              {(['stop', 'delete'] as const).map((action) =>
+                action === 'delete' && removed ? null : (
+                  <button
+                    key={action}
+                    data-mode={action}
+                    type="button"
+                    className={'btn subtle' + (action === 'delete' ? ' danger' : '')}
+                    disabled={busy}
+                    onClick={() => {
+                      previous.current = action;
+                      setMode(action);
+                    }}
+                  >
+                    {tt('sync.' + action)}
+                  </button>
+                ),
+              )}
+            </div>
+          ) : (
+            <>
+              <p>{tt('sync.info.' + mode)}</p>
+              <div className="library-actions">
+                <button
+                  type="button"
+                  data-cancel
+                  className="btn subtle"
+                  disabled={busy}
+                  onClick={back}
+                >
+                  {tt('account.cancel')}
+                </button>
+                <button
+                  type="button"
+                  className={'btn ' + (mode === 'delete' ? 'subtle danger' : 'primary')}
+                  disabled={busy || (mode === 'delete' && removed)}
+                  onClick={() => void confirm(mode)}
+                >
+                  {tt('sync.confirm.' + mode)}
+                </button>
+              </div>
+            </>
           )}
-          <button type="button" className="btn subtle" onClick={() => setMode('stop')}>
-            {tt('sync.stop')}
-          </button>
-          {status !== 'removed' && (
-            <button type="button" className="btn subtle danger" onClick={() => setMode('delete')}>
-              {tt('sync.delete')}
-            </button>
-          )}
-        </div>
+          {busy && <p role="status">{tt('account.busy')}</p>}
+        </LibraryDetail>
       )}
     </section>
   );

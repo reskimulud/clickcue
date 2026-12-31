@@ -21,6 +21,8 @@ test('@mobile rollback keeps playback and export local when account access retur
         ? route.fulfill({ json: { user: { id: 'owner', email: 'owner@example.test' } } })
         : route.fulfill({ status: 404 });
     }
+    if (enabled && restored && path === '/account/projects' && request.method() === 'GET')
+      return route.fulfill({ json: [] });
     unexpected.push(request.method() + ' ' + path);
     return route.abort();
   });

@@ -9,7 +9,6 @@ import type { StudioProject } from '../hooks/useProject';
 import type { Translate } from '../types';
 import AccountSettings, { Consent } from './AccountSettings';
 import CloudPanel, { type CloudActions } from './CloudPanel';
-import SyncPanel from './SyncPanel';
 
 export type Destination = 'library' | 'assistants' | 'settings';
 type Content = {
@@ -55,24 +54,16 @@ function Body({ account, state, cloud, selected, tt, retry, close }: Content) {
         <ConnectedAssistants owner={user.id} />
       ) : (
         sync && (
-          <>
-            <SyncPanel
-              key={project.id}
-              sync={sync}
-              status={syncStatus}
-              title={project.song.title}
-              tt={tt}
-            />
-            <CloudPanel
-              key={'cloud-' + project.id}
-              sync={sync}
-              status={syncStatus}
-              current={project.id}
-              tt={tt}
-              {...cloud}
-              close={close}
-            />
-          </>
+          <CloudPanel
+            key={project.id}
+            sync={sync}
+            status={syncStatus}
+            current={project.id}
+            title={project.song.title || tt('sync.untitled')}
+            tt={tt}
+            {...cloud}
+            close={close}
+          />
         )
       )}
     </fieldset>

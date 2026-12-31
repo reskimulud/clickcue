@@ -183,7 +183,11 @@ Follow [local setup](../local-development.md#optional-song-sync). The launcher d
 
 [SongSync](../../apps/web/src/lib/songSync.ts) persists an attempt before sending it. Only missing cue clips are uploaded. If one has also disappeared from the local cache, the next attempt keeps its cue without the missing audio. A remote change never replaces the open song. Library reports newer versions, conflicts, storage limits and failures. It offers retry, local disconnection and separately confirmed deletion of the cloud copy.
 
-[CloudPanel](../../apps/web/src/components/studio/account/CloudPanel.tsx) shows the saved time and offers a local `.mcue` backup before replacement. [CloudLibrary](../../apps/web/src/lib/cloudLibrary.ts) checks the head before and after fetching a song, verifies cue audio by hash and rejects stale selections. It journals late edits before accepting the other version. **Keep both** links the original to the cloud version and queues the local edits under a new song ID in the same transaction. **Restore as copy** opens a new local song without changing the cloud head.
+[CloudPanel](../../apps/web/src/components/studio/account/CloudPanel.tsx) shows the open Studio song above the cloud collection. The stopped editor loads one ordered list when Library opens. A matching title alone never marks a song as current. [SyncPanel](../../apps/web/src/components/studio/account/SyncPanel.tsx) keeps setup and management with the open song, including while rehearsing.
+
+[CloudRecovery](../../apps/web/src/components/studio/account/CloudRecovery.tsx) shows the saved time and offers a local `.mcue` backup before replacement. The same [detail view](../../apps/web/src/components/studio/account/LibraryDetail.tsx) opens on the right on desktop. On phones, sync management opens from the bottom and version review fills the screen. Back or Escape returns one step without applying a choice.
+
+[CloudLibrary](../../apps/web/src/lib/cloudLibrary.ts) checks the head before and after fetching a song, verifies cue audio by hash and rejects stale selections. It journals late edits before accepting the other version. **Keep both** links the original to the cloud version and queues the local edits under a new song ID in the same transaction. **Restore as copy** opens a new local song without changing the cloud head.
 
 Before public activation, verify quota handling, cleanup and rollback on the deployed service and repeat offline and playback checks on real devices.
 

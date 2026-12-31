@@ -157,16 +157,6 @@ html:has(.account-page[open]) {
 .account-content .btn {
   max-width: 100%;
 }
-.account-content .song-sync {
-  gap: 12px;
-  padding: 24px;
-}
-.account-content .song-sync > strong {
-  font-size: 20px;
-}
-.account-content .song-sync > .btn {
-  justify-self: start;
-}
 .account-content .assistant-list ul {
   display: grid;
   gap: 16px;
@@ -222,9 +212,6 @@ html:has(.account-page[open]) {
   }
   .account-content h1 {
     font-size: 25px;
-  }
-  .account-content .song-sync {
-    padding: 16px;
   }
 }
 @media (max-width: 480px) {

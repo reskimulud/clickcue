@@ -172,6 +172,7 @@ if (
       expect(JSON.stringify(cloud.versions.get(cloud.projects.get(copy.id)!.head))).not.toContain(
         'audio/wav',
       );
+      await phone.goto('about:blank');
     } finally {
       await phone.close();
     }
@@ -193,6 +194,7 @@ if (
     await second.goto('/studio');
     await title(second).fill('Changed on stage');
     await expect.poll(async () => (await local(page)).song.song.title).toBe('Changed on stage');
+    await second.goto('about:blank');
     await second.close();
     await button(page, open).click();
     await expect(page.getByText(/Another tab changed/)).toBeVisible();

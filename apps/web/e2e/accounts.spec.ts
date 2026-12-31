@@ -353,3 +353,42 @@ if (!process.env.ACCOUNT_API_ORIGIN) {
     });
   }
 }
+
+if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
+  test('Library clears the selected song and list on an owner change', async ({ page }) => {
+    const api = await accounts(page);
+    api.user = 'ani';
+    const owners: string[] = [];
+    await page.route('**/account/projects', (route) => {
+      const owner = route.request().headers()['x-clickcue-account'];
+      owners.push(owner);
+      return route.fulfill({
+        json:
+          owner === 'ani'
+            ? [
+                {
+                  id: 'song',
+                  localId: 'local',
+                  schema: 1,
+                  head: 'v1',
+                  title: 'First rehearsal',
+                  updatedAt: '',
+                },
+              ]
+            : [],
+      });
+    });
+    await studio(page);
+    await openAccount(page);
+    await button(page, 'Open song').click();
+    await expect(button(page, 'Cancel')).toBeFocused();
+    api.user = 'budi';
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect(page.getByText('No songs in this account yet.')).toBeVisible();
+    await expect(page.getByText('First rehearsal')).toHaveCount(0);
+    await expect(button(page, 'Cancel')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Library' })).toBeFocused();
+    expect(owners).toEqual(['ani', 'budi']);
+    expect(api.posts).toEqual([]);
+  });
+}

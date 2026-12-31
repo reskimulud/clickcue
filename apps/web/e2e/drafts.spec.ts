@@ -24,7 +24,7 @@ async function setup(page: Page) {
     if (path === 'get-session') return ok({ user: { id: 'owner', email: 'artist@example.test' } });
     expect(req.headers()['x-clickcue-account']).toBe('owner');
     if (api.down) return route.abort();
-    if (path === 'projects') return ok({ id: 'p' });
+    if (path === 'projects') return ok(req.method() === 'GET' ? [] : { id: 'p' });
     if (path === 'projects/p') return ok({ head: api.head, schema: 1 });
     if (path === 'projects/p/revisions') {
       const body = req.postDataJSON() as Attempt;
@@ -133,12 +133,6 @@ if (
   process.env.STUDIO_SYNC === 'true' &&
   process.env.STUDIO_MCP === 'true'
 ) {
-  // Leave Studio while mocked routes are still active. Closing a visible
-  // document triggers the sync scheduler's final visibility check.
-  test.afterEach(async ({ page }, info) => {
-    if (info.status === 'passed') await page.goto('about:blank');
-  });
-
   for (const id of [false, true])
     test(
       '@mobile @a11y review without speech and undo one edit ' + (id ? 'id' : 'en'),
