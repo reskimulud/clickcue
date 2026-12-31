@@ -78,11 +78,11 @@ With all four settings present and a signing secret of at least 32 characters, [
 
 With accounts configured, set `SYNC_ENABLED=true` in `apps/api/.env` and restart `npm run dev`. The launcher enables both the project API and the Studio controls on localhost. The same setting works with `npm run dev:https`. No additional setup or web variables are needed.
 
-Open **Account → Library → Set up sync** in Studio. Review which data leaves your device, then choose **Sync this song**. Repeat only for songs you want to sync. Look in **Library** for status, retry, stop and cloud deletion. Stopping keeps the cloud copy. Deleting it also deletes its history. Both actions keep the local song.
+Open **Account → Library → Set up sync** in Studio. Review which data leaves your device, then choose **Sync this song**. Repeat only for songs you want to sync. The active song card shows the sync status. Open **Manage sync** to retry, stop syncing or delete the cloud copy. Stopping keeps the cloud copy. Deleting it also deletes its history. Both actions keep the local song.
 
-Use a test account. Stop playback and return to the editor. Choose **Account → Library → Cloud songs** to open a song from another device. Check the saved time and download a local `.mcue` backup before replacing the open song. Updates wait for **Load update**.
+Use a test account. Stop playback and return to the editor. In **Account → Library**, find the song under **Cloud songs** and choose **Open song**. Check the saved time and download a local `.mcue` backup before replacing the open song. For a newer cloud version, choose **Review versions** to check the timestamp before **Load update**.
 
-If two devices edited the song, choose **Keep mine** to publish the open version, **Use theirs** to load the cloud version, or **Keep both** to continue editing a separate synced song. Use **Version history → Restore as copy** to recover either version with its cue audio. The copy stays local until you enable sync for it. Reconnect any missing reference recording with the same file, even if you renamed it.
+If two devices edited the song, open **Review versions**. Choose **Keep mine** to publish the open version, **Use theirs** to load the cloud version, or **Keep both** to continue editing a separate synced song. Use **Version history → Restore as copy** to recover either version with its cue audio. The copy stays local until you enable sync for it. Reconnect any missing reference recording with the same file, even if you renamed it.
 
 Keep sync disabled on public deployments. See the [sync design](cloud/sync.md).
 

@@ -79,10 +79,12 @@ if (
       await cloud.connect(device);
       await studio(device);
       await openAccount(device);
-      await button(device, 'Cloud songs').click();
       await button(device, 'Open song').click();
-      await button(device, 'Open song').click();
-      await expect(device.getByRole('dialog')).toBeHidden();
+      await device
+        .getByRole('dialog', { name: 'Open song' })
+        .getByRole('button', { name: 'Open song' })
+        .click();
+      await expect(device.getByRole('dialog')).toHaveCount(0);
       await expect(button(device, 'Account')).toHaveAttribute('data-sync', 'synced');
       expect(cloud.downloads).toEqual([hash]);
       await device.context().setOffline(true);
@@ -98,9 +100,9 @@ if (
       await expect(device.locator('html')).toHaveAttribute('data-spoken', 'yes');
       await button(device, 'Stop').click();
       expect(requests).toEqual([]);
+      await device.goto('about:blank');
     } finally {
       await device.close();
-      await page.goto('about:blank');
     }
   });
 }

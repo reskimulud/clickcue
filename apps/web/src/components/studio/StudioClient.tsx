@@ -95,6 +95,7 @@ function Studio({ state }: { state: StudioProject }) {
             tt={tt}
             state={state}
             changeLocale={changeLocale}
+            notify={notify}
             backup={files.saveMcue}
             openCloud={
               playback.mode === 'editor' && !playback.playing ? files.openCloud : undefined

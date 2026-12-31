@@ -30,6 +30,7 @@ async function cloud(page: Page) {
       api.owner = '';
       return route.fulfill({ json: { success: true } });
     }
+    if (path === 'projects' && request.method() === 'GET') return route.fulfill({ json: [] });
     api.projects.push(owner);
     if (api.down) return route.fulfill({ status: 503 });
     if (path === 'projects') return route.fulfill({ json: { id: 'p' } });
@@ -103,7 +104,8 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
         await expect(panel).toContainText(
           id ? 'Nama, ukuran, dan sidik jari' : 'names, sizes and fingerprints',
         );
-        const dialog = page.getByRole('dialog');
+        const dialog = page.getByRole('dialog', { name: id ? 'Atur sinkronisasi' : 'Set up sync' });
+        await expect(button(page, id ? 'Batal' : 'Cancel')).toBeFocused();
         expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
         await info.attach('song-sync', {
           body: await dialog.screenshot(),
@@ -122,10 +124,17 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
         await expect(panel).toContainText(id ? 'Tersinkron' : 'Synced');
         expect(api.clips.size).toBe(2);
         api.head = randomUUID();
+        const manage = button(page, id ? 'Kelola sinkronisasi' : 'Manage sync');
+        await manage.click();
         await button(page, id ? 'Coba sinkronkan lagi' : 'Retry sync').click();
         await expect(panel).toContainText(id ? 'versi baru' : 'newer cloud version');
         await expect(panel).toContainText(demo.project.song.title);
-        await button(page, id ? 'Hentikan sinkronisasi' : 'Stop sync').click();
+        await manage.click();
+        const stop = button(page, id ? 'Hentikan sinkronisasi' : 'Stop sync');
+        await stop.click();
+        await page.keyboard.press('Escape');
+        await expect(stop).toBeFocused();
+        await stop.click();
         await button(page, id ? 'Hentikan di sini' : 'Stop syncing here').click();
         await expect(panel).toContainText(id ? 'nonaktif' : 'Sync is off');
         expect(api.deleted).toBe(false);
@@ -166,6 +175,29 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     expect(await queue(page)).toEqual({ saved: 'Private local edit', songs: [] });
   });
 
+  test('playing in the editor keeps sync management but does not load cloud songs', async ({
+    page,
+  }) => {
+    await cloud(page);
+    await enable(page);
+    let reads = 0;
+    await page.route('**/account/projects', (route) => {
+      reads++;
+      return route.fallback();
+    });
+    await button(page, 'Play').click();
+    await expect(button(page, 'Stop')).toBeVisible();
+    await openAccount(page);
+    await expect(button(page, 'Manage sync')).toBeVisible();
+    await expect(button(page, 'Version history')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Cloud songs' })).toHaveCount(0);
+    const clock = page.locator('.transport-time');
+    await expect(clock).not.toHaveText((await clock.textContent())!);
+    await button(page, 'Back to Studio').click();
+    await button(page, 'Stop').click();
+    expect(reads).toBe(0);
+  });
+
   test('an outage leaves playback running, retry and cloud deletion preserve local data', async ({
     page,
   }) => {
@@ -181,9 +213,14 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     const clock = page.locator('.live-position');
     await expect(clock).not.toHaveText((await clock.textContent())!);
     api.down = false;
+    await button(page, 'Manage sync').click();
     await button(page, 'Retry sync').click();
     await expect(page.getByText('Synced', { exact: true })).toBeVisible();
     expect(api.saves.at(-1)?.title).toBe('Rehearsal');
+    await button(page, 'Manage sync').click();
+    await button(page, 'Delete cloud copy').click();
+    await button(page, 'Cancel').click();
+    await expect(button(page, 'Delete cloud copy')).toBeFocused();
     await button(page, 'Delete cloud copy').click();
     expect(api.deleted).toBe(false);
     await button(page, 'Delete permanently').click();

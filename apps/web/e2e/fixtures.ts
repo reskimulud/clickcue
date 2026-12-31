@@ -14,7 +14,7 @@ const font = readFileSync(path.resolve(__dirname, '../src/app/fonts/inter.woff2'
 // Avoid third-party network access, including real calls to the voice service.
 // Tests that need a response can register an explicit page.route after setup.
 export const test = base.extend({
-  page: async ({ page, baseURL }, use) => {
+  page: async ({ page, baseURL }, use, info) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.route('**/*', (route) => {
@@ -42,6 +42,14 @@ export const test = base.extend({
     // Exercise the portable file-input path on all browsers.
     await page.addInitScript(() => Reflect.deleteProperty(window, 'showOpenFilePicker'));
     await use(page);
+    // Let Studio's final visibility check run before Playwright removes the mock routes.
+    if (
+      process.env.STUDIO_SYNC === 'true' &&
+      info.status === 'passed' &&
+      !page.isClosed() &&
+      new URL(page.url()).pathname === '/studio'
+    )
+      await page.goto('about:blank');
     expect(errors).toEqual([]);
   },
 });
@@ -143,6 +151,7 @@ export async function accounts(page: Page) {
         body: JSON.stringify(api.user ? { user } : null),
       });
     }
+    if (path === 'projects' && request.method() === 'GET') return route.fulfill({ json: [] });
     api.posts.push(path);
     api.payloads.push(request.postDataJSON());
     if (path === 'sign-in/social')
