@@ -257,6 +257,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     await expect(button(page, 'Hapus salinan cloud')).toHaveCount(0);
     await button(page, 'Tutup').click();
     await page.keyboard.press('Escape');
+    await expect(page.locator('.account-page')).toHaveCount(0);
     await expect(page.locator('.cue-block')).toHaveCount(2);
     await page.locator('.lang-toggle select').selectOption('en');
     await expect(title(page)).toHaveValue(demo.project.song.title);

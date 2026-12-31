@@ -120,5 +120,6 @@ export async function enable(page: Page, cloud: ReturnType<typeof server>) {
   await button(page, 'Sync this song').click();
   await expect(page.locator('.song-sync').getByText('Synced', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(page.locator('.account-page')).toHaveCount(0);
   await expect(page.locator('.song-status')).toHaveAttribute('data-sync', 'synced');
 }
