@@ -134,6 +134,7 @@ test('@mobile keep language and progress during navigation when storage is block
   await page.locator('.guide-pager a').first().click();
   await expect(page.locator('.guide-start .primary')).toContainText('Lanjut belajar');
   await page.locator('.guide-header a[href="/studio"]').click();
+  await expect(page.locator('main.studio')).toBeVisible();
   const select = page.locator('.lang-toggle select');
   if (await select.count()) await expect(select).toHaveValue('id');
   else {
