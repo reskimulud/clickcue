@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
 import { button, demo, expect, test } from '../../web/e2e/fixtures';
 import { Assistant } from '../tests/assistant';
 import { connect, rename, sync, title } from './devices';
@@ -87,17 +87,20 @@ test('a musician looks at a draft, accepts it and takes it back', async ({ page,
 
   await page.goto('/');
   const [service, device] = [await stored(), await localData(page)];
-  const requests: string[] = [];
-  page.on('request', (request) => requests.push(`${request.method()} ${request.url()}`));
+  const requests: Request[] = [];
+  page.on('request', (request) => requests.push(request));
   await page.goto('/assistant/review');
   await expect(draft(page)).toContainText('BPM: 120 → 96');
   await expect(draft(page)).toContainText('Everybody ready');
   await expect(draft(page)).toContainText('Changed cues with new speech: 1.');
   await expect(draft(page)).toContainText('Changed cues without speech: 1 (up to 15 characters)');
   // Looking sends no write and no speech request, and stores nothing.
-  expect(requests.filter((request) => !request.startsWith('GET '))).toEqual([]);
-  const elsewhere = requests.filter((request) => !request.includes(baseURL!));
-  expect(elsewhere.filter((request) => !request.includes('fonts.googleapis.com'))).toEqual([]);
+  const allowedOrigins = [new URL(baseURL!).origin, 'https://fonts.googleapis.com'];
+  expect(requests.length).toBeGreaterThan(0);
+  for (const request of requests) {
+    expect(request.method()).toBe('GET');
+    expect(allowedOrigins).toContain(new URL(request.url()).origin);
+  }
   expect(await stored()).toEqual(service);
   expect(await localData(page)).toBe(device);
 
