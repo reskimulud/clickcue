@@ -32,7 +32,9 @@ On failure, inspect the failed stage and the migration ledger. A migration or sc
 
 ## Production deployment
 
-The [production workflow](../../.github/workflows/production.yml) runs deployment jobs only for a merged PR from this repository's `development` branch into `main`. Closing a PR without merging, merging from a fork, pushing directly, tagging and manual dispatch cannot deploy production.
+The [production workflow](../../.github/workflows/production.yml) starts on a push to `main` so the protected job runs under `refs/heads/main`. Keep the environment restricted to `main`. A closed PR event can be evaluated under a pull request ref and rejected before checkout.
+
+Before requesting the environment, the workflow waits for push CI and checks GitHub’s pull requests for the pushed SHA. A merged PR must have that exact merge SHA and go from this repository’s `development` to its `main`. A direct push without a matching merge, a fork PR or an API failure cannot authorize deployment. Re-run a failed check only while its SHA is still current.
 
 1. Restrict the GitHub `production` environment to `main`. Use the same secret names as staging with production values. Set `DATABASE_URL` to a direct TLS PostgreSQL connection with migration and schema inspection privileges and `VERCEL_TOKEN` to a token scoped to the two Vercel projects. Keep runtime secrets in their respective Vercel Production settings. Review any required environment approval before releasing.
 2. Confirm a restorable production backup and review pending migrations for compatibility with the currently deployed API.
