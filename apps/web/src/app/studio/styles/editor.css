@@ -1,12 +1,8 @@
 .editor {
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 12px 24px 14px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  height: calc(100dvh - 64px);
-  min-height: 480px;
+  height: 100dvh;
+  min-height: 0;
 }
 
 .panel {
@@ -20,23 +16,6 @@
   font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.015em;
-}
-
-.song-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 12.5px;
-  color: var(--muted);
-  padding-bottom: 4px;
-  flex: 1;
-  min-width: 240px;
-}
-
-.song-meta > span {
-  display: flex;
-  align-items: center;
-  gap: 2px;
 }
 
 .field {
@@ -78,7 +57,7 @@
   font-weight: 600;
   color: var(--muted);
   border-radius: 6px;
-  padding: 2px 0;
+  min-height: 44px;
   width: fit-content;
   list-style: none;
 }
@@ -127,139 +106,33 @@
   min-height: 44px;
 }
 
-.project-bar {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px 16px;
-  flex-wrap: wrap;
+.editor-workspace[data-inspector='false'] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'arrange';
 }
-
-.project-heading {
-  display: flex;
-  align-items: flex-end;
-  flex: 1 1 320px;
-  max-width: 652px;
-  min-width: 0;
-  gap: 10px;
+.editor-workspace[data-inspector='false'] .inspector {
+  display: none;
 }
-
-.project-title {
-  flex: 1;
-}
-
-.history-controls {
-  display: flex;
-  gap: 4px;
-}
-
-.history-controls .btn {
-  width: 38px;
-  min-height: 36px;
-  padding: 0;
-}
-
-.editor .project-title input {
-  min-height: 36px;
-  height: 36px;
-  padding: 6px 10px;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.project-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  flex: 0 1 auto;
-  min-width: 0;
-  margin-left: auto;
-}
-
-.project-actions-buttons {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.project-actions .btn {
-  min-height: 36px;
-  padding: 6px 12px;
-  font-size: 12.5px;
-}
-
-.project-actions .song-meta {
-  flex: none;
-  align-items: flex-end;
-  min-width: 0;
-  padding-bottom: 0;
-  font-size: 11.5px;
-  line-height: 1.4;
-  text-align: right;
-}
-
 .editor-workspace {
+  width: 100%;
+  overflow: hidden;
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 360px minmax(0, 1fr);
+  grid-template-columns: 320px minmax(0, 1fr);
   grid-template-areas: 'inspector arrange';
-  gap: 12px;
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .arrange-panel {
   grid-area: arrange;
   min-width: 0;
-  padding: 12px 14px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  overflow: clip;
-}
-
-.transport {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.transport > .btn.primary {
-  min-width: 108px;
-}
-
-.transport-time {
-  font-size: 16px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
-}
-
-.transport-tools {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-left: auto;
-}
-
-.zoom-control {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.zoom-control input[type='range'] {
-  width: 104px;
+  overflow: auto;
 }
 
 .editor-icon-btn {
@@ -267,8 +140,8 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 1px solid var(--border-strong);
   border-radius: 999px;
@@ -280,28 +153,10 @@
     color 140ms ease;
 }
 
-/* 44px touch target without making the button bulky. */
-.editor-icon-btn::after {
-  content: '';
-  position: absolute;
-  inset: -5px;
-}
-
-.editor-icon-btn:enabled:not(.danger):hover {
+.editor-icon-btn:enabled:hover {
   border-color: rgba(148, 163, 184, 0.34);
   background: rgba(255, 255, 255, 0.08);
   color: var(--fg);
-}
-
-.editor-icon-btn.danger {
-  border-color: rgba(248, 113, 113, 0.26);
-  background: rgba(248, 113, 113, 0.07);
-  color: #fca5a5;
-}
-
-.editor-icon-btn.danger:hover {
-  border-color: rgba(248, 113, 113, 0.4);
-  background: rgba(248, 113, 113, 0.13);
 }
 
 .editor-icon-btn:disabled {

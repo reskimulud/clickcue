@@ -149,3 +149,24 @@ test('in-memory clips do not guarantee recovery from IndexedDB', async ({ page, 
   await expect(page.locator('[data-check=voices] dd')).toHaveText('Incomplete');
   await expect(button(page, 'Rehearse with click only')).toBeEnabled();
 });
+
+for (const path of [
+  '/shared#unavailable',
+  '/assistant/connect?sig=fixture',
+  '/mcp',
+  '/.well-known/oauth-protected-resource/mcp',
+  '/.well-known/oauth-authorization-server/account',
+])
+  test('offline navigation never falls back to Studio for ' + path, async ({ page, context }) => {
+    await openDemo(page);
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await context.setOffline(true);
+    try {
+      const response = await page.goto(path).catch(() => null);
+      expect(response?.ok()).toBeFalsy();
+      await expect(page.getByLabel('Song title')).toHaveCount(0);
+    } finally {
+      await context.setOffline(false);
+    }
+  });

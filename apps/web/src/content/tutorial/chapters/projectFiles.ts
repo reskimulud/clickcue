@@ -20,8 +20,8 @@ export const projectFiles: Chapter = {
       ),
       steps: [
         step(
-          'Finish rendering your cues, then press **Save .mcue**. Find the downloaded file in your browser’s downloads. Each export is a snapshot.',
-          'Selesaikan render cue lalu tekan **Simpan .mcue**. Cari file di daftar unduhan browser. Setiap ekspor menyimpan kondisi proyek saat itu.',
+          'Finish rendering your cues, then press **File → Save .mcue** (on compact screens open the song title and choose **Save .mcue** in Project). Find the downloaded file in your browser’s downloads. Each export is a snapshot.',
+          'Selesaikan render cue lalu tekan **Berkas → Simpan .mcue** (di layar ringkas buka judul lagu lalu pilih **Simpan .mcue** di Proyek). Cari file di daftar unduhan browser. Setiap ekspor menyimpan kondisi proyek saat itu.',
           'save',
         ),
         step(
@@ -29,8 +29,8 @@ export const projectFiles: Chapter = {
           'Pindahkan file .mcue dan file referensi yang diperlukan secara terpisah. Pertahankan isi file aslinya.',
         ),
         step(
-          'On the destination device, save any current work first. In Editor, click **Open**, select the .mcue file and verify the title, sections and cues. Reconnect local files when prompted.',
-          'Di perangkat tujuan, simpan dulu pekerjaan yang sedang dibuka. Di Editor, klik **Buka**, pilih file .mcue, lalu periksa judul, bagian, dan cue. Hubungkan kembali file lokal jika diminta.',
+          'On the destination device, save any current work first. In Editor, click **File → Open .mcue** (or **Project → Open .mcue** from the title on compact screens), select the .mcue file and verify the title, sections and cues. Reconnect local files when prompted.',
+          'Di perangkat tujuan, simpan dulu pekerjaan yang sedang dibuka. Di Editor, klik **Berkas → Buka .mcue** (atau **Proyek → Buka .mcue** dari judul di layar ringkas), pilih file .mcue, lalu periksa judul, bagian, dan cue. Hubungkan kembali file lokal jika diminta.',
           'open',
         ),
       ],
@@ -49,8 +49,8 @@ export const projectFiles: Chapter = {
       ),
       steps: [
         step(
-          'Click the disconnected lane. Check the filename beside **Not connected** in the Inspector.',
-          'Klik lajur yang terputus. Periksa nama file di dekat status **Belum terhubung** di Inspector.',
+          'Click the disconnected lane. Check the filename beside **Not connected** in the Inspector (open Inspector on compact screens).',
+          'Klik lajur yang terputus. Periksa nama file di dekat status **Belum terhubung** di Inspector (buka Inspector di layar ringkas).',
           'reconnect',
         ),
         step(

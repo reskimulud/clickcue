@@ -50,10 +50,10 @@
 .birama-control {
   display: flex;
   align-items: center;
-  gap: 4px;
-  height: 44px;
+  height: 46px;
   min-width: 0;
-  padding: 0 8px 0 10px;
+  padding: 0;
+  gap: 0;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   background: var(--bg-deep);
@@ -73,10 +73,11 @@
   flex: 1 1 0;
   width: 100%;
   min-width: 0;
-  min-height: 0;
-  height: 40px;
+  height: 44px;
+  text-align: center;
   margin: 0;
   padding: 0;
+  min-height: 44px;
   border: none;
   border-radius: 0;
   background: transparent;
@@ -104,15 +105,15 @@
 .stepper-actions {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 0;
   flex: none;
 }
 
 .stepper-btn {
   display: inline-grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 1px solid rgba(148, 163, 184, 0.22);
   border-radius: 7px;
@@ -133,16 +134,6 @@
   color: #fff;
 }
 
-.stepper-unit {
-  flex: none;
-  padding-left: 2px;
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
 .birama-control {
   gap: 2px;
   padding: 0 4px;
@@ -158,8 +149,8 @@
 .editor .birama-select select {
   width: 100%;
   min-width: 0;
-  min-height: 42px;
-  height: 42px;
+  min-height: 44px;
+  height: 44px;
   padding: 0 20px 0 8px;
   border: none;
   border-radius: 7px;
@@ -245,6 +236,7 @@
   flex: 1 1 160px;
   min-width: 0;
   padding: 0;
+  min-height: 44px;
   border: none;
   border-radius: 8px;
   background: transparent;

@@ -20,8 +20,8 @@ export const mixer: Chapter = {
       ),
       steps: [
         step(
-          'Start with the headphone volume low. Use the speaker icons to isolate Click, then add Cue and each reference one by one.',
-          'Mulai dengan volume headphone rendah. Gunakan ikon speaker agar hanya Click terdengar, lalu aktifkan Cue dan setiap referensi satu per satu.',
+          'Start with the headphone volume low. Use the speaker icons to isolate Click, then add Cue and each reference one by one. On phones, tablets and compact laptops, open **Mixer** from the action bar; **Routing** and the master meter are inside it.',
+          'Mulai dengan volume headphone rendah. Gunakan ikon speaker agar hanya Click terdengar, lalu aktifkan Cue dan setiap referensi satu per satu. Di HP, tablet, dan laptop ringkas, buka **Mixer** dari bilah aksi; **Routing** dan meter master ada di dalamnya.',
           'mixer',
         ),
         step(
@@ -29,8 +29,8 @@ export const mixer: Chapter = {
           'Geser volume tiap baris saat lagu berjalan. Slider Cue mengubah semua suara cue. Untuk satu cue yang pelan, pilih cue itu lalu atur volumenya di **Suara, kecepatan, dan level**.',
         ),
         step(
-          'Watch the small track meters and the master dB meter on the right. If the combined signal crowds the top or sounds distorted, lower the loudest tracks.',
-          'Amati meter kecil tiap track dan meter master dB di kanan. Jika level gabungan sering mendekati batas atas atau suara pecah, turunkan track yang paling keras.',
+          'Watch the small track meters and the master dB meter on the right (or at the top of Mixer on compact screens). If the combined signal crowds the top or sounds distorted, lower the loudest tracks.',
+          'Amati meter kecil tiap track dan meter master dB di kanan (atau di bagian atas Mixer pada layar ringkas). Jika level gabungan sering mendekati batas atas atau suara pecah, turunkan track yang paling keras.',
           'levels',
         ),
       ],

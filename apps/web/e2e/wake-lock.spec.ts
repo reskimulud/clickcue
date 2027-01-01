@@ -1,4 +1,4 @@
-import { test, expect, studio, enterLive, button } from './fixtures';
+import { test, expect, studio, enterLive, enterEditor, button } from './fixtures';
 
 test('@mobile screen wake lock follows visibility, mode and user intent without playing audio', async ({
   page,
@@ -52,7 +52,7 @@ test('@mobile screen wake lock follows visibility, mode and user intent without 
   await expect.poll(count).toBe(0);
   await toggle.click();
   await expect.poll(count).toBe(1);
-  await page.getByRole('tab', { name: 'Editor' }).click();
+  await enterEditor(page);
   await expect.poll(count).toBe(0);
   await enterLive(page);
   await expect(toggle).not.toBeChecked();
@@ -86,7 +86,7 @@ for (const result of ['denied', 'unsupported', 'late']) {
       await toggle.click();
       if (result === 'late') {
         await page.waitForFunction('typeof window.grant==="function"');
-        await page.getByRole('tab', { name: 'Editor' }).click();
+        await enterEditor(page);
         await page.evaluate('window.grant()');
         await page.waitForFunction('window.released === true');
         await enterLive(page);

@@ -1,4 +1,5 @@
 import {
+  fileAction,
   test,
   expect,
   button,
@@ -9,6 +10,7 @@ import {
   pulse,
   demo,
   drums,
+  setLocale,
 } from './fixtures';
 import { buildMcue } from '../src/lib/mcue';
 import { AxeBuilder } from '@axe-core/playwright';
@@ -46,7 +48,7 @@ test('@mobile @a11y preflight checks all audio silently and navigates to disconn
   await pick(page, 'Connect file', drums);
   await expect(page.locator('.waveform-canvas')).toBeVisible();
   await enterLive(page);
-  await page.locator('.lang-toggle select').selectOption('id');
+  await setLocale(page, 'id');
   const check = button(page, 'Periksa audio');
   if (info.project.use.hasTouch) await check.tap();
   else await check.press('Enter');
@@ -74,6 +76,8 @@ test('unreadable cue is regenerated only after the explicit repair action', asyn
     ),
   });
   await expect(page.locator('.cue-block')).toHaveCount(2);
+  await button(page, 'Project inspector').click();
+  await expect(page.locator('.inspector')).toBeHidden();
   await enterLive(page);
   await button(page, 'Check audio').click();
   await expect(page.locator('[data-check=decode]')).toContainText('Failed');
@@ -213,7 +217,7 @@ test('a late check cannot overwrite playback or a different project', async ({ p
   await button(page, 'Stop').click();
   await page.getByRole('tab', { name: 'Editor' }).click();
   page.once('dialog', (d) => d.accept());
-  await button(page, 'New').click();
+  await fileAction(page, 'New');
   await page.evaluate('window.finishCheck()');
   await enterLive(page);
   await expect(page.locator('[data-check=decode]')).toContainText('Not needed');

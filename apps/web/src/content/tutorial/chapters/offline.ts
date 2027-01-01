@@ -16,8 +16,8 @@ export const offline: Chapter = {
           'Buka **Studio** saat online dan tunggu hingga selesai dimuat. Jika browser menyediakan **Instal aplikasi** atau **Tambahkan ke Layar Utama**, pilih opsi itu. Di iPhone atau iPad, cek menu Bagikan di Safari.',
         ),
         step(
-          'Open the project in the browser or installed app you will actually use. Connect references, **Render all cues** and save a fresh .mcue copy.',
-          'Buka proyek di browser atau aplikasi terpasang yang akan dipakai. Hubungkan referensi, pilih **Render semua cue**, lalu simpan salinan .mcue terbaru.',
+          'Open the project in the browser or installed app you will actually use. Connect references, **⋯ → Render all cues** (or **Tools → Cue** on compact screens) and save a fresh .mcue copy.',
+          'Buka proyek di browser atau aplikasi terpasang yang akan dipakai. Hubungkan referensi, pilih **⋯ → Render semua cue** (atau **Alat → Cue** di layar ringkas), lalu simpan salinan .mcue terbaru.',
           'render',
         ),
         step(

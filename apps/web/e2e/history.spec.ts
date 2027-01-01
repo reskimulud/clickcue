@@ -1,7 +1,23 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { buildMcue, parseMcue } from '../src/lib/mcue';
-import { test, expect, studio, button, enterLive, demo, demoFile, addTracks } from './fixtures';
+import {
+  timelineAction,
+  fileAction,
+  test,
+  expect,
+  studio,
+  button,
+  enterLive,
+  demo,
+  demoFile,
+  addTracks,
+  addAction,
+  ensureInspector,
+  setLocale,
+  openTools,
+  closeTools,
+} from './fixtures';
 
 test('@smoke @mobile restore a deleted section with cues, selection and rendered audio', async ({
   page,
@@ -19,6 +35,7 @@ test('@smoke @mobile restore a deleted section with cues, selection and rendered
   await expect(button(page, 'Redo')).toBeDisabled();
   const cue = page.locator('.cue-block').first();
   await cue.click();
+  await ensureInspector(page);
   const text = page.getByLabel(/Cue text/);
   const original = await text.inputValue();
   await text.fill('New announcement');
@@ -32,15 +49,17 @@ test('@smoke @mobile restore a deleted section with cues, selection and rendered
 
   const left = await cue.evaluate((el) => parseFloat(el.style.left));
   await page.locator('.arrange-ruler').click({ position: { x: left + 1, y: 10 } });
+  await ensureInspector(page);
   const name = await page.getByLabel('Section name').inputValue();
   page.once('dialog', (d) => d.accept());
-  await button(page, 'Delete section').click();
+  await button(page, 'Section actions').click();
+  await page.getByRole('menuitem', { name: 'Delete section' }).click();
   await expect(page.locator('.cue-block')).not.toHaveCount(2);
   await button(page, 'Undo').click();
   await expect(page.getByLabel('Section name')).toHaveValue(name);
   await expect(page.locator('.cue-block')).toHaveCount(2);
   const download = page.waitForEvent('download');
-  await button(page, 'Save .mcue').click();
+  await fileAction(page, 'Save .mcue');
   const saved = parseMcue(await readFile(await (await download).path()));
   expect(saved.project.song).toEqual(project.song);
   expect(saved.audio).toEqual(demo.audio);
@@ -81,20 +100,23 @@ test('@mobile bilingual controls and undo during playback preserve session setti
   page,
 }, info) => {
   await studio(page);
-  await button(page, '+ Section').click();
+  await addAction(page, '+ Section');
   const mute = page.locator('.track-head-click .mute-btn');
   await mute.click();
+  if (await page.locator('[data-panel-action="tools"]').count()) await openTools(page);
   const zoom = page.getByLabel('Timeline zoom');
   await zoom.press('End');
+  if (await page.locator('.tools-panel').count()) await closeTools(page);
   await button(page, 'Play').click();
   await expect(button(page, 'Stop')).toBeVisible();
-  await page.locator('.studio-header select').selectOption('id');
+  await setLocale(page, 'id');
   const undo = button(page, 'Urungkan');
   if (info.project.use.hasTouch) await undo.tap();
   else await undo.click();
   await expect(page.locator('.ruler-section-name')).toHaveCount(1);
   await expect(undo).toBeDisabled();
   await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  if (await page.locator('[data-panel-action="tools"]').count()) await openTools(page);
   await expect(page.getByLabel('Zoom timeline')).toHaveValue('160');
   await expect(button(page, 'Putar')).toBeVisible();
   await button(page, 'Ulangi').click();
@@ -130,7 +152,8 @@ test('one continuous cue drag, a cancelled drag and a section reorder', async ({
   await button(page, 'Redo').click();
   await expect(meta).toHaveText('2.1');
   await button(page, '+ Section').click();
-  await button(page, 'Duplicate section').click();
+  await button(page, 'Section actions').click();
+  await page.getByRole('menuitem', { name: 'Duplicate section' }).click();
   await page.locator('.arrange-toggle').click();
   const handles = page.getByLabel('Drag to reorder');
   await handles.nth(2).dragTo(handles.first(), { targetPosition: { x: 5, y: 1 } });
@@ -195,7 +218,7 @@ test('a failed import keeps history, successful replacement and reload start fre
   await expect(button(page, 'Redo')).toBeDisabled();
   await page.getByLabel('Song title').fill('Draft');
   page.once('dialog', (d) => d.accept());
-  await button(page, 'New').click();
+  await fileAction(page, 'New');
   await expect(button(page, 'Undo')).toBeDisabled();
   const title = page.getByLabel('Song title');
   await title.fill('Keep this');
@@ -249,11 +272,17 @@ test('late Render all cannot overwrite edits and undo never generates speech', a
   await button(page, '+ Cue at playhead').click();
   const text = page.getByLabel(/Cue text/);
   await text.fill('Start');
-  await button(page, 'Render all cues').click();
+  await (await timelineAction(page, 'Render all cues')).click();
   await expect.poll(() => requests.length).toBe(1);
+  await expect(page.locator('.transport-status')).toContainText('Rendering');
+  await button(page, 'File').click();
+  await expect(button(page, 'Open .mcue')).toBeDisabled();
+  await expect(button(page, 'Save .mcue')).toBeDisabled();
+  await page.keyboard.press('Escape');
   await text.fill('Finish');
   release();
-  await expect(button(page, 'Render all cues')).toBeEnabled();
+  await expect(await timelineAction(page, 'Render all cues')).toBeEnabled();
+  await page.keyboard.press('Escape');
   await expect(text).toHaveValue('Finish');
   await expect(button(page, 'Play cue')).toBeDisabled();
   await button(page, 'Undo').click();
@@ -273,11 +302,12 @@ test('undo during bulk generation invalidates late results and stops the remaini
     await button(page, '+ Cue at playhead').click();
     await page.getByLabel(/Cue text/).fill(phrase);
   }
-  await button(page, 'Render all cues').click();
+  await (await timelineAction(page, 'Render all cues')).click();
   await expect.poll(() => requests.length).toBe(1);
   await button(page, 'Undo').click();
   release();
-  await expect(button(page, 'Render all cues')).toBeEnabled();
+  await expect(await timelineAction(page, 'Render all cues')).toBeEnabled();
+  await page.keyboard.press('Escape');
   await expect(page.getByLabel(/Cue text/)).toHaveValue('');
   await expect(page.locator('.cue-block.pending')).toHaveCount(2);
   await button(page, 'Redo').click();

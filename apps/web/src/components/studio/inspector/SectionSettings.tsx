@@ -138,7 +138,6 @@ function SectionStepper({
             +
           </button>
         </div>
-        <span className="stepper-unit">{bars ? tt('inspector.bar') : 'BPM'}</span>
       </div>
     </div>
   );

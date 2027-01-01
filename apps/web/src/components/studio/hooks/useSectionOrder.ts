@@ -9,7 +9,7 @@ import type { Sections } from './useSections';
 import type { Playback } from './usePlayback';
 
 export function useSectionOrder(
-  selectedId: string,
+  selectedId: string | undefined,
   open: boolean,
   { playing, stopPlayback }: Playback,
   reorderSection: Sections['reorderSection'],
@@ -61,7 +61,8 @@ export function useSectionOrder(
   }
 
   useEffect(() => {
-    if (open) sectionItemRefs.current[selectedId]?.scrollIntoView({ block: 'nearest' });
+    if (open && selectedId)
+      sectionItemRefs.current[selectedId]?.scrollIntoView({ block: 'nearest' });
   }, [open, selectedId]);
   useEffect(() => {
     if (!dragSectionId) return;

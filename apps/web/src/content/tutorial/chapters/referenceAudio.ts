@@ -20,13 +20,13 @@ export const referenceAudio: Chapter = {
       ),
       steps: [
         step(
-          'In Editor, find **+ Add reference** below the Ref rows and select one audio file. Start with an MP3 or WAV your browser can decode.',
-          'Di Editor, cari **+ Tambah referensi** di bawah baris Ref lalu pilih satu file audio. Mulai dengan MP3 atau WAV yang bisa dibaca browser.',
+          'In Editor, press **+ Add reference** below the reference tracks and select one audio file. On phones and tablets, choose **Add → + Add reference**. Start with an MP3 or WAV your browser can decode.',
+          'Di Editor, tekan **+ Tambah referensi** di bawah daftar track referensi lalu pilih satu file audio. Di HP dan tablet, pilih **Tambah → + Tambah referensi**. Mulai dengan MP3 atau WAV yang bisa dibaca browser.',
           'empty',
         ),
         step(
-          'Wait for the waveform. Select it and verify the filename and **Connected** status in the Inspector.',
-          'Tunggu sampai waveform muncul. Pilih waveform lalu cek nama file dan status **Terhubung** di Inspector.',
+          'Wait for the waveform. Select it and verify the filename and **Connected** status in the Inspector (open the Inspector action on compact screens).',
+          'Tunggu sampai waveform muncul. Pilih waveform lalu cek nama file dan status **Terhubung** di Inspector (buka aksi Inspector di layar ringkas).',
           'connected',
         ),
         step(
@@ -49,12 +49,12 @@ export const referenceAudio: Chapter = {
       ),
       steps: [
         step(
-          'Use **+ Add reference** once per file. Choose recordings exported from the same starting point. Adding identical file content again selects the existing track.',
-          'Gunakan **+ Tambah referensi** untuk tiap file. Pilih rekaman yang diekspor dari titik awal yang sama. Memilih file dengan isi identik akan memilih track yang sudah ada.',
+          'Use **+ Add reference** once per file (or **Add → + Add reference** on compact screens). Choose recordings exported from the same starting point. Adding identical file content again selects the existing track.',
+          'Gunakan **+ Tambah referensi** untuk tiap file (atau **Tambah → + Tambah referensi** di layar ringkas). Pilih rekaman yang diekspor dari titik awal yang sama. Memilih file dengan isi identik akan memilih track yang sudah ada.',
         ),
         step(
-          'Scroll vertically over either the track heads or the waveforms. Both move together, showing up to three rows at a time. The add button stays below them.',
-          'Gulir vertikal di kepala track atau waveform. Keduanya bergerak bersama dan menampilkan hingga tiga baris. Tombol tambah tetap di bawahnya.',
+          'Scroll vertically over either the track heads or the waveforms. Both move together, showing up to three rows at a time. The add button stays below them on desktop. On compact screens use the **Add** action. Adjust volume and mute on each row in **Mixer**.',
+          'Gulir vertikal di kepala track atau waveform. Keduanya bergerak bersama dan menampilkan hingga tiga baris. Tombol tambah tetap di bawah daftar di desktop. Di layar ringkas gunakan aksi **Tambah**. Atur volume dan mute tiap baris di **Mixer**.',
           'tracks',
         ),
         step(

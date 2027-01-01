@@ -27,14 +27,12 @@ Use Node.js 26 and npm. CI pins Node.js 26.15.1.
 git clone https://github.com/reskimulud/clickcue.git
 cd clickcue
 npm ci
-cp .env.example .env
-cp apps/api/.env.example apps/api/.env
 npm run dev
 ```
 
-- Web: http://localhost:3000 — API: http://localhost:3001
-- Root `.env` holds web/Docker variables; `apps/api/.env` holds API variables. Voice generation needs `GOOGLE_TTS_API_KEY` in `apps/api/.env` (server-only). Everything else works without it.
-- Never commit `.env` files, real API keys, or tokens.
+Open [Studio](http://localhost:3000/studio) and check [API health](http://localhost:3001/health). Press Ctrl+C to stop both services. The editor works without env files. When you configure local PostgreSQL in `apps/api/.env`, `npm run dev` applies pending migrations. Use `npm run dev:https` to include Caddy.
+
+See [local development](docs/local-development.md) for Windows, PostgreSQL, Prisma, Google sign-in and the optional voice key. Keep secrets in `apps/api/.env`. Never commit credentials or local env files.
 
 ## Project conventions
 
@@ -65,7 +63,7 @@ npx playwright install --with-deps --no-shell chromium firefox webkit
 npm run test:e2e
 ```
 
-Install browsers once and after Playwright upgrades. CI runs the checks on pull requests and pushes to `main`, with broader browser coverage on weekly and manual runs. The [testing guide](docs/testing.md) explains the suites, local setup and how to review failures.
+Install browsers once and after Playwright upgrades. CI runs `verify` on pull requests and pushes to `development` and `main`. Only pull requests into `development` run the browser suite. The [testing guide](docs/testing.md) explains the suites, local setup and how to review failures.
 
 If your change affects UI or API behavior, add or update tests (web tests use `node --import tsx --test`, API tests use the same runner). For API changes, verify `npm run dev` still starts both apps and, when relevant, that logs show the expected error paths.
 
@@ -73,7 +71,7 @@ If your change affects UI or API behavior, add or update tests (web tests use `n
 
 ### Branches
 
-For a new branch, start from the current upstream `main`. Use **`<type>/<issue-number>-<short-description>`**. Use the actionable upstream issue number without `#`. Write the description in lowercase English with hyphens. For explicitly agreed work without an issue, omit the number and hyphen, for example `docs/clarify-setup`. Never invent an issue number.
+For a new branch, start from the current upstream `development`. Use **`<type>/<issue-number>-<short-description>`**. Use the actionable upstream issue number without `#`. Write the description in lowercase English with hyphens. For explicitly agreed work without an issue, omit the number and hyphen, for example `docs/clarify-setup`. Never invent an issue number.
 
 | Type | When to use it | Example branch |
 | --- | --- | --- |
@@ -89,11 +87,11 @@ Use the dominant change for the branch type. Keep follow-ups on the agreed branc
 
 ```sh
 git status -sb
-git fetch upstream main
-git switch --no-track -c docs/13-ai-agent-guardrails upstream/main
+git fetch upstream development
+git switch --no-track -c docs/13-ai-agent-guardrails upstream/development
 ```
 
-For a maintainer clone with the upstream repository at `origin`, use `origin` instead of `upstream`. Do not work directly on `main`. Keep the branch current before review and never force-push a shared branch.
+For a maintainer clone with the upstream repository at `origin`, use `origin` instead of `upstream`. Work on a topic branch. Keep it current before review and never force-push a shared branch.
 
 ### Commit messages
 
@@ -113,7 +111,7 @@ Prefer `docs(agents): explain issue intake for contributors` over `update stuff`
 
 ## Pull request checklist
 
-Use the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Target the upstream default branch, normally `main`. Keep the description current when adding commits.
+Use the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Target upstream `development`. Only release PRs from this repository’s `development` branch can merge into `main`. Keep the description current when adding commits.
 
 - [ ] Link the issue with `Closes #123` for a full resolution or `Refs #123` for partial work. Explain an agreed exception if there is no issue.
 - [ ] Summarize scope, risks, verification evidence and remaining acceptance criteria.

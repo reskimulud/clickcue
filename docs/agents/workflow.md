@@ -49,7 +49,7 @@ For CLI/API or draft-only work, read the YAML first. Preserve its title prefix, 
 
 ## Branch and commit contract
 
-Use the [branch and message conventions](../../CONTRIBUTING.md#commit-messages-and-branches). Inspect `git status -sb`, `git remote -v` locally and the upstream base. Redact any embedded credentials before sharing output. Preserve unrelated edits. Use the requested existing branch for follow-ups. Otherwise create a topic branch from updated upstream `main` after approval. In a fork, push to the contributor's fork and target `reskimulud/clickcue:main`. Avoid overwriting anyone else's branch.
+Use the [branch and message conventions](../../CONTRIBUTING.md#commit-messages-and-branches). Inspect `git status -sb`, `git remote -v` locally and the upstream base. Redact any embedded credentials before sharing output. Preserve unrelated edits. Use the requested existing branch for follow-ups. Otherwise create a topic branch from updated upstream `development` after approval. In a fork, push to the contributor's fork and target `reskimulud/clickcue:development`. Avoid overwriting anyone else's branch.
 
 Stage named files, inspect `git diff --cached` and run `git diff --cached --check` before each focused commit. Compare the final diff against the actual upstream base. Do not rewrite shared history, discard someone else's changes or commit regenerated framework files incidentally.
 

@@ -1,0 +1,90 @@
+@media (max-width: 1024px) {
+  .section-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .cue-adv-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .live {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .live {
+    padding: 16px 14px 48px;
+  }
+
+  .live-panel {
+    padding: 16px;
+  }
+
+  .inspector-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .section-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cue-adv-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cue-buttons {
+    margin-left: 0;
+  }
+
+  .cue-text-field {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+@media (max-width: 530px) {
+  .live .check-link {
+    display: inline-flex;
+    min-height: 44px;
+    align-self: flex-start;
+    font-size: 13px;
+  }
+
+  .live-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .live-main {
+    grid-area: 1 / 1 / 2 / 3;
+    white-space: normal;
+  }
+
+  .live-nav {
+    min-height: 44px;
+    padding: 10px 6px;
+    font-size: 13px;
+  }
+
+  .live-options {
+    gap: 4px 14px;
+  }
+
+  .live-panel {
+    gap: 14px;
+  }
+
+  .live-clock {
+    align-items: flex-start;
+  }
+
+  .live-top {
+    gap: 12px;
+  }
+
+  .live-shortcuts {
+    display: none;
+  }
+}

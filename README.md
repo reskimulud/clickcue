@@ -81,7 +81,7 @@ flowchart LR
   API -- "text:synthesize" --> TTS["Google Cloud<br/>Text-to-Speech API"]
 ```
 
-The browser owns editing, playback, the TTS cache, and `.mcue` files. The API only proxies Google TTS with validation, per-IP rate limiting, and a daily character budget; it does not store projects or audio.
+The browser owns editing, playback, the TTS cache, and `.mcue` files. The NestJS API validates voice requests and enforces usage limits. It also owns the optional PostgreSQL schema. Account controls and requests stay off by default. Only songs explicitly enabled for sync can upload when their owner signs in.
 
 ## How it works
 
@@ -186,8 +186,10 @@ All packages are pinned exactly and `package-lock.json` is committed. Verified v
 ```text
 apps/
   web/   Next.js app: landing page, /studio, /tutorial, PWA, Web Audio engine, .mcue, IndexedDB
-  api/   NestJS + Fastify API: Google TTS proxy, validation, rate limit, daily budget
+  api/   NestJS + Fastify, Google TTS proxy and optional Prisma account storage
+  prototype/   Tested experiments for cloud proposals, never deployed
 docs/
+  cloud/    Design decisions for optional cloud services
   assets/   Logo, banner, screenshots
 .github/    CI workflow, issue and PR templates
 ```
@@ -198,61 +200,67 @@ See the [source tree and feature boundaries](docs/architecture.md) and the [test
 
 ### Prerequisites
 
-- Node.js 26 LTS
-- npm
-- Optional: a Google Cloud API key with Cloud Text-to-Speech enabled (needed for voice generation; everything else works without it)
+- Node.js 26 and npm
+- Optional [Caddy 2](https://caddyserver.com/download) for local HTTPS
+- Optional Google Cloud Text-to-Speech key for voice generation
+- Optional PostgreSQL 17 and Google OAuth client for Studio accounts
 
 ### Run locally
 
 ```bash
 git clone https://github.com/reskimulud/clickcue.git
 cd clickcue
-npm install
-cp .env.example .env
-cp apps/api/.env.example apps/api/.env
-npm run dev        # both: api http://localhost:3001 + web http://localhost:3000
+npm ci
+npm run dev
 ```
 
-Root `.env` holds web/Docker variables; `apps/api/.env` holds API variables (set `GOOGLE_TTS_API_KEY` there for voice generation).
+Open [Studio](http://localhost:3000/studio) or check [API health](http://localhost:3001/health). No additional setup is needed for the editor. Press Ctrl+C to stop both services.
 
-Open [http://localhost:3000](http://localhost:3000) for the landing page or [http://localhost:3000/studio](http://localhost:3000/studio) for the studio.
-
-Prefer separate terminals?
-
-```bash
-npm run dev:api    # http://localhost:3001  (NestJS + Fastify)
-npm run dev:web    # http://localhost:3000  (Next.js)
-```
+For accounts, create a local PostgreSQL database and set the four values in [local development](docs/local-development.md). **`npm run dev`** applies pending Prisma migrations automatically and enables the account proxy when configured. Use **`npm run dev:https`** for optional Caddy HTTPS with the same env file.
 
 ### Environment variables
 
-Env is split per workspace:
-
-- **Root `.env`** (from [`.env.example`](.env.example)) — web and Docker Compose variables.
+- **Root `.env`** (from [`.env.example`](.env.example)) — Docker Compose configuration. Local dev supplies the site and API URLs automatically.
 - **`apps/api/.env`** (from [`apps/api/.env.example`](apps/api/.env.example)) — API-only variables. The API loads it with `dotenv/config` when run from `apps/api`; Docker and Vercel inject env directly.
 
 | Variable | File | Default | Purpose |
 | --- | --- | --- | --- |
+| `ACCOUNT_API_ORIGIN` | Web build, root `.env` for Compose | — | Trusted HTTPS API origin. Enables the Studio Account page and same-origin `/account` proxy on trusted deployments. Rebuild after changes. |
+| `STAGING_API_BYPASS` | Web server, protected `development` Preview only | — | API automation secret for [private staging](docs/cloud/release.md#private-staging). Never expose it to the browser. |
+| `SHARING_ENABLED` | API only | `false` | Enables [fixed-version links](docs/local-development.md#optional-snapshot-links) in the API and local Studio. Creating a link also requires sync. Keep off in production. |
+| `MCP_ENABLED` | API only | `false` | Enables [MCP discovery, consent and scoped song reads](docs/local-development.md#optional-mcp-discovery) with accounts and sync in local development. Keep off in production. |
+| `MCP_DRAFTS_ENABLED`, `MCP_SPEECH_ENABLED` | API only | `false` | Drafts enable proposals for consenting connections. Speech also requires a separate grant and a configured Google voice key. |
+| `MCP_SPEECH_RATE_LIMIT` | API only | `6` | Batches needing new speech per account per minute. Each connection can use 5,000 characters. |
+| `STUDIO_SYNC`, `STUDIO_SHARING`, `STUDIO_MCP` | Web build | `false` | For isolated tests, enable sync and assistant controls with `ACCOUNT_API_ORIGIN`. The dev launcher sets these from API switches. |
+| `SYNC_ENABLED` | API only | `false` | Enables [local Studio sync](docs/local-development.md#optional-song-sync) through the dev launcher and the [owner-only project API](docs/cloud/sync.md#project-api) for isolated testing with a [32 MiB account limit](docs/cloud/sync.md#limits-and-cost). Keep off in production. |
+| `ACCOUNT_ORIGIN` | API only | — | Single HTTPS Studio origin for deployment. The dev launcher selects the local origin. |
+| `CRON_SECRET` | API only | — | Independent random bearer secret of at least 32 characters for daily session, history, link, draft and unused clip cleanup. Monitor the job for HTTP 204. |
+| `DATABASE_URL` | API only | — | PostgreSQL runtime URL with host and database. Require certificate verification for remote connections. |
+| `AUTH_SECRET` | API only | — | Independent random signing secret, at least 32 characters. |
+| `GOOGLE_OAUTH_CLIENT_ID` | API only | — | Google web OAuth client for this environment. |
+| `GOOGLE_OAUTH_CLIENT_SECRET` | API only | — | Matching OAuth secret, separate from the voice key. |
 | `GOOGLE_TTS_API_KEY` | `apps/api/.env` | — | Server-only Google Cloud TTS API key. Without it `POST /tts` returns 503. |
-| `WEB_ORIGIN` | `apps/api/.env` | `http://localhost:3000` | Comma-separated allowed web origins (`*` allows all). |
+| `WEB_ORIGIN` | `apps/api/.env` | `http://localhost:3000` | Comma-separated allowed web origins. The combined dev commands set the matching Studio origin. |
 | `TTS_RATE_LIMIT` | `apps/api/.env` | `30` | Requests per IP per rate window. |
 | `TTS_RATE_WINDOW_SECONDS` | `apps/api/.env` | `600` | Rate-limit window length in seconds. |
-| `TTS_DAILY_CHAR_LIMIT` | `apps/api/.env` | `200000` | Global daily character budget for Google TTS. |
+| `TTS_DAILY_CHAR_LIMIT` | `apps/api/.env` | `200000` | Daily character budget across Studio and assistants, reset at UTC midnight. Use shared Upstash counters across API replicas. |
 | `UPSTASH_REDIS_REST_URL` | `apps/api/.env` | — | Upstash Redis REST endpoint for shared counter state. |
 | `UPSTASH_REDIS_REST_TOKEN` | `apps/api/.env` | — | Upstash Redis REST token. |
 | `PORT` | API runtime | `3001` | API listen port (set by Docker Compose/Vercel; not in `.env.example`). |
-| `NEXT_PUBLIC_API_URL` | root `.env` | `http://localhost:3001` (web fallback) | Public API URL baked into the web build (Docker build arg). Local dev falls back to `http://localhost:3001`; override in `apps/web/.env.local` if needed. |
+| `NEXT_PUBLIC_API_URL` | root `.env` | `http://localhost:3001` (web fallback) | Public API URL baked into the web build (Docker build arg). The dev launcher selects HTTP port 3001 or HTTPS port 3444. |
 | `NEXT_PUBLIC_SITE_URL` | Web build, `apps/web/.env.local` or root `.env` for Compose | `http://localhost:3000` (Next.js) | Public web origin for canonical links and social previews. Compose uses `https://${DOMAIN}` when this is empty. |
 | `DOMAIN` | root `.env` | — | Public web domain for Caddy/Docker Compose. |
 | `API_DOMAIN` | root `.env` | — | Public API domain for Caddy/Docker Compose. |
 
-Without Upstash, rate limits and the daily budget live in memory per process — fine for local development, but serverless production requires Upstash so limits are shared across instances.
+Without Upstash, voice rate limits and the daily budget live in memory per process — fine for local development, but serverless production requires Upstash so limits are shared across instances.
 
 ### Scripts
 
 | Command | Description |
 | --- | --- |
-| `npm run dev` | Run web and API together with prefixed output |
+| `npm run dev` | Start web and API on localhost and migrate the configured local database |
+| `npm run dev:https` | Start both apps and Caddy with local HTTPS |
+| `npm run dev:http` | Alias for `npm run dev` |
 | `npm run dev:web` | Run the Next.js dev server |
 | `npm run dev:api` | Run the NestJS API in watch mode |
 | `npm run build` | Build API (`tsc`) and web (`next build`) |
@@ -315,6 +323,19 @@ The 1200 × 630 images live in [apps/web/public/og](apps/web/public/og). Tutoria
 
 GitHub uses a separate [1280 × 640 social preview](docs/assets/github-social-preview.jpg). Upload it under **Settings → General → Social preview** in the repository.
 
+### Optional account database
+
+**Release status.** Keep optional cloud features disabled on public installations. Use the [release checklist](docs/cloud/release.md) for staging, per-feature decisions and rollback. Before enabling accounts, verify [scheduled cleanup, encrypted backups and deletion replay](docs/cloud/release.md#scheduled-operations) on the target infrastructure.
+
+Only `apps/api` owns Prisma and PostgreSQL. Studio and voice requests still work without account settings. Keep sign-in off in production until privacy review and project sync are complete. For isolated testing use a separate database, signing secret and Google OAuth client per environment. Register `<web origin>/account/callback/google` with Google. For deployment, set `ACCOUNT_ORIGIN` on the API and `ACCOUNT_API_ORIGIN` at web build time. Both require HTTPS. [Local development](docs/local-development.md) supplies these automatically.
+
+In a configured build, choose **Sign in** in Studio to review the privacy notice and consent before continuing to Google. Studio saves the latest edit and rendered cues locally first. If saving fails, download a `.mcue` backup and retry. Signing out or deleting the account leaves songs and audio on the device. Use separate browser profiles on a shared device. See the [account test guide](docs/testing.md#studio-accounts) to try the flow with synthetic data.
+
+- **Local and Docker Compose** use [apps/api/.env](apps/api/.env.example) for API runtime settings. The API build generates Prisma Client without credentials. Keep credentials out of web configuration and build arguments. Schedule [daily cleanup](docs/cloud/accounts.md#account-endpoints-and-cleanup) on the API host.
+- **Vercel** uses [private staging](docs/cloud/release.md#private-staging) on the `development` branch. PRs into `development` run browser tests. A push to `development` runs verification, migrates the isolated database and deploys the API before the web app. Other previews have no account credentials. Only a merged PR from this repository’s `development` into `main` triggers [production deployment](docs/cloud/release.md#production-deployment). It waits for successful push CI on the merge commit.
+- **Database deployment** runs automatically in GitHub Actions for both environments. Each protected workflow uses its own direct migration-role `DATABASE_URL` to run `db:migrate` and `db:check` before deploying the API and then Studio. Either failure stops deployment. Vercel builds never run migrations. See [database deployment](docs/cloud/accounts.md#database-deployment) for permissions, rollback and credential rotation.
+- **Cost** starts at $0 on the proposed free tier. The [estimate](docs/cloud/accounts.md#options-compared) is $1.94/month for 15 CU-hours and 1 GB on the paid plan before backups. Review before exceeding $5/month.
+
 ### Vercel
 
 Two projects from the same repo:
@@ -345,7 +366,7 @@ docker compose up -d --build
 ## Known limitations
 
 - ClickCue saves projects as `.mcue`. WAV and stem export are permanently out of scope. You can still load local WAV files as references.
-- No login/accounts, server projects, or payments yet.
+- The optional account controls are available for testing. Song sync and sharing are off by default and available for local testing. Payments are unavailable. See the [account](docs/cloud/accounts.md), [sync](docs/cloud/sync.md), [sharing](docs/cloud/sharing.md) and [assistant](docs/cloud/assistants.md) designs.
 - Separate multi-bus output per musician is not supported by browsers; stereo output to a mixer is used.
 - Level meters are RMS dBFS without LUFS calibration or peak hold; lane mute is session-only (resets on reload/project open).
 - Global server TTS audio cache is deferred; reuse goes through the client IndexedDB cache + `.mcue` embed.
@@ -354,9 +375,8 @@ docker compose up -d --build
 
 ## Roadmap / ideas
 
-- Accounts and cross-device projects (prerequisite for any server-side features).
-- Remote MCP server so AI agents can help draft click tracks and cues for a song after login.
-- Explore Cloudflare R2 for self-hosting tutorial videos, captions, and thumbnails as an alternative to YouTube.
+- Accounts and cross-device projects (prerequisite for any server-side features). The [account](docs/cloud/accounts.md), [sync](docs/cloud/sync.md) and [sharing](docs/cloud/sharing.md) designs are ready. Shipping them needs its own issue.
+- [MCP connections](docs/cloud/assistants.md#connection-api) are available for local protocol tests. Connected apps can read chosen songs and propose drafts with permission. With playback stopped, open **Song actions → Review assistant drafts** in the Studio editor. Compare, accept or reject the proposal there. Undo restores an accepted draft in one step. With [speech permission](docs/cloud/assistants.md#limits-logs-and-cost), an assistant can generate cues before proposing a draft. Accepted recordings sync and play offline.
 
 ## Contributing
 

@@ -1,8 +1,13 @@
 import { LOCALES, getLanguageName, type Locale } from '@/lib/i18n';
 
-type LanguageProps = { locale: Locale; onChange: (next: Locale) => void; label: string };
+type LanguageProps = {
+  locale: Locale;
+  onChange: (next: Locale) => void;
+  label: string;
+  compact?: boolean;
+};
 
-export function LanguageSelect({ locale, onChange, label }: LanguageProps) {
+export function LanguageSelect({ locale, onChange, label, compact }: LanguageProps) {
   return (
     <select
       value={locale}
@@ -11,7 +16,7 @@ export function LanguageSelect({ locale, onChange, label }: LanguageProps) {
     >
       {LOCALES.map((code) => (
         <option key={code} value={code}>
-          {getLanguageName(code)}
+          {compact ? code.toUpperCase() : getLanguageName(code)}
         </option>
       ))}
     </select>

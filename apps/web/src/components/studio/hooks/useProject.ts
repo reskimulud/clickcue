@@ -1,17 +1,27 @@
+import { cloudHost } from '@/lib/cloudApi';
 import { renderIdentity, validateCueKeys, withRenders } from '@/lib/cueRenders';
 import { useProjectHistory } from './useProjectHistory';
 import type { Direction } from '@/lib/projectHistory';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createDefaultProject, type Cue, type CueAudio, type Project } from '@/lib/types';
 import { getLocale } from '@/lib/i18n';
-import { idbGet, idbSet } from '@/lib/storage';
+import { StudioSync } from '@/lib/studioSync';
+import type { SyncStatus } from '@/lib/songSync';
+import { idbGet, SAVE_KEY } from '@/lib/storage';
 import { cleanProject, sanitizeSong } from '@/lib/mcue';
 import { restoreReferences } from '../files';
-
-const SAVE_KEY = 'current';
+import { useProjectSave } from './useProjectSave';
 
 export function useProject() {
   const history = useProjectHistory();
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('off');
+  // Keep public activation gated until release testing.
+  const [sync] = useState(() =>
+    process.env.CLICKCUE_SYNC === 'on' && typeof window !== 'undefined' && cloudHost(location)
+      ? new StudioSync(setSyncStatus)
+      : undefined,
+  );
+  useEffect(() => () => sync?.dispose(), [sync]);
   const { reset, project: rawProject, dragging } = history;
   const [renders, setRenders] = useState(new Map<string, string>());
   const project = useMemo(
@@ -26,15 +36,26 @@ export function useProject() {
     revision: number;
   } | null>(null);
   const loadProject = useCallback(
-    async (next: Project, audio: Record<string, CueAudio>) => {
+    async (
+      next: Project,
+      audio: Record<string, CueAudio>,
+      connected: Record<string, File> = {},
+    ) => {
       session.current?.controller.abort();
       const controller = new AbortController();
       const pending = new Set(next.song.references.map((track) => track.sha256));
       session.current = { controller, pending, revision: 0 };
+      sync?.load({ project: next, audio });
       reset(next);
       setRenders(new Map());
       setAudioMap(audio);
-      setRefFiles({});
+      setRefFiles(
+        Object.fromEntries(
+          Object.entries(connected).filter(([hash, file]) =>
+            next.song.references.some((track) => track.sha256 === hash && track.size === file.size),
+          ),
+        ),
+      );
       const resolved = await restoreReferences(next.song.references, controller.signal);
       if (controller.signal.aborted) return;
       for (const key of Object.keys(resolved)) if (!pending.has(key)) delete resolved[key];
@@ -42,7 +63,7 @@ export function useProject() {
       setRefFiles((current) => ({ ...resolved, ...current }));
       pending.clear();
     },
-    [reset],
+    [reset, sync],
   );
   function fileSession() {
     return session.current!;
@@ -91,15 +112,12 @@ export function useProject() {
     };
   }, [loadProject]);
 
-  // Autosave project metadata; cue audio stays in its own cache store.
-  useEffect(() => {
-    if (!project || dragging) return;
-    const timer = window.setTimeout(() => {
-      const clean = cleanProject(project, audioMap);
-      idbSet('kv', SAVE_KEY, clean).catch(() => undefined);
-    }, 400);
-    return () => window.clearTimeout(timer);
-  }, [project, audioMap, dragging]);
+  const { flushSave, persistCloud, markAccepted } = useProjectSave(
+    project,
+    audioMap,
+    dragging,
+    sync,
+  );
 
   function saveRender(cue: Cue, key: string, item: CueAudio) {
     setAudioMap((prev) => ({ ...prev, [key]: item }));
@@ -126,8 +144,22 @@ export function useProject() {
         step,
         audioMap,
         saveRender,
+        flushSave,
+        persistCloud,
+        sync,
+        syncStatus,
         refFiles,
         setRefFiles,
+        previewDraft(song: Project['song']) {
+          return withRenders({ ...project, song }, renders).song;
+        },
+        acceptDraft(song: Project['song'], audio: Record<string, CueAudio>) {
+          setAudioMap(audio);
+          fileSession().revision++;
+          markAccepted(song);
+          history.updateSong(() => song);
+          history.setSelection(null);
+        },
         updateSong: history.updateSong,
         loadProject,
         fileSession,

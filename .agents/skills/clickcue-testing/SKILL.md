@@ -9,7 +9,7 @@ Complete [intake](../../../AGENTS.md). Consult [the test matrix](../../../docs/t
 
 1. Reproduce a bug with the narrowest test. Run [one test file](../../../docs/testing.md#run-less-while-working) or `npm run test:quick` while working. Choose focused web, API, audio or compatibility tests from the relevant skill. For documentation, run `npm run check:structure` for links and size limits and check command names, examples, YAML form structure and consistency across agent entry points.
 2. Before a PR, run `npm run check` and separately `npm run test:coverage`. Check zero lint warnings, file limits and at least 80% line coverage independently for web libraries and API source.
-3. Run `npm run build` before `npm run test:e2e`. See the testing guide for browser installation, filtered runs, the scheduled matrix and device-only checks.
+3. Run `npm run build` before `npm run test:e2e`. See the testing guide for browser installation, filtered runs, the extended local matrix and device-only checks.
 4. Record actual commands and results, reviewed visual changes, failures and skipped tests with reasons. Investigate flaky tests, missing fonts and unexpected network calls. Never lower a threshold or update snapshots just to get a pass.
 
 If a tool is missing, follow [the tool guide](../../../docs/agents/tools.md) before installing or skipping anything.

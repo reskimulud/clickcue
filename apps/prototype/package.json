@@ -1,0 +1,32 @@
+{
+  "name": "@clickcue/prototype",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --import tsx --test tests/*.test.ts",
+    "test:quick": "node --import tsx --test --test-reporter=dot tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "test:coverage": "node --enable-source-maps --import tsx --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-include-all --test-coverage-include=\"src/**/*.ts\" tests/*.test.ts",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@better-auth/cimd": "1.7.32",
+    "@better-auth/kysely-adapter": "1.7.32",
+    "@better-auth/mcp": "1.7.32",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/server": "2.6.0",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "better-auth": "1.7.32",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "zod": "4.6.7"
+  }
+}

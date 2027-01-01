@@ -2,7 +2,8 @@ import type { RefObject } from 'react';
 import type { ReferenceTrack } from '@/lib/types';
 import { syncReferenceScroll } from '@/lib/referenceScroll';
 import type { Translate, Selection, SetSelection } from '../types';
-import { REF_LANE_HEIGHT } from './trackLayout';
+import type { trackMetrics } from './trackLayout';
+type Metrics = ReturnType<typeof trackMetrics>;
 import Waveform from './Waveform';
 import type { TrackDrag } from '../hooks/useTrackDrag';
 import type { Waveforms } from '../hooks/useWaveforms';
@@ -17,6 +18,7 @@ export default function ReferenceLanes({
   drag,
   refHeadsScrollRef,
   refLanesScrollRef,
+  metrics,
   tt,
 }: {
   references: ReferenceTrack[];
@@ -28,6 +30,7 @@ export default function ReferenceLanes({
   drag: TrackDrag;
   refHeadsScrollRef: RefObject<HTMLDivElement | null>;
   refLanesScrollRef: RefObject<HTMLDivElement | null>;
+  metrics: Metrics;
   tt: Translate;
 }) {
   const { waveforms, waveformBusy } = peaks;
@@ -42,7 +45,7 @@ export default function ReferenceLanes({
       {references.length === 0 ? (
         <div
           className="arrange-lane ref-lane"
-          style={{ height: REF_LANE_HEIGHT }}
+          style={{ height: metrics.ref }}
           aria-label={tt('aria.reference-audio')}
         >
           <button
@@ -63,7 +66,7 @@ export default function ReferenceLanes({
           <div
             key={track.sha256}
             className="arrange-lane ref-lane"
-            style={{ height: REF_LANE_HEIGHT }}
+            style={{ height: metrics.ref }}
             aria-label={tt('aria.reference-audio')}
             onClick={(event) => {
               if (event.target === event.currentTarget) {

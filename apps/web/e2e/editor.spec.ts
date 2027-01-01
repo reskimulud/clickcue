@@ -1,10 +1,25 @@
 import { readFile } from 'node:fs/promises';
 import { parseMcue } from '../src/lib/mcue';
-import { test, expect, studio, button, demo, enterLive } from './fixtures';
+import {
+  timelineAction,
+  fileAction,
+  test,
+  expect,
+  studio,
+  button,
+  demo,
+  enterLive,
+  enterEditor,
+  addAction,
+  ensureInspector,
+  openTools,
+  closeTools,
+} from './fixtures';
 
 test('@smoke @mobile edit a section, seek and add a cue', async ({ page }) => {
   await studio(page);
-  await button(page, '+ Section').click();
+  await addAction(page, '+ Section');
+  await ensureInspector(page);
   await page.getByLabel('Section name').fill('Bridge');
   await page.locator('#section-bpm').fill('90');
   await page.getByLabel('Numerator').selectOption('3');
@@ -13,14 +28,15 @@ test('@smoke @mobile edit a section, seek and add a cue', async ({ page }) => {
   await expect(page.locator('.transport-time')).toHaveText('0:00 / 0:28');
   await page.locator('.arrange-ruler').click({ position: { x: 80, y: 10 } });
   await expect(page.locator('.transport-time')).toHaveText('0:02 / 0:28');
-  await button(page, '+ Cue at playhead').click();
+  await addAction(page, '+ Cue at playhead');
   await expect(page.locator('.cue-block-meta')).toHaveText('2.1');
 });
 
 test('duplicate, drag to reorder, and delete a section', async ({ page }) => {
   await studio(page);
   await button(page, '+ Section').click();
-  await button(page, 'Duplicate section').click();
+  await button(page, 'Section actions').click();
+  await page.getByRole('menuitem', { name: 'Duplicate section' }).click();
   const names = page.locator('.ruler-section-name');
   await expect(names).toHaveCount(3);
   await page.locator('.arrange-toggle').click();
@@ -29,7 +45,8 @@ test('duplicate, drag to reorder, and delete a section', async ({ page }) => {
   await expect(names.first()).toContainText('Copy of Section 2');
   await page.locator('.arrange-ruler').click({ position: { x: 8, y: 10 } });
   page.once('dialog', (d) => d.accept());
-  await button(page, 'Delete section').click();
+  await button(page, 'Section actions').click();
+  await page.getByRole('menuitem', { name: 'Delete section' }).click();
   await expect(names).toHaveText(['1. Verse', '2. Section 2']);
 });
 
@@ -61,14 +78,14 @@ test('generate and preview a cue, then reopen its embedded audio without TTS', a
   await button(page, 'Play cue').click();
   await expect(button(page, 'Playing…')).toBeVisible();
   const downloaded = page.waitForEvent('download');
-  await button(page, 'Save .mcue').click();
+  await fileAction(page, 'Save .mcue');
   const file = await downloaded;
   const buffer = await readFile(await file.path());
   const result = parseMcue(buffer);
   expect(result.project.song.title).toBe('Practice');
   expect(Object.values(result.audio)).toEqual([audio]);
   page.once('dialog', (d) => d.accept());
-  await button(page, 'New').click();
+  await fileAction(page, 'New');
   await expect(title).toHaveValue('New Song');
   await page
     .locator('input[type=file]')
@@ -76,10 +93,11 @@ test('generate and preview a cue, then reopen its embedded audio without TTS', a
   await expect(title).toHaveValue('Practice');
   await cue.click();
   await expect(button(page, 'Play cue')).toBeEnabled();
-  await button(page, 'Render all cues').click();
+  await (await timelineAction(page, 'Render all cues')).click();
   await expect(page.getByRole('status')).toContainText('All cues already have audio');
   expect(requests).toEqual(['Verse']);
-  await button(page, 'Delete cue').click();
+  await button(page, 'Cue actions').click();
+  await page.getByRole('menuitem', { name: 'Delete selected cues' }).click();
   await expect(cue).toHaveCount(0);
 });
 
@@ -113,23 +131,30 @@ test('show a useful error when voice generation is unavailable', async ({ page }
 
 test('@mobile preserve the selected section, zoom and mixer across Live Mode', async ({ page }) => {
   await studio(page);
-  await button(page, '+ Section').click();
+  await addAction(page, '+ Section');
+  await ensureInspector(page);
   await page.getByLabel('Section name').fill('Solo');
   await button(page, 'Increase BPM').click();
   await button(page, 'Decrease number of bars').click();
+  if (await page.locator('[data-panel-action="tools"]').count()) await openTools(page);
   const zoom = page.getByLabel('Timeline zoom');
   await zoom.press('End');
+  if (await page.locator('.tools-panel').count()) await closeTools(page);
   const mute = page.locator('.track-head-click .mute-btn');
   await mute.click();
   await enterLive(page);
-  await page.getByRole('tab', { name: 'Editor' }).click();
+  await enterEditor(page);
+  await ensureInspector(page);
   await expect(page.getByLabel('Section name')).toHaveValue('Solo');
   await expect(page.locator('#section-bpm')).toHaveValue('121');
   await expect(page.locator('#section-bars')).toHaveValue('3');
-  await expect(zoom).toHaveValue('160');
+  if (await page.locator('[data-panel-action="tools"]').count()) await openTools(page);
+  await expect(page.getByLabel('Timeline zoom')).toHaveValue('160');
+  if (await page.locator('.tools-panel').count()) await closeTools(page);
   await expect(mute).toHaveAttribute('aria-pressed', 'true');
   page.once('dialog', (d) => d.accept());
-  await button(page, 'New').click();
+  await fileAction(page, 'New');
+  await ensureInspector(page);
   await expect(mute).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByLabel('Section name')).toHaveCount(0);
   await expect(page.locator('.ruler-section-name')).toHaveCount(1);

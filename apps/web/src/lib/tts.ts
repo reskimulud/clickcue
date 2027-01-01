@@ -1,25 +1,8 @@
 import { sha256Hex } from './mcue';
 import type { CueAudio } from './types';
 
-export interface TtsRequest {
-  text: string;
-  languageCode: string;
-  voice: string;
-  speakingRate: number;
-}
-
-export function normalizeCueText(text: string): string {
-  return text.trim().replace(/\s+/g, ' ');
-}
-
-export function cueSignature(req: TtsRequest): string {
-  return JSON.stringify([
-    req.languageCode.trim(),
-    req.voice.trim(),
-    req.speakingRate.toFixed(2),
-    normalizeCueText(req.text),
-  ]);
-}
+import { cueSignature, normalizeCueText, type TtsRequest } from '../../../api/src/contracts/speech';
+export { cueSignature, normalizeCueText, type TtsRequest };
 
 /** Same inputs always produce the same cache key so IndexedDB and the server can reuse audio. */
 export async function cueCacheKey(req: TtsRequest): Promise<string> {

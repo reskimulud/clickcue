@@ -1,7 +1,8 @@
 import { ariaShortcut } from '@/lib/editorCommands';
 import type { Timeline } from '@/lib/timeline';
 import type { Translate, Selection, SetSelection } from '../types';
-import { RULER_HEIGHT, CLICK_LANE_HEIGHT } from './trackLayout';
+import type { trackMetrics } from './trackLayout';
+type Metrics = ReturnType<typeof trackMetrics>;
 import type { Playback } from '../hooks/usePlayback';
 import type { TrackDrag } from '../hooks/useTrackDrag';
 
@@ -12,6 +13,7 @@ export default function Ruler({
   setSelection,
   pxPerSecond,
   handleRulerClick,
+  metrics,
   tt,
 }: {
   rehearsal: Playback['rehearsal'];
@@ -20,13 +22,14 @@ export default function Ruler({
   setSelection: SetSelection;
   pxPerSecond: number;
   handleRulerClick: TrackDrag['handleRulerClick'];
+  metrics: Metrics;
   tt: Translate;
 }) {
   return (
     <>
       <div
         className="arrange-ruler"
-        style={{ height: RULER_HEIGHT }}
+        style={{ height: metrics.ruler }}
         onClick={handleRulerClick}
         title={tt('arrange.ruler-click')}
       >
@@ -82,7 +85,7 @@ export default function Ruler({
       <div
         className="arrange-lane click-lane"
         role="img"
-        style={{ height: CLICK_LANE_HEIGHT }}
+        style={{ height: metrics.click }}
         aria-label={tt('aria.click-pattern')}
       >
         {timeline.spans.map((span) => {

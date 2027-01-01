@@ -9,7 +9,9 @@ RUN npm ci
 FROM deps AS builder
 WORKDIR /app
 COPY apps/web ./apps/web
+COPY apps/api/src/contracts ./apps/api/src/contracts
 ARG NEXT_PUBLIC_SITE_URL
+ARG ACCOUNT_API_ORIGIN
 ARG NEXT_PUBLIC_API_URL=http://localhost:3001
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_OUTPUT=standalone

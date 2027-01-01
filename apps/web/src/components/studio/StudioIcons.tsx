@@ -52,6 +52,11 @@ export function SpeakerIcon({ muted }: { muted: boolean }) {
 }
 
 export type UiIconName =
+  | 'cut'
+  | 'paste'
+  | 'duplicate'
+  | 'inspector'
+  | 'check'
   | 'trash'
   | 'pencil'
   | 'stopwatch'
@@ -62,7 +67,10 @@ export type UiIconName =
   | 'more'
   | 'copy'
   | 'grip'
-  | 'chevron';
+  | 'chevron'
+  | 'plus'
+  | 'sliders'
+  | 'tools';
 
 export function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number }) {
   return (
@@ -77,7 +85,30 @@ export function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number })
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {name === 'trash' ? (
+      {name === 'cut' ? (
+        <>
+          <circle cx="6" cy="6" r="3" />
+          <circle cx="6" cy="18" r="3" />
+          <path d="m8 8 12 12M8 16 20 4" />
+        </>
+      ) : name === 'paste' ? (
+        <>
+          <rect x="8" y="2" width="8" height="5" rx="2" />
+          <path d="M8 4H5v17h14V4h-3M9 12h6M9 16h4" />
+        </>
+      ) : name === 'duplicate' ? (
+        <>
+          <rect x="8" y="8" width="13" height="13" rx="2" />
+          <path d="M4 14V4h10m-3 10h7m-3.5-3.5v7" />
+        </>
+      ) : name === 'inspector' ? (
+        <>
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M10 5v14" />
+        </>
+      ) : name === 'check' ? (
+        <path d="M4 12l5 5L20 6" />
+      ) : name === 'trash' ? (
         <>
           <path d="M4 7h16" />
           <path d="M9 7V4h6v3" />
@@ -124,6 +155,21 @@ export function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number })
         <path d="M5 7h14M5 12h14M5 17h14" />
       ) : name === 'chevron' ? (
         <path d="M6 9l6 6 6-6" />
+      ) : name === 'plus' ? (
+        <path d="M12 5v14M5 12h14" />
+      ) : name === 'sliders' ? (
+        <>
+          <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+          <circle cx="16" cy="7" r="2" />
+          <circle cx="8" cy="17" r="2" />
+        </>
+      ) : name === 'tools' ? (
+        <>
+          <path d="M4 6h16M4 12h16M4 18h16" />
+          <circle cx="8" cy="6" r="2" />
+          <circle cx="15" cy="12" r="2" />
+          <circle cx="10" cy="18" r="2" />
+        </>
       ) : (
         <>
           <path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1.4 1.4" />

@@ -1,0 +1,17 @@
+{
+	# Leave Laragon's HTTP port free. Trust the local CA once with caddy trust.
+	auto_https disable_redirects
+	skip_install_trust
+	persist_config off
+	default_bind 127.0.0.1 [::1]
+}
+
+https://localhost:3443 {
+	tls internal
+	reverse_proxy 127.0.0.1:3000
+}
+
+https://localhost:3444 {
+	tls internal
+	reverse_proxy 127.0.0.1:3001
+}

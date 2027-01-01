@@ -4,7 +4,10 @@ test('@smoke @mobile open Studio and return to the landing page', async ({ page 
   await page.goto('/');
   await expect(page.locator('h1')).toContainText('Stay on beat.');
   await page.locator('.lp-header a[href="/studio"]').click();
-  await expect(page.getByLabel('Song title')).toHaveValue('New Song');
+  await expect(page.locator('main.studio')).toBeVisible();
+  const title = page.getByLabel('Song title');
+  if (await title.count()) await expect(title).toHaveValue('New Song');
+  else await expect(page.locator('.compact-title-text')).toHaveText('New Song');
   await page.locator('.brand').click();
   await expect(page).toHaveURL('/');
 });
@@ -36,12 +39,41 @@ test('@smoke @mobile find a lesson, open its player and remember progress', asyn
   await page.locator('.guide-video button').click();
   await expect(page.locator('.guide-video iframe')).toHaveAttribute(
     'src',
-    /^https:\/\/www.youtube-nocookie.com\/embed\//,
+    /^https:\/\/www\.youtube-nocookie\.com\/embed\//,
   );
   await page.locator('.guide-read').click();
   await expect(page.locator('.guide-read')).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
   await expect(page.locator('.guide-read')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('@mobile lesson videos follow the language and a blocked video keeps the lesson', async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on('request', (r) => {
+    if (/youtube|ytimg/.test(new URL(r.url()).hostname)) requests.push(r.url());
+  });
+  await page.route('https://www.youtube-nocookie.com/**', (route) => route.abort());
+  for (const [locale, play, watch] of [
+    ['en', /^Play video/, 'Watch on YouTube'],
+    ['id', /^Putar video/, 'Tonton di YouTube'],
+  ] as const) {
+    await page.goto('/tutorial/voice-cues');
+    await page.locator('select').selectOption(locale);
+    const start = page.getByRole('button', { name: play });
+    await expect(start).toBeVisible();
+    // The poster is local. YouTube learns nothing before play.
+    expect(requests).toEqual([]);
+    await start.press('Enter');
+    const player = page.locator('.guide-video iframe');
+    await expect(player).toBeFocused();
+    await expect.poll(() => requests).toHaveLength(1);
+    const query = Object.fromEntries(new URL(requests.pop()!).searchParams);
+    expect(query).toMatchObject({ hl: locale, cc_lang_pref: locale, cc_load_policy: '1' });
+    await expect(page.getByRole('link', { name: watch })).toBeVisible();
+    await expect(page.locator('.guide-steps li').first()).toBeVisible();
+  }
 });
 
 test('@mobile demo loads only on play, reuses audio and hands off to video', async ({ page }) => {
@@ -72,7 +104,10 @@ test('@mobile demo loads only on play, reuses audio and hands off to video', asy
   await page.locator('.demo-play').click();
   await expect.poll(mix).toHaveLength(4);
   await page.locator('.lp-header a[href="/studio"]').click();
-  await expect(page.getByLabel('Song title')).toBeVisible();
+  await expect(page.locator('main.studio')).toBeVisible();
+  const title = page.getByLabel('Song title');
+  if (await title.count()) await expect(title).toBeVisible();
+  else await expect(page.locator('.compact-title-btn')).toBeVisible();
   await expect.poll(mix).toEqual([]);
   expect(audio.sort()).toEqual(['/demo/sound-check.mcue', '/demo/stage-drums.wav']);
 });
@@ -99,5 +134,12 @@ test('@mobile keep language and progress during navigation when storage is block
   await page.locator('.guide-pager a').first().click();
   await expect(page.locator('.guide-start .primary')).toContainText('Lanjut belajar');
   await page.locator('.guide-header a[href="/studio"]').click();
-  await expect(page.locator('.lang-toggle select')).toHaveValue('id');
+  await expect(page.locator('main.studio')).toBeVisible();
+  const select = page.locator('.lang-toggle select');
+  if (await select.count()) await expect(select).toHaveValue('id');
+  else {
+    await page.locator('.compact-more').click();
+    await expect(page.getByRole('dialog').locator('select')).toHaveValue('id');
+    await page.keyboard.press('Escape');
+  }
 });

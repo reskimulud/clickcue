@@ -2,8 +2,9 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, development]
   pull_request:
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
   schedule:
     - cron: '23 2 * * 1'
@@ -13,16 +14,38 @@ permissions:
 
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Never interrupt Prisma while a staging push is applying a migration.
+  cancel-in-progress: ${{ github.event_name != 'push' || github.ref != 'refs/heads/development' }}
 
 env:
   NEXT_TELEMETRY_DISABLED: 1
 
 jobs:
   verify:
+    # The main ruleset requires this distinct check so a normal verify cannot satisfy it.
+    name: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' && 'verify (development to main)' || 'verify' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
+      - name: Require the upstream development branch for releases
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        env:
+          HEAD_REPOSITORY_ID: ${{ github.event.pull_request.head.repo.id }}
+        run: |
+          if [[ "$GITHUB_HEAD_REF" != development || "$HEAD_REPOSITORY_ID" != "$GITHUB_REPOSITORY_ID" ]]; then
+            echo "::error::Only this repository's development branch can merge into main. Target development instead."
+            exit 1
+          fi
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -34,6 +57,51 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run check:structure
+      - run: node --test scripts/deploy.test.mjs
+      - name: Start local development on empty PostgreSQL
+        shell: bash
+        run: |
+          cat > apps/api/.env <<'ENV'
+          DATABASE_URL=postgresql://postgres:fixture@127.0.0.1:5432/postgres
+          AUTH_SECRET=local-fixture-only-0123456789abcdef
+          GOOGLE_OAUTH_CLIENT_ID=fixture
+          GOOGLE_OAUTH_CLIENT_SECRET=fixture
+          SYNC_ENABLED=true
+          MCP_ENABLED=true
+          ENV
+          NODE_OPTIONS='--dns-result-order=ipv6first --no-network-family-autoselection' setsid npm run dev &
+          dev=$!
+          trap 'kill -TERM -- "-$dev" 2>/dev/null || true; rm -f apps/api/.env' EXIT
+          # Probe the first web response without waiting for the API separately.
+          site=http://localhost:3000
+          for attempt in {1..300}; do
+            if session=$(curl -fs "$site/account/get-session"); then break; else code=$?; fi
+            test "$code" = 7 || exit "$code"
+            sleep 0.1
+          done
+          test "$session" = null
+          curl -fsS http://127.0.0.1:3001/health
+          curl -fsS "$site/studio" -o /dev/null
+          curl -fsS "$site/.well-known/oauth-protected-resource/mcp" | jq -e --arg site "$site" '.resource == ($site + "/mcp")'
+          curl -fsS "$site/.well-known/oauth-authorization-server/account" | jq -e --arg site "$site" '.issuer == ($site + "/account")'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$site/mcp")" = 401
+      - name: Deploy again and compare PostgreSQL to the Prisma schema
+        env:
+          DATABASE_URL: postgresql://postgres:fixture@127.0.0.1:5432/postgres
+        run: |
+          npm run db:migrate -w @clickcue/api
+          npm run db:check -w @clickcue/api
+      - name: Better Auth with Prisma and PostgreSQL
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:fixture@127.0.0.1:5432/postgres
+        run: npm run test:database -w @clickcue/api
+      - name: Rehearse backup and deletion replay with synthetic data
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker cp apps/api/ops "$POSTGRES_CONTAINER:/tmp/ops"
+          docker cp apps/api/tests/restore.sh "$POSTGRES_CONTAINER:/tmp/ops/restore.sh"
+          docker exec -u postgres "$POSTGRES_CONTAINER" sh /tmp/ops/restore.sh
       - name: Unit tests with coverage
         run: npm run test:coverage | tee coverage.txt
         shell: bash
@@ -45,10 +113,9 @@ jobs:
           retention-days: 7
 
   browser:
+    if: github.event_name == 'pull_request' && github.base_ref == 'development'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    env:
-      FULL_BROWSER_SUITE: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1' || '0' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -56,7 +123,13 @@ jobs:
           node-version: 26.15.1
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - name: Build production workspaces without the prototype
+        shell: bash
+        run: |
+          isolated=$(mktemp -d)
+          mv apps/prototype "$isolated/prototype"
+          trap 'mv "$isolated/prototype" apps/prototype' EXIT
+          npm run build
       - run: npx playwright install --with-deps --no-shell chromium firefox webkit
       - name: Provide a Linux audio output and fallback fonts
         run: |
@@ -64,11 +137,23 @@ jobs:
           pulseaudio --start --exit-idle-time=-1
       - name: Browser, visual and accessibility checks
         run: npm run test:e2e
+      - name: Account prototype with the production Studio
+        run: npm run test:e2e -w @clickcue/prototype
+      - name: Studio accounts, sync, sharing and assistants with mocked routes
+        env:
+          ACCOUNT_API_ORIGIN: https://api.example.test
+          STUDIO_SYNC: 'true'
+          STUDIO_SHARING: 'true'
+          STUDIO_MCP: 'true'
+          PLAYWRIGHT_HTML_OUTPUT_DIR: ${{ github.workspace }}/apps/web/playwright-report-accounts
+        run: |
+          npm run build -w @clickcue/web
+          npm run test:e2e -- --project=chromium --project=mobile accounts.spec.ts sync.spec.ts cloud-recovery.spec.ts sharing.spec.ts assistants.spec.ts drafts.spec.ts speech.spec.ts release.spec.ts
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: playwright-report
-          path: apps/web/playwright-report/
+          path: apps/web/playwright-report*/
           retention-days: 7
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -77,3 +162,40 @@ jobs:
           path: apps/web/test-results/**/*.png
           if-no-files-found: ignore
           retention-days: 7
+
+  staging:
+    if: github.repository == 'reskimulud/clickcue' && github.event_name == 'push' && github.ref == 'refs/heads/development'
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment:
+      name: staging
+      url: https://clickcue-git-development-reskimuluds-projects.vercel.app/studio
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - name: Reject stale reruns before accessing staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/development" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Check staging projects and deployment access
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: node scripts/deploy.mjs staging check
+      - run: npm ci --ignore-scripts
+      - name: Apply pending migrations and verify the staging schema
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          node scripts/deploy.mjs staging database
+          npm run db:migrate -w @clickcue/api
+          npm run db:check -w @clickcue/api
+      - name: Deploy this commit to the API, then Studio
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: node scripts/deploy.mjs staging deploy

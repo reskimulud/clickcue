@@ -76,8 +76,8 @@ export const songArrangement: Chapter = {
       ),
       steps: [
         step(
-          'Select Chorus and press the **copy icon** in its header. A copy with its own cues appears at the end. Give it a clear name such as Final Chorus.',
-          'Pilih Chorus dan tekan **ikon salin** di judul kartu. Salinan beserta cue muncul di akhir lagu. Beri nama yang jelas seperti Final Chorus.',
+          'Select Chorus and choose **⋯ → Duplicate section** beside the duration. A copy with its own cues appears at the end. Give it a clear name such as Final Chorus.',
+          'Pilih Chorus lalu pilih **⋯ → Salin bagian** di samping durasi. Salinan beserta cue muncul di akhir lagu. Beri nama yang jelas seperti Final Chorus.',
           'copy',
         ),
         step(
@@ -86,8 +86,8 @@ export const songArrangement: Chapter = {
           'order',
         ),
         step(
-          'To remove a section, select its name, expand its detail card and press the trash icon. Confirm if it contains cues.',
-          'Untuk menghapus bagian, pilih namanya, buka kartu detail lalu tekan ikon tempat sampah. Konfirmasi jika ada cue di dalamnya.',
+          'To remove a section, select its name, then choose **⋯ → Delete section** beside the duration. Confirm if it contains cues.',
+          'Untuk menghapus bagian, pilih namanya, lalu pilih **⋯ → Hapus bagian** di samping durasi. Konfirmasi jika ada cue di dalamnya.',
         ),
       ],
       important: true,

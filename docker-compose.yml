@@ -7,6 +7,7 @@ services:
         # Public API URL (HTTPS), baked in at Next.js build time
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?set NEXT_PUBLIC_API_URL}
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://${DOMAIN}}
+        ACCOUNT_API_ORIGIN: ${ACCOUNT_API_ORIGIN:-}
     restart: unless-stopped
     depends_on:
       - api

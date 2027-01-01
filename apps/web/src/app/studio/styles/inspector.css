@@ -2,42 +2,32 @@
   grid-area: inspector;
   min-width: 0;
   min-height: 0;
-  padding: 2px 4px 4px 2px;
+  padding: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  background: transparent;
+  background: var(--card-surface);
   border: none;
+  border-right: 1px solid var(--border-strong);
   border-radius: 0;
 }
-
 .inspector-card {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-  padding: 16px;
-  background: var(--card-surface);
-  border: 1px solid var(--card-border);
-  border-radius: 16px;
-  box-shadow: var(--card-shadow);
-}
-
-.arrange-sections-card {
   flex: none;
-  height: 64px;
-  overflow: hidden;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
 }
-
-.arrange-sections-card.open {
-  flex: 1 1 0;
-  height: auto;
-  min-height: 220px;
+.arrange-sections-card {
+  padding-block: 4px;
+  gap: 4px;
+  border-bottom: 1px solid var(--card-border);
 }
-
-.section-detail-card {
-  flex: 0 0 auto;
+.order-number {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .arrange-toggle {
@@ -46,7 +36,7 @@
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  min-height: 28px;
+  min-height: 44px;
   padding: 0;
   border: none;
   border-radius: 6px;
@@ -81,8 +71,7 @@
 }
 
 .arrange-section-list {
-  flex: 1 1 0;
-  min-height: 0;
+  max-height: clamp(100px, 28dvh, 300px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -97,7 +86,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: 40px;
+  flex: none;
   padding: 2px 4px 2px 0;
   border: 1px solid transparent;
   border-radius: 10px;
@@ -129,8 +118,8 @@
   flex: none;
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -140,13 +129,6 @@
     background-color 140ms ease,
     border-color 140ms ease,
     color 140ms ease;
-}
-
-.section-drag-handle::after,
-.section-copy-btn::after {
-  content: '';
-  position: absolute;
-  inset: -6px;
 }
 
 .section-drag-handle {
@@ -174,7 +156,7 @@
 .section-order-name {
   flex: 1 1 0;
   min-width: 0;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 4px;
   border: none;
   border-radius: 7px;
@@ -251,11 +233,10 @@
   flex: none;
 }
 
-.section-head-actions,
-.inspector-title > .section-head-actions {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-  flex: none;
+.inspector .info-tip-btn {
+  width: 44px;
+  height: 44px;
+}
+.inspector .info-tip-btn::after {
+  display: none;
 }

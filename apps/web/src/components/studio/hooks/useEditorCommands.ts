@@ -46,7 +46,12 @@ function focusOrigin(anchor: HTMLElement | null, kind: Popup['kind']) {
     }
     const next = document.querySelectorAll<HTMLElement>(selector);
     const neighbor = next[Math.min(index, next.length - 1)];
-    (neighbor ?? document.querySelector<HTMLElement>('[data-actions="timeline"]'))?.focus();
+    const fallback =
+      document.querySelector<HTMLElement>('[data-actions="timeline"]') ??
+      document.querySelector<HTMLElement>('[data-panel-action="inspector"]') ??
+      document.querySelector<HTMLElement>('.responsive-actions button') ??
+      document.querySelector<HTMLElement>('.compact-play');
+    (neighbor ?? fallback)?.focus();
   };
 }
 
@@ -138,6 +143,14 @@ export function useEditorCommands({
       );
       return;
     }
+    if (
+      !popup &&
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement.closest('.cue-toolbar') &&
+      ['clear', 'cut', 'delete'].includes(key)
+    ) {
+      origin.current = focusOrigin(document.activeElement, 'cue');
+    }
     setPopup(null);
     switch (key) {
       case 'undo':
@@ -176,7 +189,7 @@ export function useEditorCommands({
     if (popup || !origin.current) return;
     origin.current();
     origin.current = null;
-  }, [popup]);
+  }, [popup, commands.selected]);
 
   return { popup, open, close: () => setPopup(null), run, enabled, onContextMenu, tt, mac };
 }

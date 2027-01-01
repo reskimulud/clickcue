@@ -44,8 +44,12 @@ export default function RehearsalControls({
   return (
     <div className="rehearsal">
       <label className="snap-control">
-        {tt('rehearsal.snap')}
-        <select value={snap} onChange={(event) => setSnap(event.target.value as SnapMode)}>
+        <span>{tt('rehearsal.snap')}</span>
+        <select
+          aria-label={tt('rehearsal.snap')}
+          value={snap}
+          onChange={(event) => setSnap(event.target.value as SnapMode)}
+        >
           <option value="off">{tt('rehearsal.off')}</option>
           <option value="beat">{tt('inspector.beat')}</option>
           <option value="half">{tt('rehearsal.half')}</option>

@@ -1,0 +1,4 @@
+{
+  "git": { "deploymentEnabled": { "development": false, "main": false } },
+  "crons": [{ "path": "/internal/account-cleanup", "schedule": "0 3 * * *" }]
+}

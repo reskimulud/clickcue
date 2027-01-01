@@ -8,13 +8,7 @@ import { useHistoryControls } from './hooks/useHistoryControls';
 import { useCueClipboard } from './hooks/useCueClipboard';
 import { useEditor } from './hooks/useEditor';
 import PlaybackNotice from './PlaybackNotice';
-import StudioHeader from './StudioHeader';
-import EditorCommands from './editor/EditorCommands';
-import ProjectBar from './editor/ProjectBar';
-import Arrangement from './editor/Arrangement';
-import Inspector from './inspector/Inspector';
-import type { FixTarget } from './live/LiveWarnings';
-import LiveMode from './live/LiveMode';
+import AccountControls, { type StudioEntries } from './account/AccountControls';
 import { useProject, type StudioProject } from './hooks/useProject';
 import { useProjectFiles } from './hooks/useProjectFiles';
 import { useMixer } from './hooks/useMixer';
@@ -23,6 +17,8 @@ import { usePlayback } from './hooks/usePlayback';
 import { useSections } from './hooks/useSections';
 import { useReferences } from './hooks/useReferences';
 import { useNotice } from './hooks/useNotice';
+import { useStudioLayout, isResponsiveLayout } from './hooks/useStudioLayout';
+import StudioWorkspace from './StudioWorkspace';
 
 export default function StudioClient() {
   const state = useProject();
@@ -36,11 +32,13 @@ export default function StudioClient() {
 }
 
 function Studio({ state }: { state: StudioProject }) {
-  const { project, updateSong } = state;
+  const { project } = state;
   const { song } = project;
   const { locale, changeLocale } = useLocale();
   const tt = (key: string, ...args: unknown[]) => t(key, locale, ...args);
-  const editor = useEditor(state.history);
+  const layout = useStudioLayout();
+  const compactChrome = isResponsiveLayout(layout.kind);
+  const editor = useEditor(state.history, layout.kind);
   const { setSelection } = editor;
   const { notice, setNotice, notify } = useNotice();
   const messages = { tt, notify };
@@ -50,27 +48,26 @@ function Studio({ state }: { state: StudioProject }) {
   const playback = usePlayback(state, timeline, mixer.mix, messages, cues.stopPreview);
   const commands = useCueClipboard(state, timeline, playback, cues, messages);
   const controls = useHistoryControls(state, playback, cues.stopPreview, mixer.clearReferenceMix);
-  const pendingFocus = useRef<string | null>(null);
-  const fix: FixTarget = (selection) => {
-    if (selection) setSelection(selection);
-    if (selection?.kind === 'cue') pendingFocus.current = '[data-cue-generate]:enabled';
-    else if (selection?.kind === 'reference')
-      pendingFocus.current = '.ref-file-actions button:enabled';
-    else
-      pendingFocus.current = mixer.mix.muted.click
-        ? '.track-head-click .mute-btn'
-        : '.track-head-click .track-gain';
-    playback.changeMode('editor');
-  };
+  const root = useRef<HTMLElement>(null);
+
   useEffect(() => {
-    if (playback.mode !== 'editor' || !pendingFocus.current) return;
-    const control =
-      document.querySelector<HTMLElement>(pendingFocus.current) ??
-      document.querySelector<HTMLElement>('.inspector textarea');
-    pendingFocus.current = null;
-    control?.focus();
-    control?.scrollIntoView({ block: 'center' });
-  }, [playback.mode]);
+    const vv = window.visualViewport;
+    const update = () => {
+      const el = root.current;
+      if (!el || !vv) return;
+      el.style.setProperty('--studio-vv-height', `${vv.height}px`);
+      el.style.setProperty('--studio-vv-top', `${vv.offsetTop}px`);
+    };
+    if (!vv) return;
+    update();
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
+    return () => {
+      vv.removeEventListener('resize', update);
+      vv.removeEventListener('scroll', update);
+    };
+  }, []);
+
   const actions = useSections(state, tt, setSelection, playback);
   const tracks = useReferences(state, messages, setSelection, playback, mixer);
   const files = useProjectFiles(state, locale, messages, () => {
@@ -80,15 +77,65 @@ function Studio({ state }: { state: StudioProject }) {
     setSelection(null);
   });
 
-  return (
-    <main className="studio">
-      <StudioHeader
-        mode={playback.mode}
-        setMode={playback.changeMode}
+  const { mcueInputRef } = files;
+
+  function workspace(entries: StudioEntries) {
+    return (
+      <StudioWorkspace
+        state={state}
+        song={song}
+        timeline={timeline}
+        controls={controls}
+        layout={layout}
+        compactChrome={compactChrome}
         locale={locale}
-        setAppLocale={changeLocale}
+        changeLocale={changeLocale}
         tt={tt}
+        editor={editor}
+        playback={playback}
+        commands={commands}
+        cues={cues}
+        mixer={mixer}
+        tracks={tracks}
+        files={files}
+        actions={actions}
+        entries={entries}
       />
+    );
+  }
+  return (
+    <main className="studio" data-layout={layout.kind} ref={root}>
+      <input
+        ref={mcueInputRef}
+        type="file"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) void files.openMcueFile(file);
+        }}
+      />
+      {process.env.CLICKCUE_ACCOUNTS === 'on' ? (
+        <AccountControls
+          tt={tt}
+          state={state}
+          changeLocale={changeLocale}
+          notify={notify}
+          backup={() => files.saveMcue()}
+          openCloud={
+            playback.mode === 'editor' && !playback.playing
+              ? (next) => files.openCloud(next)
+              : undefined
+          }
+          locale={locale}
+          duration={timeline.duration}
+          compact={compactChrome}
+        >
+          {workspace}
+        </AccountControls>
+      ) : (
+        workspace({})
+      )}
       {playback.failure ? (
         <PlaybackNotice playback={playback} song={song} tt={tt} failure={playback.failure} />
       ) : notice ? (
@@ -103,64 +150,6 @@ function Studio({ state }: { state: StudioProject }) {
           </button>
         </div>
       ) : null}
-
-      {playback.mode === 'editor' ? (
-        <EditorCommands
-          state={state}
-          timeline={timeline}
-          commands={commands}
-          controls={controls}
-          actions={actions}
-          playback={playback}
-          addCue={() => cues.addCueAtPlayhead(timeline, playback.playhead, playback.rehearsal.snap)}
-          tt={tt}
-        >
-          <ProjectBar
-            song={song}
-            updateSong={updateSong}
-            files={files}
-            rendering={cues.rendering}
-            totalDuration={timeline.duration}
-            tt={tt}
-          />
-          <div className="editor-workspace">
-            <Arrangement
-              commands={commands}
-              song={song}
-              timeline={timeline}
-              editor={editor}
-              playback={playback}
-              mixer={mixer}
-              tracks={tracks}
-              cues={cues}
-              tt={tt}
-            />
-            <Inspector
-              commands={commands}
-              song={song}
-              timeline={timeline}
-              editor={editor}
-              actions={actions}
-              tracks={tracks}
-              cues={cues}
-              playback={playback}
-              setReferenceGain={mixer.setReferenceGain}
-              tt={tt}
-            />
-          </div>
-        </EditorCommands>
-      ) : (
-        <LiveMode
-          mixer={mixer}
-          song={song}
-          timeline={timeline}
-          playback={playback}
-          hasAudio={cues.hasAudio}
-          state={state}
-          fix={fix}
-          tt={tt}
-        />
-      )}
     </main>
   );
 }

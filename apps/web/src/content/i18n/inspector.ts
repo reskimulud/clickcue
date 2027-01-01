@@ -35,7 +35,6 @@ export const en = {
   'inspector.generate': 'Generate',
   'inspector.play-cue': 'Play cue',
   'inspector.playing': 'Playing…',
-  'inspector.delete-cue': 'Delete cue',
   'inspector.advanced': 'Sound, speed, and level',
   'inspector.language': 'Language',
   'inspector.voice': 'Voice (optional)',
@@ -67,8 +66,6 @@ export const en = {
   'inspector.offset-unit': 's',
   'inspector.snap': 'Snap to beat grid',
   'inspector.snap-hint': 'Dragging the waveform follows the beat grid.',
-  'inspector.volume-label': 'Reference volume (%d%%)',
-  'inspector.volume-aria': 'Reference audio volume',
   'inspector.offset-note':
     'Positive = reference starts later. Drag waveform in Reference lane, or use the buttons/input above.',
   'inspector.go-editor': 'Go to Editor',
@@ -121,7 +118,6 @@ export const id = {
   'inspector.generate': 'Generate',
   'inspector.play-cue': 'Putar cue',
   'inspector.playing': 'Memutar…',
-  'inspector.delete-cue': 'Hapus cue',
   'inspector.advanced': 'Suara, kecepatan, dan level',
   'inspector.language': 'Bahasa',
   'inspector.voice': 'Voice (opsional)',
@@ -153,8 +149,6 @@ export const id = {
   'inspector.offset-unit': 's',
   'inspector.snap': 'Snap ke grid ketuk',
   'inspector.snap-hint': 'Waveform digeser mengikuti grid ketuk.',
-  'inspector.volume-label': 'Volume referensi (%d%%)',
-  'inspector.volume-aria': 'Volume audio referensi',
   'inspector.offset-note':
     'Positif = referensi mulai lebih lambat. Geser waveform di lane Referensi, atau gunakan tombol/input ini.',
   'inspector.go-editor': 'Ke Editor',

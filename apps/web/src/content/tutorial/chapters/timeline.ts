@@ -12,8 +12,8 @@ export const timeline: Chapter = {
       ),
       steps: [
         step(
-          'Move **Zoom** left to see more bars, or right to spread beats apart. The timing of your song stays the same.',
-          'Geser **Zoom** ke kiri untuk melihat lebih banyak bar atau ke kanan untuk merenggangkan ketukan. Waktu lagu tetap sama.',
+          'Move **Zoom** left to see more bars, or right to spread beats apart. On phones and tablets, Zoom is in **Tools → View**. The timing of your song stays the same.',
+          'Geser **Zoom** ke kiri untuk melihat lebih banyak bar atau ke kanan untuk merenggangkan ketukan. Di HP dan tablet, Zoom ada di **Alat → Tampilan**. Waktu lagu tetap sama.',
           'zoom',
         ),
         step(
@@ -22,8 +22,8 @@ export const timeline: Chapter = {
           'timeline',
         ),
         step(
-          'Choose **⋯** for timeline actions. Select a cue or section for its own menu. With a keyboard, focus the item and press **Shift+F10**. Press **?** outside a text field to see the shortcuts.',
-          'Pilih **⋯** untuk aksi timeline. Pilih cue atau bagian untuk membuka menunya. Dengan keyboard, fokuskan item lalu tekan **Shift+F10**. Tekan **?** di luar kolom teks untuk melihat pintasan.',
+          'Choose **⋯** for timeline actions. Select a cue or section for its own menu; on compact screens the selected cue menu is in the Inspector header and selection actions sit in the bottom bar. With a keyboard, focus the item and press **Shift+F10**. Press **?** outside a text field to see the shortcuts.',
+          'Pilih **⋯** untuk aksi timeline. Pilih cue atau bagian untuk membuka menunya; di layar ringkas menu cue ada di header Inspector dan aksi pilihan ada di bilah bawah. Dengan keyboard, fokuskan item lalu tekan **Shift+F10**. Tekan **?** di luar kolom teks untuk melihat pintasan.',
         ),
         step(
           'To see lower references, scroll vertically over their labels or waveforms. The ruler and click lane stay above the list.',
@@ -44,8 +44,8 @@ export const timeline: Chapter = {
       ),
       steps: [
         step(
-          'Choose **Beat**, **½ beat** or **Off** under **Snap**. Click the ruler a bar before the change. The same setting applies when you add, drag or paste cues.',
-          'Pilih **Ketuk**, **½ ketuk**, atau **Mati** pada **Snap**. Klik ruler satu bar sebelum perpindahan. Pengaturan ini juga berlaku saat menambah, menggeser, atau menempel cue.',
+          'Choose **Beat**, **½ beat** or **Off** under **Snap**. On phones, open **Tools → Rehearsal** for Snap and Loop; tablets show them above the timeline. Click the ruler a bar before the change. The same setting applies when you add, drag or paste cues.',
+          'Pilih **Ketuk**, **½ ketuk**, atau **Mati** pada **Snap**. Di HP, buka **Alat → Latihan** untuk Snap dan Loop; tablet menampilkannya di atas timeline. Klik ruler satu bar sebelum perpindahan. Pengaturan ini juga berlaku saat menambah, menggeser, atau menempel cue.',
           'ruler',
         ),
         step(
