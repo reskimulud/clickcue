@@ -1,9 +1,8 @@
 name: Production
 
 on:
-  pull_request:
+  push:
     branches: [main]
-    types: [closed]
 
 permissions:
   contents: read
@@ -12,16 +11,16 @@ jobs:
   verified-merge:
     if: >-
       github.repository == 'reskimulud/clickcue' &&
-      github.event.pull_request.merged == true &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'development' &&
       github.ref == 'refs/heads/main' &&
-      github.event.pull_request.merge_commit_sha == github.sha
+      !github.event.created && !github.event.deleted && !github.event.forced
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       actions: read
       contents: read
+      pull-requests: read
+    outputs:
+      sha: ${{ steps.merge.outputs.sha }}
     steps:
       - name: Wait for CI on the exact main push
         env:
@@ -38,9 +37,28 @@ jobs:
           done
           echo "::error::No successful main CI run for $GITHUB_SHA"
           exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - name: Verify the pushed SHA was merged from upstream development
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" | node scripts/deploy.mjs production verify
+          echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
 
   production:
     needs: verified-merge
+    if: needs.verified-merge.outputs.sha == github.sha
+    env:
+      VERIFIED_MERGE_SHA: ${{ needs.verified-merge.outputs.sha }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     concurrency:
