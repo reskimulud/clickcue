@@ -10,6 +10,7 @@ const env = {
   VERCEL_ENV: 'preview',
   VERCEL_BRANCH_URL: new URL(stagingWeb).host,
   VERCEL_GIT_COMMIT_REF: 'development',
+  CLICKCUE_PREVIEW: 'on',
   NEXT_PUBLIC_SITE_URL: stagingWeb,
   ACCOUNT_API_ORIGIN: stagingApi,
   STAGING_API_BYPASS: 'fixture',
@@ -90,4 +91,36 @@ test('protected share reads carry the share code without any user cookies', asyn
   process.env.CLICKCUE_STAGING = 'off';
   assert.equal(cloudHost(new URL(stagingWeb)), false);
   assert.equal(cloudHost(new URL('http://localhost:3000')), true);
+});
+
+test('cloud hosts allow the production site origin but keep previews restricted', (t) => {
+  const production = 'https://clickcue-umber.vercel.app';
+  t.mock.property(process, 'env', {
+    NODE_ENV: 'test' as const,
+    CLICKCUE_PREVIEW: 'off',
+    NEXT_PUBLIC_SITE_URL: production + '/',
+  });
+  assert.equal(cloudHost(new URL(production)), true);
+  assert.equal(cloudHost(new URL(production + '/studio')), true);
+  assert.equal(cloudHost(new URL('https://clickcue-umber.vercel.app.evil.test')), false);
+  assert.equal(cloudHost(new URL('http://clickcue-umber.vercel.app')), false);
+  assert.equal(cloudHost(new URL(stagingWeb)), false);
+  assert.equal(cloudHost(new URL('http://localhost:3000')), true);
+  assert.equal(cloudHost(new URL('http://127.0.0.1:3177')), true);
+  process.env.NEXT_PUBLIC_SITE_URL = '';
+  assert.equal(cloudHost(new URL(production)), false);
+  process.env.NEXT_PUBLIC_SITE_URL = 'not-a-url';
+  assert.equal(cloudHost(new URL(production)), false);
+
+  process.env = {
+    ...env,
+    CLICKCUE_PREVIEW: 'on',
+    CLICKCUE_STAGING: 'off',
+    NEXT_PUBLIC_SITE_URL: 'https://preview.example.test',
+  };
+  assert.equal(cloudHost(new URL('https://preview.example.test')), false);
+  process.env.CLICKCUE_STAGING = 'on';
+  assert.equal(cloudHost(new URL(stagingWeb)), true);
+  assert.equal(cloudHost(new URL('https://preview.example.test')), false);
+  assert.equal(cloudHost(new URL('https://clickcue-umber.vercel.app')), false);
 });

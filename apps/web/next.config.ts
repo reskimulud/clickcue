@@ -23,6 +23,7 @@ const nextConfig: NextConfig = {
   logging: { incomingRequests: { ignore: [/^\/assistant\/connect/, /^\/account\//] } },
   // Inline only the switch in the static Studio bundle. Identity stays client-side.
   env: {
+    CLICKCUE_PREVIEW: process.env.VERCEL_ENV === 'preview' ? 'on' : 'off',
     CLICKCUE_STAGING: process.env.VERCEL_ENV === 'preview' && accountApiOrigin() ? 'on' : 'off',
     CLICKCUE_ACCOUNTS: accountApiOrigin() ? 'on' : 'off',
     CLICKCUE_SHARING: accountApiOrigin() && process.env.STUDIO_SHARING === 'true' ? 'on' : 'off',
