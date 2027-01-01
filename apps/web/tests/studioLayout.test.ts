@@ -33,6 +33,23 @@ test('reserve one reference row for an empty project and cap the list at three r
   assert.equal(layout(0).fixedTrackHeight, layout(8).fixedTrackHeight);
 });
 
+test('center a single cue row and reserve mixer space only on wide layouts', () => {
+  const cues = [{ time: 0, cue: defaultCue('verse') }];
+  for (const [layout, laneHeight, cueHeight, inset] of [
+    ['wide', 80, 80, 16],
+    ['compact', 52, 54, 3],
+    ['tablet', 68, 54, 3],
+    ['landscape', 56, 54, 3],
+    ['phone', 56, 54, 3],
+  ] as const) {
+    const result = getTrackLayout({ ...empty, cues }, [track], {}, {}, 40, 'Cue', layout);
+    assert.equal(result.metrics.click, laneHeight, layout);
+    assert.equal(result.refListHeight, laneHeight, layout);
+    assert.equal(result.cueLaneHeight, cueHeight, layout);
+    assert.equal(result.cueInset, inset, layout);
+  }
+});
+
 test('overlapping rendered cues stack and reuse the first row after the gap', () => {
   const cues = [0, 0.5, 1.06].map((time) => ({
     time,
@@ -44,6 +61,7 @@ test('overlapping rendered cues stack and reuse the first row after the gap', ()
     [0, 1, 0],
   );
   assert.equal(layout.cueLaneHeight, 2 * CUE_ROW_STEP + 6);
+  assert.equal(layout.cueInset, 3);
   assert.equal(layout.cueItems[0]!.width, 100);
 });
 

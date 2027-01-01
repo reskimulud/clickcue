@@ -2,18 +2,18 @@ export const screenshots = {
   studio: {
     en: {
       width: 2880,
-      height: 1220,
+      height: 1360,
       alt: 'Editor with five sections, cues and local reference waveforms',
     },
     id: {
       width: 2880,
-      height: 1220,
+      height: 1360,
       alt: 'Editor berisi lima bagian, cue, dan waveform referensi lokal',
     },
   },
   overview: {
-    en: { width: 2880, height: 990, alt: 'The Inspector on the left shows settings for Verse' },
-    id: { width: 2880, height: 990, alt: 'Inspector di kiri menampilkan pengaturan Verse' },
+    en: { width: 2880, height: 1120, alt: 'The Inspector on the left shows settings for Verse' },
+    id: { width: 2880, height: 1120, alt: 'Inspector di kiri menampilkan pengaturan Verse' },
   },
   new: {
     en: { width: 908, height: 544, alt: 'New project button in the File menu' },
@@ -44,8 +44,8 @@ export const screenshots = {
     id: { width: 640, height: 534, alt: 'Salin bagian di menu aksi bagian' },
   },
   click: {
-    en: { width: 2240, height: 324, alt: 'Speaker button on the Click row' },
-    id: { width: 2240, height: 324, alt: 'Tombol speaker di baris Click' },
+    en: { width: 2240, height: 416, alt: 'Speaker button on the Click row' },
+    id: { width: 2240, height: 416, alt: 'Tombol speaker di baris Click' },
   },
   subdivision: {
     en: { width: 582, height: 290, alt: 'Click subdivision set to 2×' },
@@ -80,28 +80,36 @@ export const screenshots = {
     id: { width: 678, height: 932, alt: 'Render semua cue di menu aksi timeline' },
   },
   empty: {
-    en: { width: 2240, height: 786, alt: 'Add reference button beside the reference count' },
-    id: { width: 2240, height: 786, alt: 'Tombol tambah referensi di samping jumlah referensi' },
+    en: { width: 2240, height: 704, alt: 'Add reference button below the reference tracks' },
+    id: {
+      width: 2240,
+      height: 704,
+      alt: 'Tombol tambah referensi di bawah daftar track referensi',
+    },
   },
   connected: {
-    en: { width: 638, height: 736, alt: 'Drums.wav connected in the reference Inspector' },
-    id: { width: 638, height: 736, alt: 'Drums.wav terhubung di Inspector referensi' },
+    en: { width: 638, height: 594, alt: 'Drums.wav connected in the reference Inspector' },
+    id: { width: 638, height: 594, alt: 'Drums.wav terhubung di Inspector referensi' },
   },
   tracks: {
     en: {
       width: 2240,
-      height: 786,
+      height: 1120,
       alt: 'Aligned track heads and waveforms in a five-track project',
     },
-    id: { width: 2240, height: 786, alt: 'Kepala track dan waveform sejajar di proyek lima track' },
+    id: {
+      width: 2240,
+      height: 1120,
+      alt: 'Kepala track dan waveform sejajar di proyek lima track',
+    },
   },
   reference: {
-    en: { width: 638, height: 736, alt: 'Reference file, offset and snap settings' },
-    id: { width: 638, height: 736, alt: 'Pengaturan file referensi, offset, dan snap' },
+    en: { width: 638, height: 594, alt: 'Reference file, offset and snap settings' },
+    id: { width: 638, height: 594, alt: 'Pengaturan file referensi, offset, dan snap' },
   },
   offset: {
-    en: { width: 582, height: 192, alt: 'Offset in seconds with 10 ms adjustment buttons' },
-    id: { width: 582, height: 192, alt: 'Offset dalam detik dengan tombol penyesuaian 10 ms' },
+    en: { width: 582, height: 128, alt: 'Offset in seconds with 10 ms adjustment buttons' },
+    id: { width: 582, height: 128, alt: 'Offset dalam detik dengan tombol penyesuaian 10 ms' },
   },
   timeline: {
     en: { width: 1390, height: 740, alt: 'Timeline showing all five sections from Intro to Outro' },
@@ -124,12 +132,12 @@ export const screenshots = {
     id: { width: 950, height: 132, alt: 'Tombol Putar dan waktu berjalan di Editor' },
   },
   mixer: {
-    en: { width: 336, height: 740, alt: 'Mute and volume controls for each row' },
-    id: { width: 336, height: 740, alt: 'Kontrol mute dan volume tiap baris' },
+    en: { width: 336, height: 1120, alt: 'Mute and volume controls for each row' },
+    id: { width: 336, height: 1120, alt: 'Kontrol mute dan volume tiap baris' },
   },
   levels: {
-    en: { width: 2240, height: 786, alt: 'Master dB meter on the right of the arrangement' },
-    id: { width: 2240, height: 786, alt: 'Meter master dB di kanan aransemen' },
+    en: { width: 2240, height: 1120, alt: 'Master dB meter on the right of the arrangement' },
+    id: { width: 2240, height: 1120, alt: 'Meter master dB di kanan aransemen' },
   },
   live: {
     en: {
@@ -164,8 +172,8 @@ export const screenshots = {
     id: { width: 950, height: 544, alt: 'Tombol Buka di menu Berkas' },
   },
   reconnect: {
-    en: { width: 638, height: 840, alt: 'Connect file for a disconnected reference' },
-    id: { width: 638, height: 840, alt: 'Tombol Hubungkan file untuk referensi yang terputus' },
+    en: { width: 638, height: 682, alt: 'Connect file for a disconnected reference' },
+    id: { width: 638, height: 682, alt: 'Tombol Hubungkan file untuk referensi yang terputus' },
   },
   autosave: {
     en: { width: 2880, height: 222, alt: 'Current song title and project controls' },

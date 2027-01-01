@@ -1,4 +1,4 @@
-import { test, expect, button, openDemo, studio, addTracks, demo } from './fixtures';
+import { test, expect, button, openDemo, studio, addTracks, demo, setLocale } from './fixtures';
 import { buildMcue } from '../src/lib/mcue';
 
 test('the desktop mixer and Inspector leave all remaining width to the timeline', async ({
@@ -20,7 +20,12 @@ test('the desktop mixer and Inspector leave all remaining width to the timeline'
       await expect(toggle).toHaveAttribute('aria-expanded', String(open));
       const rect = (await timeline.boundingBox())!;
       expect(rect.width).toBeGreaterThanOrEqual(width - (open ? 536 : 216));
-      expect(rect.height).toBeGreaterThanOrEqual(height - 108);
+      const header = (await page.locator('.studio-header').boundingBox())!;
+      const toolbar = (await page.locator('.transport').boundingBox())!;
+      expect(header.height).toBe(62);
+      expect(toolbar.height).toBe(52);
+      expect(rect.y).toBe(header.height + toolbar.height);
+      expect(rect.y + rect.height).toBe(height);
       expect(rect.x).toBe(open ? 488 : 168);
       await expect(zoom).toHaveValue('40');
       await toggle.click();
@@ -48,6 +53,83 @@ test('the desktop mixer and Inspector leave all remaining width to the timeline'
     await expect(page.getByLabel(/Cue text/)).toBeVisible();
     await expect(zoom).toHaveValue(String(px));
   }
+});
+
+test('desktop controls leave space around playback, mixer meters and reference actions', async ({
+  page,
+}) => {
+  await studio(page);
+  const add = page.locator('.track-heads .ref-add-btn');
+  await expect(add).toHaveAccessibleName('+ Add reference');
+  await expect(page.locator('.ref-group-head button')).toHaveCount(0);
+  await addTracks(page, 1);
+  await expect(page.locator('.studio-tabs button').first()).toHaveCSS('height', '32px');
+  await expect(page.locator('.song-title input')).toHaveCSS('height', '40px');
+  await expect(page.locator('.studio-help')).toHaveCSS('height', '34px');
+  await expect(page.locator('.transport .file-menu')).toHaveCSS('height', '34px');
+  await expect(page.locator('.transport .playback-controls .primary')).toHaveCSS('height', '38px');
+  await expect(page.locator('.transport .creation')).toHaveCSS('gap', '8px');
+
+  const channels = page.locator('.track-heads .track-head-mix');
+  await expect(channels).toHaveCount(3);
+  await expect(channels.locator('.track-gain-value')).toHaveCount(0);
+  for (const channel of await channels.all()) {
+    const row = (await channel.boundingBox())!;
+    const label = (await channel.locator('.track-label').boundingBox())!;
+    const mute = channel.locator('.mute-btn');
+    await expect(mute.locator('svg')).toBeVisible();
+    const speaker = (await mute.boundingBox())!;
+    const slider = (await channel.locator('.track-gain').boundingBox())!;
+    const meter = (await channel.locator('.meter-horizontal').boundingBox())!;
+    expect(row.height).toBe(80);
+    expect(speaker.y - label.y - label.height).toBeGreaterThanOrEqual(6);
+    expect(slider.x - speaker.x - speaker.width).toBeGreaterThanOrEqual(10);
+    expect(meter.y).toBeGreaterThan(slider.y + slider.height);
+    expect(row.y + row.height - meter.y - meter.height).toBeGreaterThanOrEqual(6);
+  }
+  for (const locale of ['en', 'id']) {
+    await setLocale(page, locale);
+    await expect(add).toHaveAccessibleName(
+      locale === 'en' ? '+ Add reference' : '+ Tambah referensi',
+    );
+    const list = (await page.locator('.ref-heads-scroll').boundingBox())!;
+    const action = (await add.boundingBox())!;
+    expect(action.y).toBe(list.y + list.height + 8);
+    expect(action.width).toBe(list.width - 16);
+    expect(action.height).toBe(30);
+    for (const selector of ['.ref-file-actions', '.offset-row']) {
+      const group = page.locator(selector);
+      const controls = group.locator('.btn, .offset-input-wrap');
+      await expect(controls).toHaveCount(selector === '.offset-row' ? 4 : 2);
+      for (const control of await controls.all()) {
+        await expect(control).toHaveCSS('height', '34px');
+        await expect(control).toHaveCSS('border-radius', '7px');
+      }
+      expect(await group.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+  }
+  await page.locator('.offset-row button').first().press('Enter');
+  await expect(page.locator('.offset-row input')).toHaveValue('-0.01');
+});
+
+test.describe('wide touch screens', () => {
+  test.use({ hasTouch: true, viewport: { width: 1440, height: 900 } });
+  test('header, toolbar, mixer and reference actions retain touch targets', async ({ page }) => {
+    await studio(page);
+    await addTracks(page, 1);
+    for (const selector of [
+      '.studio-tabs button',
+      '.transport .file-menu',
+      '.track-heads .mute-btn',
+      '.ref-add-btn',
+      '.ref-file-actions button',
+      '.offset-row button',
+    ]) {
+      const box = (await page.locator(selector).first().boundingBox())!;
+      expect(box.height, selector).toBeGreaterThanOrEqual(44);
+      expect(box.width, selector).toBeGreaterThanOrEqual(44);
+    }
+  });
 });
 
 test('Section order is independent of selection, playhead and inspector fields', async ({
@@ -111,10 +193,12 @@ test('dense cue rows and long lists leave aligned, scrollable reference tracks',
   const last = page.locator('.section-order-name').last();
   await last.focus();
   await expect(last).toBeInViewport();
-  await expect(page.locator('.ref-group-head .ref-add-btn')).toHaveAccessibleName(
-    '+ Add reference',
-  );
+  const add = page.locator('.track-heads .ref-add-btn');
+  await expect(add).toHaveAccessibleName('+ Add reference');
+  await expect(page.locator('.ref-group-head button')).toHaveCount(0);
   await page.locator('.arrange-panel').evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(add).toBeInViewport({ ratio: 1 });
+  const beforeScroll = await add.boundingBox();
   const lane = page.locator('.ref-lane');
   const head = page.locator('.ref-track-head');
   const top = async (index: number) =>
@@ -124,5 +208,6 @@ test('dense cue rows and long lists leave aligned, scrollable reference tracks',
   await expect.poll(() => top(4)).toBeLessThan(1);
   await expect(head.last()).toBeInViewport();
   await expect(lane.last()).toBeInViewport();
+  expect(await add.boundingBox()).toEqual(beforeScroll);
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(550);
 });

@@ -104,18 +104,6 @@ export default function TrackHeads({
           <span className="track-micro">{tt('arrange.track.reference')}</span>
         </span>
         <span className="ref-count">{references.length}</span>
-        {!compact && (
-          <button
-            type="button"
-            className="ref-add-btn"
-            onClick={() => void chooseReferenceFile()}
-            disabled={refBusy}
-            aria-label={addLabel}
-            title={addLabel}
-          >
-            {refBusy ? '…' : '+'}
-          </button>
-        )}
       </div>
 
       <div
@@ -139,7 +127,7 @@ export default function TrackHeads({
             />
           );
         })}
-        {references.length === 0 ? (
+        {compact && references.length === 0 ? (
           <div
             className="track-head ref-ghost-head"
             style={{ height: metrics.ref }}
@@ -147,6 +135,18 @@ export default function TrackHeads({
           />
         ) : null}
       </div>
+      {!compact && (
+        <div className="ref-add-row">
+          <button
+            type="button"
+            className="btn subtle small ref-add-btn"
+            onClick={() => void chooseReferenceFile()}
+            disabled={refBusy}
+          >
+            {addLabel}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
