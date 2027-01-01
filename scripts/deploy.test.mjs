@@ -109,43 +109,58 @@ test('deploy exactly the verified commit, wait for the API, and stop on a failed
 
 const productionEnv = {
   ...env,
-  GITHUB_EVENT_NAME: 'pull_request',
   GITHUB_REF: 'refs/heads/main',
 };
 const merged = {
-  merged: true,
+  merged_at: '2027-01-01T08:06:26Z',
   merge_commit_sha: env.GITHUB_SHA,
   head: { ref: 'development', repo: { full_name: env.GITHUB_REPOSITORY } },
-  base: { ref: 'main' },
+  base: { ref: 'main', repo: { full_name: env.GITHUB_REPOSITORY } },
 };
-const production = (pr = merged, action = 'closed') =>
-  release('production', 'deploy', { action, pull_request: pr });
+const production = () => release('production', 'deploy');
 
-test('production requires the upstream release PR and its exact merge SHA', async (t) => {
+test('only a main push with an exact upstream merge can authorize production', async (t) => {
   t.mock.property(process, 'env', { ...productionEnv });
   t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected deployment'));
+  const verify = (prs) => release('production', 'verify', prs);
+  await verify([{ ...merged, merged_at: null }, merged]);
+  await assert.rejects(verify([]), /merged development to main/);
   for (const change of [
-    { merged: false },
+    { merged_at: null },
     { merge_commit_sha: 'b'.repeat(40) },
     { head: { ...merged.head, ref: 'topic' } },
     { head: { ref: 'development', repo: { full_name: 'fork/clickcue' } } },
-    { base: { ref: 'development' } },
+    { base: { ...merged.base, ref: 'development' } },
+    { base: { ref: 'main', repo: { full_name: 'fork/clickcue' } } },
   ]) {
-    await assert.rejects(production({ ...merged, ...change }), /merged development to main/);
+    await assert.rejects(verify([{ ...merged, ...change }]), /merged development to main/);
   }
-  await assert.rejects(production(merged, 'opened'), /merged development to main/);
   for (const change of [
-    { GITHUB_EVENT_NAME: 'push' },
+    { GITHUB_EVENT_NAME: 'pull_request' },
     { GITHUB_EVENT_NAME: 'workflow_dispatch' },
     { GITHUB_REF: 'refs/heads/development' },
+    { GITHUB_REF: 'refs/pull/116/merge' },
+    { GITHUB_REF: 'refs/tags/main' },
   ]) {
-    process.env = { ...productionEnv, ...change };
-    await assert.rejects(production(), /merged development to main/);
+    process.env = { ...productionEnv, ...change, VERIFIED_MERGE_SHA: env.GITHUB_SHA };
+    await assert.rejects(verify([merged]), /main push/);
+    await assert.rejects(production(), /main push/);
+  }
+});
+
+test('production steps reject a missing or stale verification before using secrets', async (t) => {
+  t.mock.property(process, 'env', { ...productionEnv });
+  t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected deployment'));
+  for (const step of ['check', 'database', 'deploy']) {
+    process.env = { ...productionEnv };
+    await assert.rejects(release('production', step), /Unverified production commit/);
+    process.env.VERIFIED_MERGE_SHA = 'b'.repeat(40);
+    await assert.rejects(release('production', step), /Unverified production commit/);
   }
 });
 
 test('production pins main and waits for the production API before Studio', async (t) => {
-  t.mock.property(process, 'env', { ...productionEnv });
+  t.mock.property(process, 'env', { ...productionEnv, VERIFIED_MERGE_SHA: env.GITHUB_SHA });
   const calls = [];
   let deployment;
   let target = 'production';

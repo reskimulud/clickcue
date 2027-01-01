@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { json } from 'node:stream/consumers';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const team = 'team_CuAjZIcCO9MUnFbGcMxBa1Os';
@@ -56,7 +56,7 @@ async function deploy(project, sha, branch) {
   throw new Error(`${project.name} deployment timed out`);
 }
 
-function releaseBranch(environment, event) {
+function releaseBranch(environment, step, pullRequests) {
   const { GITHUB_REPOSITORY, GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_SHA } = process.env;
   if (GITHUB_REPOSITORY !== 'reskimulud/clickcue' || !/^[0-9a-f]{40}$/.test(GITHUB_SHA ?? ''))
     throw new Error('Unexpected repository or commit');
@@ -65,24 +65,32 @@ function releaseBranch(environment, event) {
       throw new Error('Expected a development push');
     return 'development';
   }
-  const pr = event?.pull_request;
   if (
     environment !== 'production' ||
-    GITHUB_EVENT_NAME !== 'pull_request' ||
-    GITHUB_REF !== 'refs/heads/main' ||
-    event?.action !== 'closed' ||
-    pr?.merged !== true ||
-    pr.merge_commit_sha !== GITHUB_SHA ||
-    pr.base?.ref !== 'main' ||
-    pr.head?.ref !== 'development' ||
-    pr.head.repo?.full_name !== GITHUB_REPOSITORY
+    GITHUB_EVENT_NAME !== 'push' ||
+    GITHUB_REF !== 'refs/heads/main'
   )
-    throw new Error('Expected a merged development to main PR');
+    throw new Error('Expected a main push');
+  if (step === 'verify') {
+    const merged = pullRequests.some(
+      (pr) =>
+        pr.merged_at &&
+        pr.merge_commit_sha === GITHUB_SHA &&
+        pr.base?.ref === 'main' &&
+        pr.base.repo?.full_name === GITHUB_REPOSITORY &&
+        pr.head?.ref === 'development' &&
+        pr.head.repo?.full_name === GITHUB_REPOSITORY,
+    );
+    if (!merged) throw new Error('Expected a merged development to main PR for this commit');
+  } else if (process.env.VERIFIED_MERGE_SHA !== GITHUB_SHA) {
+    throw new Error('Unverified production commit');
+  }
   return 'main';
 }
 
-export async function release(environment, step, event) {
-  const branch = releaseBranch(environment, event);
+export async function release(environment, step, pullRequests) {
+  const branch = releaseBranch(environment, step, pullRequests);
+  if (step === 'verify') return;
   if (step === 'database') {
     const url = URL.parse(process.env.DATABASE_URL ?? '');
     if (
@@ -113,9 +121,5 @@ export async function release(environment, step, event) {
 
 if (import.meta.main) {
   const [, , environment, step] = process.argv;
-  const event =
-    environment === 'production'
-      ? JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'))
-      : undefined;
-  await release(environment, step, event);
+  await release(environment, step, step === 'verify' ? await json(process.stdin) : undefined);
 }
