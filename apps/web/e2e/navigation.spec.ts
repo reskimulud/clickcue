@@ -39,7 +39,7 @@ test('@smoke @mobile find a lesson, open its player and remember progress', asyn
   await page.locator('.guide-video button').click();
   await expect(page.locator('.guide-video iframe')).toHaveAttribute(
     'src',
-    /^https:\/\/www.youtube-nocookie.com\/embed\//,
+    /^https:\/\/www\.youtube-nocookie\.com\/embed\//,
   );
   await page.locator('.guide-read').click();
   await expect(page.locator('.guide-read')).toHaveAttribute('aria-pressed', 'true');
