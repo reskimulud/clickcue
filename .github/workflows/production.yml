@@ -1,0 +1,83 @@
+name: Production
+
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  verified-merge:
+    if: >-
+      github.repository == 'reskimulud/clickcue' &&
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'development' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.pull_request.merge_commit_sha == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Wait for CI on the exact main push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..75}; do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=$GITHUB_SHA" \
+              --jq '.workflow_runs[0].conclusion // "pending"')
+            case "$result" in
+              success) exit 0 ;;
+              pending) sleep 15 ;;
+              *) echo "::error::Main CI concluded $result"; exit 1 ;;
+            esac
+          done
+          echo "::error::No successful main CI run for $GITHUB_SHA"
+          exit 1
+
+  production:
+    needs: verified-merge
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    concurrency:
+      group: clickcue-production
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://clickcue-umber.vercel.app/studio
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - name: Reject stale releases before using production secrets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Check production projects and deployment access
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: node scripts/deploy.mjs production check
+      - run: npm ci --ignore-scripts
+      - name: Check the production schema without applying migrations
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          node scripts/deploy.mjs production database
+          npm run db:check -w @clickcue/api
+      - name: Confirm main is still current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Deploy the merge commit to the production API, then Studio
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: node scripts/deploy.mjs production deploy

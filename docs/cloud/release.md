@@ -26,9 +26,20 @@ The [workflow](../../.github/workflows/ci.yml) requires `verify` and `browser` o
 4. On the web project set `NEXT_PUBLIC_SITE_URL` to the web origin and `ACCOUNT_API_ORIGIN` and `NEXT_PUBLIC_API_URL` to the API origin. Store the API automation bypass as the server-only Secret `STAGING_API_BYPASS`. Vercel injects its default automation bypass into API deployments, including API previews. Only allow trusted builds. Rotate the bypass with the web copy and rebuild both apps after a change. Keep both the access token and the bypass out of browser code, query strings and logs.
 5. Start with accounts only. Pair `SYNC_ENABLED` with `STUDIO_SYNC`, `SHARING_ENABLED` with `STUDIO_SHARING`, and `MCP_ENABLED` with `STUDIO_MCP` in the order below. The [web proxy](../../apps/web/src/proxy.ts) forwards only the account, discovery and MCP routes. It strips Vercel cookies and omits user cookies on shared reads. External MCP clients still need access to the protected web origin. Keep paid speech off until budget controls and access are verified.
 
-The [API](../../apps/api/vercel.json) and [web](../../apps/web/vercel.json) skip automatic Git deployments only for `development`. The job rejects stale reruns, checks the linked projects, runs `prisma migrate deploy` then `db:check`, and [deploys](../../scripts/staging.mjs) the tested SHA as a Preview. It waits for the API before deploying Studio. No migration runs inside Vercel builds. Use backward-compatible migrations because the previous apps can still serve traffic.
+The [API](../../apps/api/vercel.json) and [web](../../apps/web/vercel.json) skip automatic Git deployments for `development` and `main`. The job rejects stale reruns, checks the linked projects, runs `prisma migrate deploy` then `db:check`, and [deploys](../../scripts/deploy.mjs) the tested SHA as a Preview. It waits for the API before deploying Studio. No migration runs inside Vercel builds. Use backward-compatible migrations because the previous apps can still serve traffic.
 
 On failure, inspect the failed stage and the migration ledger. A migration or schema check failure stops both deploys. A failed web deploy can leave the new API serving the previous Studio. Fix the cause and rerun the failed job on the current push, or push a reviewed fix. Never reset staging or roll back a schema automatically. Check the stable Studio URL and signed-out session after deployment. Vercel Cron runs on production only, so arrange separate cleanup for persistent staging data.
+
+## Production deployment
+
+The [production workflow](../../.github/workflows/production.yml) runs deployment jobs only for a merged PR from this repository's `development` branch into `main`. Closing a PR without merging, merging from a fork, pushing directly, tagging and manual dispatch cannot deploy production.
+
+1. Restrict the GitHub `production` environment to `main`. Use the same secret names as staging with production values. Set `DATABASE_URL` to a direct TLS PostgreSQL connection with schema inspection privileges and `VERCEL_TOKEN` to a token scoped to the two Vercel projects. Keep runtime secrets in their respective Vercel Production settings. Review any required environment approval before releasing.
+2. Back up the production database. Apply reviewed, backward-compatible migrations separately through the database release process. The workflow runs only `db:check` against production. A schema mismatch stops the release.
+3. Merge the release PR without CI skip directives. The workflow waits for successful push CI on that merge SHA, rejects stale runs, checks the project links and schema, and deploys the API to Vercel Production before Studio. It verifies the project, target, revision and branch for each deployment.
+4. Verify the public Studio and API after release. If the web deployment fails, the new API may be serving the previous Studio. Fix the cause and rerun the failed job while the merge SHA is current, or release a reviewed fix. Never revert the database automatically.
+
+Deploying the apps does not enable optional cloud features. Keep the separate rollout checks below.
 
 ## Before staging
 

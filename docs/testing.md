@@ -111,9 +111,10 @@ The [CI workflow](../.github/workflows/ci.yml) runs the default browser suite on
 | PR into `development`                               | `verify` and `browser`                                                                                                           |
 | Push to `development` after merge                   | `verify`, then [staging](cloud/release.md#private-staging) with environment approval                                             |
 | PR into `main`                                      | One verification job named `verify (development to main)`, which fails unless the head is this repository's `development` branch |
+| Merged upstream `development` PR into `main` | [Production](cloud/release.md#production-deployment) waits for successful CI on the merge SHA, then checks the schema and deploys the API and web app |
 | Push to `main`, other PRs, scheduled or manual runs | `verify` only                                                                                                                    |
 
-The branch rulesets require the matching GitHub Actions checks and Vercel checks. After changing a PR's target, reopen the PR or push a commit to trigger checks for the new base. Run `node --test scripts/staging.test.mjs` for mocked deployment checks.
+The branch rulesets require the matching GitHub Actions checks and Vercel checks. After changing a PR's target, reopen the PR or push a commit to trigger checks for the new base. Run `node --test scripts/deploy.test.mjs` for mocked deployment checks.
 
 Offline recovery and visual comparisons run only on Chromium. If you already have Chromium installed, you can set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` for local diagnostics. Use the pinned browser when reviewing visual changes.
 
