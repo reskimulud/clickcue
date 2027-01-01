@@ -57,7 +57,7 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run check:structure
-      - run: node --test scripts/staging.test.mjs
+      - run: node --test scripts/deploy.test.mjs
       - name: Start local development on empty PostgreSQL
         shell: bash
         run: |
@@ -186,16 +186,16 @@ jobs:
       - name: Check staging projects and deployment access
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: node scripts/staging.mjs check
+        run: node scripts/deploy.mjs staging check
       - run: npm ci --ignore-scripts
       - name: Apply pending migrations and verify the staging schema
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
-          node scripts/staging.mjs database
+          node scripts/deploy.mjs staging database
           npm run db:migrate -w @clickcue/api
           npm run db:check -w @clickcue/api
       - name: Deploy this commit to the API, then Studio
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: node scripts/staging.mjs deploy
+        run: node scripts/deploy.mjs staging deploy

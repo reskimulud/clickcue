@@ -29,7 +29,7 @@ async function run(task: () => Promise<unknown>) {
 }
 
 export function createTools(drafts: DraftService, access: Access, speech?: SpeechService) {
-  const server = new McpServer({ name: 'clickcue', version: '0.1.0' }, { instructions });
+  const server = new McpServer({ name: 'clickcue', version: '1.0.0' }, { instructions });
   const read = { readOnlyHint: true, openWorldHint: false };
   server.registerTool(
     'list_songs',
