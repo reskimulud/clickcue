@@ -67,11 +67,12 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: node scripts/deploy.mjs production check
       - run: npm ci --ignore-scripts
-      - name: Check the production schema without applying migrations
+      - name: Apply pending migrations and verify the production schema
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           node scripts/deploy.mjs production database
+          npm run db:migrate -w @clickcue/api
           npm run db:check -w @clickcue/api
       - name: Confirm main is still current
         env:
