@@ -2,11 +2,19 @@ import { hashPattern, revisionPattern } from '../../../api/src/contracts/song';
 import { stagingWeb } from '../../../api/src/contracts/staging';
 import { clipHash, SONG_SCHEMA, toCloudSong, type CloudSong } from './songPayload';
 
+function siteOrigin() {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SITE_URL?.trim() || '').origin;
+  } catch {
+    return;
+  }
+}
+
 export function cloudHost(site: Pick<Location, 'hostname' | 'origin'>) {
-  return (
-    ['localhost', '127.0.0.1'].includes(site.hostname) ||
-    (process.env.CLICKCUE_STAGING === 'on' && site.origin === stagingWeb)
-  );
+  if (['localhost', '127.0.0.1'].includes(site.hostname)) return true;
+  if (process.env.CLICKCUE_PREVIEW === 'on')
+    return process.env.CLICKCUE_STAGING === 'on' && site.origin === stagingWeb;
+  return site.origin === siteOrigin();
 }
 
 export type Failure = 'waiting' | 'signed-out' | 'removed' | 'outdated' | 'rejected';
