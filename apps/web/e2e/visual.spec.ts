@@ -82,13 +82,14 @@ test('@visual Live transport stays centered beside the sidebar and scrolls in a 
         sidebarTop: sidebar.top,
       };
     });
-  for (const [width, height] of [
-    [1440, 900],
-    [1025, 480],
-    [1024, 768],
-    [390, 844],
-  ]) {
+  for (const [width, height, layout] of [
+    [1440, 900, 'wide'],
+    [1025, 480, 'landscape'],
+    [1024, 768, 'compact'],
+    [390, 844, 'phone'],
+  ] as const) {
     await page.setViewportSize({ width, height });
+    await expect(page.locator('main.studio')).toHaveAttribute('data-layout', layout);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     const before = await measure();
     await page.evaluate(() =>
