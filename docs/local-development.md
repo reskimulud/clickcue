@@ -126,4 +126,4 @@ Browser storage belongs to each origin. Export projects as `.mcue` before switch
 
 Set `GOOGLE_TTS_API_KEY` in the API file for voice generation. See the [API example](../apps/api/.env.example) for additional settings. Local login needs no TTS key, Redis or scheduled cleanup secret.
 
-The HTTP account exception applies only to the local development ports. For Vercel, Docker and VPS deployments, use [HTTPS origins, secure cookies and a separate migration job](cloud/accounts.md#database-deployment). Keep account credentials out of preview deployments. The production `Caddyfile` and root `.env` belong to Docker Compose.
+The HTTP account exception applies only to the local development ports. For Vercel, Docker and VPS deployments, use [HTTPS origins, secure cookies and a migration step before deployment](cloud/accounts.md#database-deployment). Keep account credentials out of preview deployments. The production `Caddyfile` and root `.env` belong to Docker Compose.

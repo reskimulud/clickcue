@@ -20,7 +20,7 @@ Follow the [account module](../../../apps/api/src/accounts/account.module.ts). U
 
 Lock owner then project for sync writes. Check [quotas](../../../docs/cloud/sync.md#limits-and-cost) before commit. Prune and update [link expiry](../../../docs/cloud/sharing.md#snapshot-api) under the project lock. Never log or store raw codes.
 
-Use Node for [local dev](../../../docs/local-development.md), Caddy optional. Auto-migrate only locally and in protected staging. Require HTTPS and separate production migrations.
+Use Node for [local dev](../../../docs/local-development.md), Caddy optional. Require HTTPS. Auto-migrate locally and in protected staging and production workflows before Vercel builds.
 
 ## Verify
 
