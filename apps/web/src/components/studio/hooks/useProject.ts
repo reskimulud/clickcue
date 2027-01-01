@@ -15,7 +15,7 @@ import { useProjectSave } from './useProjectSave';
 export function useProject() {
   const history = useProjectHistory();
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('off');
-  // Keep public activation gated until release testing.
+  // Activate only on allowed hosts with the build switch enabled.
   const [sync] = useState(() =>
     process.env.CLICKCUE_SYNC === 'on' && typeof window !== 'undefined' && cloudHost(location)
       ? new StudioSync(setSyncStatus)

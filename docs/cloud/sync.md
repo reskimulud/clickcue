@@ -6,7 +6,7 @@ Design decision for [#37](https://github.com/reskimulud/clickcue/issues/37), par
 
 **Approach.** Sync whole versions of a song. Every version names the version it was edited from, and the server makes it current only if that one still is. Any other version is a conflict that the musician settles. Nothing is merged or overwritten automatically.
 
-**Local testing only.** The [Studio controls](../../apps/web/src/components/studio/account/SyncPanel.tsx) require the account proxy, the local sync switch and a loopback hostname. Public activation waits for release testing.
+**Local testing only.** The [Studio controls](../../apps/web/src/components/studio/account/SyncPanel.tsx) require the account proxy, the local sync switch and an allowed host: loopback, the protected staging origin, or the production origin from `NEXT_PUBLIC_SITE_URL`. Public activation waits for release testing.
 
 The [prototype](../../apps/prototype/src/songSync.ts) remains the reference for the browser queue and conflict controls. The production web client and NestJS storage API are separate from it.
 

@@ -248,7 +248,7 @@ For accounts, create a local PostgreSQL database and set the four values in [loc
 | `UPSTASH_REDIS_REST_TOKEN` | `apps/api/.env` | — | Upstash Redis REST token. |
 | `PORT` | API runtime | `3001` | API listen port (set by Docker Compose/Vercel; not in `.env.example`). |
 | `NEXT_PUBLIC_API_URL` | root `.env` | `http://localhost:3001` (web fallback) | Public API URL baked into the web build (Docker build arg). The dev launcher selects HTTP port 3001 or HTTPS port 3444. |
-| `NEXT_PUBLIC_SITE_URL` | Web build, `apps/web/.env.local` or root `.env` for Compose | `http://localhost:3000` (Next.js) | Public web origin for canonical links and social previews. Compose uses `https://${DOMAIN}` when this is empty. |
+| `NEXT_PUBLIC_SITE_URL` | Web build, `apps/web/.env.local` or root `.env` for Compose | `http://localhost:3000` (Next.js) | Public web origin for canonical links, social previews and the production host allowed to use cloud features. Preview builds only allow local hosts and the protected staging origin. Compose uses `https://${DOMAIN}` when this is empty. |
 | `DOMAIN` | root `.env` | — | Public web domain for Caddy/Docker Compose. |
 | `API_DOMAIN` | root `.env` | — | Public API domain for Caddy/Docker Compose. |
 
@@ -315,7 +315,7 @@ API logs include a `[Bootstrap]` warning when `GOOGLE_TTS_API_KEY` is missing, p
 
 ### Link previews
 
-Set `NEXT_PUBLIC_SITE_URL` to the public web origin before building for production. Next.js uses it for canonical links, Open Graph URLs and X card images. If the value is empty or missing, Next.js falls back to `http://localhost:3000`, which external crawlers cannot reach. Rebuild after changing the value.
+Set `NEXT_PUBLIC_SITE_URL` to the public web origin before building for production. Next.js uses it for canonical links, Open Graph URLs and X card images, and the Studio allows cloud features only on that origin outside previews. If the value is empty or missing, Next.js falls back to `http://localhost:3000`, which external crawlers cannot reach. Rebuild after changing the value.
 
 For local development, set `NEXT_PUBLIC_SITE_URL` in `apps/web/.env.local` to override the default. Docker Compose reads the root `.env` and passes `NEXT_PUBLIC_SITE_URL` or `https://${DOMAIN}` to the web build.
 

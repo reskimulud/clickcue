@@ -41,7 +41,7 @@ Before requesting the environment, the workflow waits for push CI and checks Git
 3. Merge the release PR without CI skip directives. The workflow waits for successful push CI on that merge SHA, rejects stale runs and checks both project links. GitHub Actions automatically runs `prisma migrate deploy` followed by `db:check` in the protected production job. If either fails, both deployments stop. On success it rechecks main, deploys the API before Studio and verifies each deployment. Vercel builds never run migrations.
 4. Verify the public Studio and API after release. If the web deployment fails, the new API may be serving the previous Studio. Fix the cause and rerun the failed job while the merge SHA is current, or release a reviewed fix. Never revert the database automatically.
 
-Deploying the apps does not enable optional cloud features. Keep the separate rollout checks below.
+Deploying the apps does not enable optional cloud features. Keep the separate rollout checks below. Production builds allow cloud features only on the origin in `NEXT_PUBLIC_SITE_URL`; previews remain restricted to loopback and the protected staging pair.
 
 ## Before staging
 
