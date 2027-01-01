@@ -1,11 +1,18 @@
 .arrange-grid {
+  --ref-add-height: 0px;
+  --reserved-height: calc(var(--fixed-track-height) + var(--ref-add-height) + 10px);
   flex: 1 0 auto;
   container-type: size;
-  contain-intrinsic-height: calc(var(--fixed-track-height) + var(--ref-lane-height) + 10px);
+  contain-intrinsic-height: calc(var(--reserved-height) + var(--ref-lane-height));
   display: grid;
   grid-template-columns: 168px minmax(0, 1fr) 48px;
   background: var(--bg-deep);
   overflow: hidden;
+}
+
+.arrange-grid[data-layout='wide'],
+.arrange-grid[data-layout='compact'] {
+  --ref-add-height: 60px;
 }
 
 .track-heads {
@@ -62,18 +69,19 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ref-add-btn {
+.ref-add-row {
   flex: none;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: #5eead4;
-  font-size: 22px;
+  height: var(--ref-add-height);
+  padding: 8px;
+  box-shadow: inset 0 1px 0 var(--border);
 }
-.ref-add-btn:enabled:hover {
-  background: rgba(13, 148, 136, 0.22);
+.ref-add-row .btn.ref-add-btn {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 12px;
 }
 .ref-add-btn:focus-visible,
 .output-open:focus-visible,
@@ -84,7 +92,7 @@
 /* Both lists use the grid height so the timeline scrollbar never offsets the rows. */
 .ref-heads-scroll,
 .ref-lanes-scroll {
-  max-height: min(var(--ref-list-height), 100cqh - var(--fixed-track-height) - 10px);
+  max-height: min(var(--ref-list-height), 100cqh - var(--reserved-height));
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior-y: contain;

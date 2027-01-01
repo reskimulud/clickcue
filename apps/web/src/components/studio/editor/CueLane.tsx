@@ -58,7 +58,7 @@ export default function CueLane({
             } ${ready ? '' : 'pending'}`}
             style={{
               left: item.left,
-              top: 3 + item.row * layout.metrics.rowStep,
+              top: layout.cueInset + item.row * layout.metrics.rowStep,
               width: item.width,
             }}
             title={`${cueText} — ${positionLabel}`}

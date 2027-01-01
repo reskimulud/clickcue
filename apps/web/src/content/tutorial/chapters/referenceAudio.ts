@@ -20,8 +20,8 @@ export const referenceAudio: Chapter = {
       ),
       steps: [
         step(
-          'In Editor, press **+** beside the Ref count and select one audio file. On phones and tablets, choose **Add → + Add reference**. Start with an MP3 or WAV your browser can decode.',
-          'Di Editor, tekan **+** di samping jumlah Ref lalu pilih satu file audio. Di HP dan tablet, pilih **Tambah → + Tambah referensi**. Mulai dengan MP3 atau WAV yang bisa dibaca browser.',
+          'In Editor, press **+ Add reference** below the reference tracks and select one audio file. On phones and tablets, choose **Add → + Add reference**. Start with an MP3 or WAV your browser can decode.',
+          'Di Editor, tekan **+ Tambah referensi** di bawah daftar track referensi lalu pilih satu file audio. Di HP dan tablet, pilih **Tambah → + Tambah referensi**. Mulai dengan MP3 atau WAV yang bisa dibaca browser.',
           'empty',
         ),
         step(
@@ -53,8 +53,8 @@ export const referenceAudio: Chapter = {
           'Gunakan **+ Tambah referensi** untuk tiap file (atau **Tambah → + Tambah referensi** di layar ringkas). Pilih rekaman yang diekspor dari titik awal yang sama. Memilih file dengan isi identik akan memilih track yang sudah ada.',
         ),
         step(
-          'Scroll vertically over either the track heads or the waveforms. Both move together, showing up to three rows at a time. The add button stays above them on desktop; on compact screens use the **Add** action. Adjust volume and mute on each row in **Mixer**.',
-          'Gulir vertikal di kepala track atau waveform. Keduanya bergerak bersama dan menampilkan hingga tiga baris. Tombol tambah tetap di atas di desktop; di layar ringkas gunakan aksi **Tambah**. Atur volume dan mute tiap baris di **Mixer**.',
+          'Scroll vertically over either the track heads or the waveforms. Both move together, showing up to three rows at a time. The add button stays below them on desktop. On compact screens use the **Add** action. Adjust volume and mute on each row in **Mixer**.',
+          'Gulir vertikal di kepala track atau waveform. Keduanya bergerak bersama dan menampilkan hingga tiga baris. Tombol tambah tetap di bawah daftar di desktop. Di layar ringkas gunakan aksi **Tambah**. Atur volume dan mute tiap baris di **Mixer**.',
           'tracks',
         ),
         step(
