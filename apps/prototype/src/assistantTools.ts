@@ -50,7 +50,7 @@ function createTools(
   { speak, log }: AssistantOptions,
 ) {
   const server = new McpServer(
-    { name: 'clickcue', version: '0.1.0' },
+    { name: 'clickcue', version: '1.0.0' },
     { instructions: INSTRUCTIONS },
   );
   async function run(tool: string, task: () => Promise<unknown>) {
