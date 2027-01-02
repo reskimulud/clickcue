@@ -71,9 +71,9 @@ export const en = {
   'account.settings': 'Settings',
   'account.libraryInfo': 'Manage sync for the open song or browse your cloud songs.',
   'account.assistantsInfo': 'Review which apps can access your songs and disconnect them here.',
-  'account.settingsInfo': 'Manage your account and the devices signed in to it.',
+  'account.settingsInfo': 'Account, security and local data.',
   'account.security': 'Security',
-  'account.privacyTitle': 'Privacy and local data',
+  'account.privacyTitle': 'Privacy & local data',
   'account.songActions': 'Song actions',
   'account.benefit':
     'Sign in to manage sessions across devices. Your recordings stay on this device.',
@@ -195,9 +195,9 @@ export const id: Record<keyof typeof en, string> = {
   'account.libraryInfo': 'Kelola sinkronisasi lagu yang terbuka atau lihat lagu di cloud.',
   'account.assistantsInfo':
     'Periksa aplikasi yang bisa mengakses lagumu dan putuskan koneksinya di sini.',
-  'account.settingsInfo': 'Kelola akun dan perangkat yang masuk ke akunmu.',
+  'account.settingsInfo': 'Akun, keamanan, dan data lokal.',
   'account.security': 'Keamanan',
-  'account.privacyTitle': 'Privasi dan data lokal',
+  'account.privacyTitle': 'Privasi & data lokal',
   'account.songActions': 'Tindakan lagu',
   'account.benefit':
     'Masuk untuk mengelola sesi di berbagai perangkat. Rekaman tetap di perangkat ini.',

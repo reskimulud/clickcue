@@ -30,8 +30,7 @@
   margin-bottom: 12px;
 }
 
-.account-dialog h2 svg,
-.account-page summary {
+.account-dialog h2 svg {
   color: var(--primary-text);
 }
 
@@ -71,22 +70,14 @@
   white-space: normal;
 }
 
-.account-page summary,
-.account-consent {
-  min-height: 44px;
-  cursor: pointer;
-  padding-block: 8px;
-  font-weight: 600;
-}
-
-.account-page details p {
-  margin-top: 8px;
-}
-
 .account-consent {
   display: flex;
   align-items: flex-start;
   gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  padding-block: 8px;
+  font-weight: 600;
 }
 
 .account-consent input {
@@ -152,14 +143,21 @@
   font-weight: 600;
   text-align: left;
 }
+.account-nav button {
+  color: var(--muted);
+}
 .account-menu .command-body > :is(button, a):hover,
 .account-nav button:hover {
+  color: var(--fg);
   background: var(--surface);
 }
 .account-nav button[aria-current],
 .account-menu button[aria-current] {
   color: var(--primary-text);
   background: rgb(236 72 153 / 12%);
+}
+.account-nav button[aria-current] {
+  box-shadow: inset 3px 0 0 var(--primary);
 }
 .account-signout {
   margin-top: 12px;
@@ -170,28 +168,6 @@
   .account-dialog {
     padding: 12px 18px 20px;
   }
-}
-
-.assistant-list ul {
-  padding: 0;
-  list-style: none;
-  margin: 0;
-}
-.assistant-list li {
-  padding: 14px;
-  margin-top: 12px;
-  background: var(--bg-deep);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-}
-.assistant-list strong,
-.assistant-list [role='status'] {
-  color: var(--ok);
-}
-.assistant-list time {
-  display: block;
-  margin-block: 10px;
-  color: #cbd5e1;
 }
 
 .dropdown.command-menu {

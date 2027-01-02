@@ -1,0 +1,208 @@
+.account-settings {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.account-card {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px 22px;
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--card-surface);
+  box-shadow: var(--card-shadow);
+}
+.account-eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.account-card-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+}
+.account-card-row > .btn {
+  justify-self: end;
+}
+.account-card-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.account-card-copy h2,
+.account-profile-heading h2 {
+  margin: 0;
+  color: var(--fg);
+  font-size: 15px;
+  letter-spacing: 0;
+}
+.account-card-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.account-card-copy p[role='status'] {
+  margin-top: 2px;
+  color: var(--ok);
+}
+.account-profile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.account-profile-avatar {
+  display: none;
+}
+.account-profile-text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.account-profile-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.account-profile-heading strong {
+  color: var(--fg);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.account-profile-provider {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.account-profile-provider svg {
+  flex: none;
+}
+.provider-mobile {
+  display: none;
+}
+.account-card .account-notice {
+  margin-top: 2px;
+}
+.account-danger {
+  border-color: rgb(248 113 113 / 38%);
+  background: rgb(248 113 113 / 6%);
+}
+.account-danger .account-eyebrow {
+  color: #fca5a5;
+}
+.account-danger-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 800px) {
+  .account-settings {
+    gap: 14px;
+  }
+  .account-card {
+    gap: 10px;
+    padding: 16px;
+    border-radius: 12px;
+  }
+  .account-card-row {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .account-card-row > .btn {
+    justify-self: stretch;
+    width: 100%;
+  }
+  .account-settings .btn {
+    border-radius: 10px;
+  }
+  .account-card-copy {
+    gap: 2px;
+  }
+  .account-card-copy p {
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .provider-desktop {
+    display: none;
+  }
+  .provider-mobile {
+    display: inline;
+  }
+  .account-profile-avatar {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(148, 163, 184, 0.14);
+    color: var(--fg);
+    font-size: 26px;
+    font-weight: 600;
+  }
+  .account-profile-avatar::after {
+    content: '';
+    position: absolute;
+    right: 2px;
+    bottom: 3px;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--bg-deep);
+    border-radius: 50%;
+    background: var(--ok);
+  }
+  .account-profile-text,
+  .account-profile-heading {
+    display: block;
+  }
+  .account-profile-heading h2 {
+    display: none;
+  }
+  .account-profile-heading strong {
+    display: block;
+    font-size: 18px;
+    line-height: 1.3;
+  }
+  .account-profile-provider {
+    margin-top: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgb(52 211 153 / 10%);
+    color: var(--ok);
+  }
+  .account-profile-avatar {
+    width: 58px;
+    height: 58px;
+    font-size: 24px;
+  }
+  .account-profile-heading strong {
+    font-size: 17px;
+  }
+}
+@media (min-width: 801px) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .account-settings {
+    gap: 14px;
+  }
+  .account-card {
+    gap: 12px;
+    padding: 18px 22px;
+  }
+  .account-page .account-settings .btn {
+    min-height: 36px;
+    padding-block: 7px;
+  }
+}

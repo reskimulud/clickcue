@@ -5,9 +5,9 @@
   gap: 16px;
 }
 .song-sync {
-  padding: 24px;
+  padding: 24px 26px;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border-radius: 14px;
   background: var(--card-surface);
   box-shadow: var(--card-shadow);
 }
@@ -15,8 +15,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: 0;
   color: var(--primary-text);
-  font-size: 14px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 .active-song,
 .library-actions {
@@ -65,9 +69,11 @@
 .library-detail [role='alert'] {
   color: var(--danger);
 }
-.cloud-library h2 span {
-  color: var(--muted);
-  font-weight: 500;
+.cloud-library h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
 }
 .cloud-library table {
   table-layout: fixed;
@@ -80,19 +86,42 @@
 }
 .cloud-library th,
 .cloud-library td {
-  padding: 10px 18px;
+  padding: 13px 20px;
 }
 .cloud-library thead {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   background: var(--surface);
 }
 .cloud-library tbody :is(th, td) {
   border-top: 1px solid var(--border);
 }
 .cloud-library tr > :last-child {
-  width: 172px;
+  width: 164px;
   text-align: right;
+}
+.cloud-library td:last-child .btn {
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+.cloud-song-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.cloud-song-name svg {
+  flex: none;
+  color: var(--muted);
+}
+.cloud-song-name span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .cloud-library time,
 .library-detail time {
@@ -180,8 +209,11 @@
 }
 @media (max-width: 800px) {
   .song-sync {
-    padding: 16px;
+    padding: 18px;
     gap: 12px;
+  }
+  .song-sync > h2 {
+    font-size: 10.5px;
   }
   .library-detail {
     width: 100%;
@@ -228,6 +260,10 @@
   .cloud-library tr > td:last-child {
     grid-area: 1/2/3/3;
     width: auto;
+  }
+  .cloud-library td:last-child .btn {
+    padding-inline: 12px;
+    white-space: nowrap;
   }
   .cloud-library .btn,
   .current-song {

@@ -13,7 +13,7 @@ html:has(.account-page[open]) {
   overflow: hidden;
   border: 0;
   color: var(--fg);
-  background: var(--bg);
+  background: var(--bg-deep);
   overflow-wrap: anywhere;
 }
 .account-page[open] {
@@ -40,37 +40,85 @@ html:has(.account-page[open]) {
   min-width: 44px;
   min-height: 44px;
 }
-.account-header .primary span:last-child {
-  display: none;
+.account-page:has(.account-nav) .account-header .account-back {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.account-page:has(.account-nav) .account-header .account-back:hover {
+  background: var(--primary-hover);
 }
 .account-header .lang-toggle,
 .account-header select,
-.account-header .studio-help {
+.account-header .studio-help,
+.account-header .account-avatar {
   height: 44px;
   min-width: 44px;
 }
 .account-nav {
   display: flex;
   flex-direction: column;
-  padding: 32px 16px;
-  gap: 6px;
+  gap: 4px;
+  padding: 22px 12px 14px;
   background: var(--card-2);
   border-right: 1px solid var(--border);
   overflow: auto;
 }
-.account-nav > div {
-  padding: 0 12px 20px;
+.account-nav-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 18px;
+  margin-bottom: 10px;
   border-bottom: 1px solid var(--border);
-  margin-bottom: 14px;
   font-size: 14px;
 }
-.account-nav span {
+.account-nav-profile > div {
+  min-width: 0;
+}
+.account-nav-profile strong {
   display: block;
-  color: var(--muted);
+  color: var(--fg);
   font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.account-nav-profile > div span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.account-nav-avatar {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--fg);
+  font-size: 15px;
+  font-weight: 700;
+}
+.account-nav-avatar::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  bottom: 0;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--card-2);
+  border-radius: 50%;
+  background: var(--ok);
 }
 .account-nav .account-signout {
-  margin-top: auto;
+  width: calc(100% + 24px);
+  margin: auto -12px 0;
+  padding: 15px 24px 3px;
+  border-radius: 0;
+  box-shadow: 0 -1px var(--border);
 }
 .account-scroll {
   overflow: auto;
@@ -82,13 +130,19 @@ html:has(.account-page[open]) {
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   margin: auto;
-  max-width: 1160px;
+  width: 100%;
+  max-width: 1060px;
   padding: clamp(32px, 4vw, 48px);
 }
-.account-content h1 {
+.account-heading h1 {
+  margin: 0 0 4px;
   font-size: 30px;
   letter-spacing: -0.03em;
-  margin-bottom: 4px;
+}
+.account-heading p {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 14.5px;
 }
 .account-content h2 {
   font-size: 17px;
@@ -97,76 +151,17 @@ html:has(.account-page[open]) {
 .account-content time {
   color: #cbd5e1;
 }
-.account-content .account-status:empty,
-.assistant-list [role='status']:empty {
+.account-content .account-status:empty {
   display: none;
 }
 .account-content .account-status {
   margin: 0;
 }
-.account-page:not(:has(.account-nav)) .account-scroll {
-  display: flex;
-  background: radial-gradient(ellipse at top, rgba(37, 99, 235, 0.12), transparent 60%);
-}
-.account-page:not(:has(.account-nav)) .account-content {
-  width: min(100%, 608px);
-  gap: 12px;
-}
 .account-content fieldset {
   gap: 24px;
 }
-.account-page:not(:has(.account-nav)) fieldset {
-  gap: 14px;
-}
-.account-content .account-local {
-  font-size: 14px;
-}
-.account-content .account-local strong {
-  display: block;
-  margin-bottom: 4px;
-}
-.account-content fieldset > .account-local {
-  margin-top: 8px;
-  border-top: 1px solid var(--border-strong);
-  padding-top: 18px;
-}
-.account-settings,
-.assistant-list {
-  display: grid;
-  gap: 24px;
-  min-width: 0;
-}
-.account-settings section {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-  justify-items: start;
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--border-strong);
-}
-.account-settings .account-danger {
-  border: 1px solid rgb(248 113 113 / 38%);
-  border-radius: var(--radius-sm);
-  padding: 20px;
-  background: rgb(248 113 113 / 5%);
-}
-.account-danger h2 {
-  color: #fca5a5;
-}
 .account-content .btn {
   max-width: 100%;
-}
-.account-content .assistant-list ul {
-  display: grid;
-  gap: 16px;
-}
-.account-content .assistant-list li {
-  margin: 0;
-  padding: 20px;
-}
-.account-content .assistant-list strong {
-  display: block;
-  margin-bottom: 12px;
 }
 @media (max-width: 800px) {
   .account-page:has(.account-nav) {
@@ -176,66 +171,115 @@ html:has(.account-page[open]) {
   .account-nav {
     grid-row: 3;
     flex-direction: row;
+    gap: 2px;
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-    gap: 4px;
     border-top: 1px solid var(--border-strong);
+    border-right: 0;
+    background: var(--bg-deep);
   }
   .account-nav button {
+    position: relative;
+    flex: 1 1 0;
     flex-direction: column;
     justify-content: center;
     gap: 4px;
-    font-size: 13px;
-    padding: 6px 2px;
     min-width: 0;
+    padding: 6px 2px;
+    border-radius: 8px;
+    box-shadow: none;
+    font-size: 12px;
     text-align: center;
+  }
+  .account-nav button[aria-current] {
+    background: transparent;
+    box-shadow: none;
+  }
+  .account-nav button[aria-current]::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 24%;
+    right: 24%;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--primary);
   }
   .account-nav .account-signout,
   .account-nav > div {
     display: none;
   }
   .account-header {
-    padding-inline: 12px;
     gap: 6px;
+    padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
   }
-  .account-header .primary span:nth-child(2) {
+  .account-page:has(.account-nav) .account-header .account-back {
+    border-color: var(--border-strong);
+    background: var(--surface);
+    color: var(--fg);
+  }
+  .account-page:has(.account-nav) .account-header .account-back:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .account-header .studio-help,
+  .account-header .account-avatar {
     display: none;
   }
-  .account-header .primary span:last-child {
-    display: inline;
+  .account-header .lang-toggle {
+    order: 1;
   }
-  .account-header .primary {
-    padding-inline: 10px;
+  .account-header .account-back {
+    order: 2;
+    padding-inline: 12px;
   }
   .account-content {
-    padding: 24px 18px calc(28px + env(safe-area-inset-bottom));
+    gap: 18px;
+    padding: 22px 18px calc(28px + env(safe-area-inset-bottom));
   }
-  .account-content h1 {
-    font-size: 25px;
+  .account-heading h1 {
+    font-size: 30px;
+  }
+  .account-heading p {
+    font-size: 15px;
   }
 }
-@media (max-width: 480px) {
+@media (min-width: 801px) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .account-header {
+    min-height: 52px;
+  }
+  .account-header .brand {
+    min-height: 36px;
+    min-width: 36px;
+  }
+  .account-header .account-back,
+  .account-header .lang-toggle,
+  .account-header select,
+  .account-header .studio-help,
+  .account-header .account-avatar {
+    height: 36px;
+    min-height: 36px;
+    min-width: 36px;
+  }
+  .account-header .account-avatar.btn {
+    width: 36px;
+  }
+  .account-content {
+    gap: 20px;
+    padding: 28px 36px 36px;
+  }
+}
+@media (max-width: 340px) {
+  .account-header {
+    gap: 4px;
+    padding-inline: 10px;
+  }
   .account-header .brand-wordmark {
     display: none;
   }
-  .account-header {
-    gap: 4px;
+  .account-header .account-back {
     padding-inline: 8px;
+    font-size: 12px;
   }
   .account-header .lang-toggle {
-    padding-inline: 6px;
-  }
-}
-@media (min-width: 960px) {
-  .account-settings .account-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 4px 24px;
-  }
-  .account-row .btn {
-    grid-column: 2;
-    grid-row: 1/3;
-  }
-  .account-row h2:only-of-type:nth-last-child(2) {
-    grid-row: 1/3;
+    padding-inline: 5px;
   }
 }

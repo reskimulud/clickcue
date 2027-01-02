@@ -91,6 +91,7 @@ export default function SyncPanel({ sync, status, title, tt, children, initially
           aria-haspopup="dialog"
           onClick={() => setMode(entry)}
         >
+          {!canEnable && <UiIcon name="swap" size={18} />}
           {tt('sync.' + entry)}
         </button>
       </div>

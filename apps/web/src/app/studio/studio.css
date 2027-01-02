@@ -1,6 +1,9 @@
 @import './styles/shell.css';
 @import './styles/account.css';
 @import './styles/accountPage.css';
+@import './styles/accountSettings.css';
+@import './styles/accountAuth.css';
+@import './styles/assistantList.css';
 @import './styles/library.css';
 @import './styles/drafts.css';
 @import './styles/editor.css';

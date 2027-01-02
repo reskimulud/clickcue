@@ -135,6 +135,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
         expect(api.clips.size).toBe(2);
         api.head = randomUUID();
         const manage = button(page, id ? 'Kelola sinkronisasi' : 'Manage sync');
+        await expect(manage.locator('svg')).toBeVisible();
         await manage.click();
         await button(page, id ? 'Coba sinkronkan lagi' : 'Retry sync').click();
         await expect(panel).toContainText(id ? 'versi baru' : 'newer cloud version');

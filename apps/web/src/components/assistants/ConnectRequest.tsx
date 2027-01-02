@@ -6,6 +6,7 @@ import { changeAccount, googleUrl } from '@/lib/accounts';
 import { answer, loadRequest, errorKey, speechLimit, type ConsentRequest } from '@/lib/assistants';
 import { formatNumber } from '@/lib/format';
 import AccountNotice from '@/components/studio/account/AccountNotice';
+import { GoogleIcon, UiIcon } from '@/components/studio/StudioIcons';
 
 export default function ConnectRequest() {
   const { tt } = useText();
@@ -32,9 +33,18 @@ export default function ConnectRequest() {
       window.removeEventListener('pageshow', restored);
     };
   }, []);
+  const requester = request ? request.app.name || request.clientHost : '';
+  const requesterInitial = requester.trim().slice(0, 1).toUpperCase() || '?';
   return (
     <div className="connect-layout">
       <section className="connect-info">
+        {request && (
+          <div className="connect-origin" aria-hidden="true">
+            <span className="brand-mark" />
+            <UiIcon name="swap" size={14} />
+            <span className="connect-origin-app">{requesterInitial}</span>
+          </div>
+        )}
         <h1>{tt('assistant.title')}</h1>
         {failure ? (
           <p role="alert">{tt(failure)}</p>
@@ -43,36 +53,35 @@ export default function ConnectRequest() {
         ) : (
           <>
             <div className="connect-identity">
-              <svg
-                width="36"
-                height="36"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 2 3.5 5v6c0 5.5 4 9 8.5 11 4.5-2 8.5-5.5 8.5-11V5z" />
-                <path d="m8 11.5 2.7 2.7L16 9" />
-              </svg>
-              <div>
-                <h2>
-                  <bdi>{request.app.name || request.clientHost}</bdi>
-                </h2>
-                <p>
+              <h2>
+                <bdi>{requester}</bdi>
+              </h2>
+              <p className="connect-host-pill">
+                <UiIcon name="link" size={14} />
+                <span>
                   {tt('assistant.domain')} · <strong dir="ltr">{request.clientHost}</strong>
-                </p>
-              </div>
+                </span>
+              </p>
             </div>
-            {request.callback.protocol === 'http:' && (
-              <p className="connect-warning">{tt('assistant.local', request.callback.host)}</p>
-            )}
             <p>{tt('assistant.read')}</p>
-            <p className="connect-warning">{tt('assistant.warning')}</p>
-            <p>{tt('assistant.duration')}</p>
-            <p>{tt('assistant.reconnect')}</p>
+            <p className="connect-warning">
+              <UiIcon name="warning" size={18} />
+              <span>{tt('assistant.warning')}</span>
+            </p>
+            {request.callback.protocol === 'http:' && (
+              <p className="connect-warning">
+                <UiIcon name="warning" size={18} />
+                <span>{tt('assistant.local', request.callback.host)}</span>
+              </p>
+            )}
+            <p className="connect-fact">
+              <UiIcon name="stopwatch" size={18} />
+              <span>{tt('assistant.duration')}</span>
+            </p>
+            <p className="connect-fact">
+              <UiIcon name="swap" size={18} />
+              <span>{tt('assistant.reconnect')}</span>
+            </p>
             <AccountNotice tt={tt} />
           </>
         )}
@@ -128,9 +137,14 @@ function Consent({ request }: { request: ConsentRequest }) {
       <fieldset disabled={busy} aria-busy={busy} aria-label={tt('assistant.title')}>
         {user && (
           <div className="connect-owner">
-            <div>
-              {tt('account.signedIn')}
-              <strong>{user.email}</strong>
+            <div className="connect-owner-profile">
+              <span className="connect-owner-avatar" aria-hidden="true">
+                {user.email.slice(0, 1).toUpperCase()}
+              </span>
+              <div>
+                <span>{tt('account.signedIn')}</span>
+                <strong>{user.email}</strong>
+              </div>
             </div>
             <button
               className="btn subtle"
@@ -149,8 +163,10 @@ function Consent({ request }: { request: ConsentRequest }) {
         )}
         {!user || switching ? (
           <>
-            <p>{tt(switching ? 'account.switchInfo' : 'assistant.login')}</p>
-            <label>
+            <p className="account-consent-lead">
+              {tt(switching ? 'account.switchInfo' : 'assistant.login')}
+            </p>
+            <label className="account-consent">
               <input
                 type="checkbox"
                 checked={agreed}
@@ -159,6 +175,7 @@ function Consent({ request }: { request: ConsentRequest }) {
               {tt('account.consent')}
             </label>
             <button className="btn primary" disabled={!agreed} onClick={() => void submit('login')}>
+              <GoogleIcon size={18} />
               {tt('account.google')}
             </button>
           </>
@@ -168,8 +185,8 @@ function Consent({ request }: { request: ConsentRequest }) {
               <>
                 <fieldset className="connect-songs">
                   <legend>
-                    {tt('assistant.songs')}{' '}
-                    <span>
+                    <span>{tt('assistant.songs')}</span>
+                    <span className="connect-count">
                       {selected.length} / {songs.length}
                     </span>
                   </legend>
@@ -184,6 +201,7 @@ function Consent({ request }: { request: ConsentRequest }) {
                           )
                         }
                       />
+                      <UiIcon name="waveform" size={16} />
                       <bdi>{title || tt('sync.untitled')}</bdi>
                     </label>
                   ))}
@@ -191,21 +209,23 @@ function Consent({ request }: { request: ConsentRequest }) {
                 {app.drafts && (
                   <fieldset className="connect-options">
                     <legend>{tt('assistant.options')}</legend>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={drafts}
-                        onChange={(event) => {
-                          setDrafts(event.target.checked);
-                          setSpeech(false);
-                        }}
-                        aria-describedby="draft-info"
-                      />
-                      {tt('assistant.drafts')}
-                    </label>
-                    <p id="draft-info">{tt('assistant.review')}</p>
+                    <div className="connect-option">
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={drafts}
+                          onChange={(event) => {
+                            setDrafts(event.target.checked);
+                            setSpeech(false);
+                          }}
+                          aria-describedby="draft-info"
+                        />
+                        {tt('assistant.drafts')}
+                      </label>
+                      <p id="draft-info">{tt('assistant.review')}</p>
+                    </div>
                     {app.speech && (
-                      <>
+                      <div className="connect-option">
                         <label>
                           <input
                             type="checkbox"
@@ -219,7 +239,7 @@ function Consent({ request }: { request: ConsentRequest }) {
                         <p id="speech-info">
                           {tt('assistant.budget', formatNumber(speechLimit, locale))}
                         </p>
-                      </>
+                      </div>
                     )}
                   </fieldset>
                 )}
@@ -242,10 +262,13 @@ function Consent({ request }: { request: ConsentRequest }) {
               )}
             </div>
             <p className="connect-hint">
-              {tt(
-                !selected.length && songs.length ? 'assistant.choose' : 'assistant.return',
-                request.callback.host,
-              )}
+              <UiIcon name="info" size={16} />
+              <span>
+                {tt(
+                  !selected.length && songs.length ? 'assistant.choose' : 'assistant.return',
+                  request.callback.host,
+                )}
+              </span>
             </p>
           </>
         )}
