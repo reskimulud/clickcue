@@ -74,35 +74,60 @@ export default function ConnectedAssistants({ owner }: { owner: string }) {
           <ul>
             {rows.map(({ id, client, name, songs, drafts, speech, characters, expiresAt }) => {
               const host = new URL(client).host;
+              const remaining = Math.min(speechLimit, Math.max(0, speechLimit - characters));
               return (
-                <li key={id}>
-                  <h3>
-                    <bdi>{name || host}</bdi>
-                  </h3>
-                  <strong dir="ltr">{host}</strong>
-                  <p>{tt(drafts ? 'assistant.write' : 'assistant.readOnly')}</p>
-                  <p>{songs.length ? songs.join(', ') : tt('assistant.removed')}</p>
+                <li key={id} className="assistant-card">
+                  <div className="assistant-card-head">
+                    <div className="assistant-card-title">
+                      <h3>
+                        <bdi>{name || host}</bdi>
+                      </h3>
+                      <strong dir="ltr">{host}</strong>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn danger"
+                      aria-label={tt('assistant.disconnectName', host)}
+                      disabled={busy}
+                      onClick={() => void remove(id, host)}
+                    >
+                      {tt('assistant.disconnect')}
+                    </button>
+                  </div>
+                  <dl className="assistant-meta">
+                    <div>
+                      <dt>{tt('assistant.permissions')}</dt>
+                      <dd>{tt(drafts ? 'assistant.write' : 'assistant.readOnly')}</dd>
+                    </div>
+                    <div>
+                      <dt>{tt('assistant.songAccess')}</dt>
+                      <dd>{songs.length ? songs.join(', ') : tt('assistant.removed')}</dd>
+                    </div>
+                    <div>
+                      <dt>{tt('assistant.expires')}</dt>
+                      <dd>
+                        <time dateTime={expiresAt} title={fullDate(expiresAt)}>
+                          {date(expiresAt)}
+                        </time>
+                      </dd>
+                    </div>
+                  </dl>
                   {speech && (
-                    <p>
-                      {tt(
-                        'assistant.remaining',
-                        formatNumber(Math.max(0, speechLimit - characters), locale),
-                        formatNumber(speechLimit, locale),
-                      )}
-                    </p>
+                    <div className="assistant-quota">
+                      <p>
+                        {tt(
+                          'assistant.remaining',
+                          formatNumber(remaining, locale),
+                          formatNumber(speechLimit, locale),
+                        )}
+                      </p>
+                      <progress
+                        max={speechLimit}
+                        value={remaining}
+                        aria-label={tt('assistant.quota')}
+                      />
+                    </div>
                   )}
-                  <time dateTime={expiresAt} title={fullDate(expiresAt)}>
-                    {tt('assistant.until', date(expiresAt))}
-                  </time>
-                  <button
-                    type="button"
-                    className="btn danger"
-                    aria-label={tt('assistant.disconnectName', host)}
-                    disabled={busy}
-                    onClick={() => void remove(id, host)}
-                  >
-                    {tt('assistant.disconnect')}
-                  </button>
                 </li>
               );
             })}

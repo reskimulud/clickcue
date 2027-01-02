@@ -54,7 +54,7 @@
   color: var(--fg);
 }
 .connect-identity svg {
-  color: var(--ok);
+  color: var(--muted);
   flex: none;
 }
 .connect-identity p,
@@ -65,14 +65,24 @@
   color: #cbd5e1;
 }
 .connect-identity strong {
-  color: var(--ok);
+  color: var(--fg);
 }
 .connect-warning {
-  color: #fde4a3;
-  background: rgb(251 191 36 / 7%);
-  border: 1px solid rgb(251 191 36 / 28%);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--warn);
+  background: rgb(251 191 36 / 10%);
+  border: 1px solid rgb(251 191 36 / 35%);
   border-radius: var(--radius-sm);
   padding: 14px 16px;
+}
+.connect-warning svg {
+  flex: none;
+  margin-top: 2px;
+}
+.connect-warning span {
+  min-width: 0;
 }
 .connect-page summary {
   cursor: pointer;

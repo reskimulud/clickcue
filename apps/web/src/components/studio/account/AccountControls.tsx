@@ -177,6 +177,7 @@ export default function AccountControls({
         void account.run('sign-out');
       }}
     >
+      <UiIcon name="logout" size={20} />
       {tt('account.signOut')}
     </button>
   );

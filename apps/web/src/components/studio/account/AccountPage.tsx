@@ -104,7 +104,7 @@ export default function AccountPage({
         <Brand locale={cloud.locale} />
         <button
           type="button"
-          className="btn primary"
+          className="btn subtle account-back"
           aria-label={tt('account.back')}
           onClick={() => dialog.current?.close()}
         >
@@ -135,16 +135,21 @@ export default function AccountPage({
       </header>
       {user && (
         <nav className="account-nav" aria-label={title}>
-          <div>
-            <span>{tt('account.signedIn')}</span>
-            <strong>{user.email}</strong>
+          <div className="account-nav-profile">
+            <span className="account-nav-avatar" aria-hidden="true">
+              {avatar}
+            </span>
+            <div>
+              <span>{tt('account.signedIn')}</span>
+              <strong>{user.email}</strong>
+            </div>
           </div>
           {links}
           {signOut}
         </nav>
       )}
       <div className="account-scroll" key={(user?.id ?? 'guest') + selected}>
-        <div className="account-content">
+        <div className={'account-content' + (user ? '' : ' account-auth-card')}>
           <div>
             <h1 ref={heading} tabIndex={-1}>
               {user

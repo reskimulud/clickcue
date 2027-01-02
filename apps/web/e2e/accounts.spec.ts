@@ -16,6 +16,8 @@ import {
 async function consent(page: Page) {
   const submit = button(page, 'Continue with Google');
   await expect(submit).toBeDisabled();
+  await expect(submit).toHaveCSS('opacity', '1');
+  await expect(submit).toHaveCSS('color', 'rgb(148, 163, 184)');
   await page.getByRole('dialog').getByRole('checkbox').check();
   await submit.click();
 }
@@ -109,6 +111,13 @@ if (!process.env.ACCOUNT_API_ORIGIN) {
     await expect(
       page.getByRole('group', { name: 'Account' }).getByText('ani@example.test'),
     ).toBeVisible();
+    await expect(page.locator('.account-settings > section')).toHaveCount(4);
+    await expect(page.locator('.account-settings .account-danger')).toHaveCount(1);
+    await expect(page.locator('.account-nav-avatar')).toHaveText('A');
+    await expect(button(page, 'Sign out').locator('svg')).toBeVisible();
+    expect(
+      await page.locator('.account-settings details.account-notice ul li').count(),
+    ).toBeGreaterThanOrEqual(3);
     await button(page, 'Sign out other devices').click();
     await expect(page.getByText('Other devices have been signed out.')).toBeVisible();
     api.next = 'budi';
@@ -310,12 +319,18 @@ if (!process.env.ACCOUNT_API_ORIGIN) {
       const dialog = page.getByRole('dialog');
       const submit = button(page, id ? 'Lanjutkan dengan Google' : 'Continue with Google');
       await expect(submit).toBeDisabled();
+      await expect(dialog.locator('.account-auth-card')).toBeVisible();
+      await expect(button(page, id ? 'Kembali ke Studio' : 'Back to Studio')).toHaveClass(
+        /\bsubtle\b/,
+      );
+      await expect(dialog.locator('.account-notice li').first()).toBeHidden();
       await info.attach('consent-' + locale, {
         body: await dialog.screenshot(),
         contentType: 'image/png',
       });
       await dialog.locator('summary').press('Enter');
       await expect(dialog.getByText(/30 (days|hari)/)).toBeVisible();
+      expect(await dialog.locator('.account-notice li').count()).toBeGreaterThanOrEqual(3);
       expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
       await accessible(page);
       await page.keyboard.press('Escape');

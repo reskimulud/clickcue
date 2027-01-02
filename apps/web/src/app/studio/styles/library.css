@@ -65,9 +65,23 @@
 .library-detail [role='alert'] {
   color: var(--danger);
 }
-.cloud-library h2 span {
+.cloud-library h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cloud-library h2 .cloud-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
   color: var(--muted);
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
 }
 .cloud-library table {
   table-layout: fixed;

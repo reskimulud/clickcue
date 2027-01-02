@@ -82,7 +82,9 @@ export type UiIconName =
   | 'chevron'
   | 'plus'
   | 'sliders'
-  | 'tools';
+  | 'tools'
+  | 'logout'
+  | 'warning';
 
 export function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number }) {
   return (
@@ -181,6 +183,17 @@ export function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number })
           <circle cx="8" cy="6" r="2" />
           <circle cx="15" cy="12" r="2" />
           <circle cx="10" cy="18" r="2" />
+        </>
+      ) : name === 'logout' ? (
+        <>
+          <path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4" />
+          <path d="M15 8l4 4-4 4M19 12H9" />
+        </>
+      ) : name === 'warning' ? (
+        <>
+          <path d="M12 3 2.7 20h18.6z" />
+          <path d="M12 9v5" />
+          <path d="M12 17h.01" />
         </>
       ) : (
         <>

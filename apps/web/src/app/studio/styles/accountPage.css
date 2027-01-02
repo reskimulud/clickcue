@@ -40,7 +40,7 @@ html:has(.account-page[open]) {
   min-width: 44px;
   min-height: 44px;
 }
-.account-header .primary span:last-child {
+.account-header .account-back span:last-child {
   display: none;
 }
 .account-header .lang-toggle,
@@ -58,16 +58,39 @@ html:has(.account-page[open]) {
   border-right: 1px solid var(--border);
   overflow: auto;
 }
-.account-nav > div {
+.account-nav-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 0 12px 20px;
   border-bottom: 1px solid var(--border);
   margin-bottom: 14px;
   font-size: 14px;
 }
-.account-nav span {
+.account-nav-profile > div {
+  min-width: 0;
+}
+.account-nav-profile > div span {
   display: block;
   color: var(--muted);
   font-size: 13px;
+}
+.account-nav-profile strong {
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.account-nav-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--ok);
+  border-radius: 50%;
+  background: var(--bg-deep);
+  color: var(--fg);
+  font-size: 14px;
+  font-weight: 700;
 }
 .account-nav .account-signout {
   margin-top: auto;
@@ -109,8 +132,13 @@ html:has(.account-page[open]) {
   background: radial-gradient(ellipse at top, rgba(37, 99, 235, 0.12), transparent 60%);
 }
 .account-page:not(:has(.account-nav)) .account-content {
-  width: min(100%, 608px);
-  gap: 12px;
+  width: min(100%, 560px);
+  gap: 14px;
+  padding: clamp(20px, 5vw, 36px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--card-surface);
+  box-shadow: var(--card-shadow);
 }
 .account-content fieldset {
   gap: 24px;
@@ -136,37 +164,34 @@ html:has(.account-page[open]) {
   gap: 24px;
   min-width: 0;
 }
-.account-settings section {
+.account-settings > section {
   display: grid;
   gap: 10px;
   min-width: 0;
   justify-items: start;
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--border-strong);
+  padding: 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--card-surface);
+}
+.account-settings > section > h2 {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 .account-settings .account-danger {
   border: 1px solid rgb(248 113 113 / 38%);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   padding: 20px;
   background: rgb(248 113 113 / 5%);
 }
-.account-danger h2 {
+.account-settings .account-danger > h2 {
   color: #fca5a5;
 }
 .account-content .btn {
   max-width: 100%;
-}
-.account-content .assistant-list ul {
-  display: grid;
-  gap: 16px;
-}
-.account-content .assistant-list li {
-  margin: 0;
-  padding: 20px;
-}
-.account-content .assistant-list strong {
-  display: block;
-  margin-bottom: 12px;
 }
 @media (max-width: 800px) {
   .account-page:has(.account-nav) {
@@ -197,13 +222,13 @@ html:has(.account-page[open]) {
     padding-inline: 12px;
     gap: 6px;
   }
-  .account-header .primary span:nth-child(2) {
+  .account-header .account-back span:nth-child(2) {
     display: none;
   }
-  .account-header .primary span:last-child {
+  .account-header .account-back span:last-child {
     display: inline;
   }
-  .account-header .primary {
+  .account-header .account-back {
     padding-inline: 10px;
   }
   .account-content {

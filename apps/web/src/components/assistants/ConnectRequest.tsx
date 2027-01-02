@@ -6,6 +6,7 @@ import { changeAccount, googleUrl } from '@/lib/accounts';
 import { answer, loadRequest, errorKey, speechLimit, type ConsentRequest } from '@/lib/assistants';
 import { formatNumber } from '@/lib/format';
 import AccountNotice from '@/components/studio/account/AccountNotice';
+import { UiIcon } from '@/components/studio/StudioIcons';
 
 export default function ConnectRequest() {
   const { tt } = useText();
@@ -43,20 +44,7 @@ export default function ConnectRequest() {
         ) : (
           <>
             <div className="connect-identity">
-              <svg
-                width="36"
-                height="36"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 2 3.5 5v6c0 5.5 4 9 8.5 11 4.5-2 8.5-5.5 8.5-11V5z" />
-                <path d="m8 11.5 2.7 2.7L16 9" />
-              </svg>
+              <UiIcon name="link" size={32} />
               <div>
                 <h2>
                   <bdi>{request.app.name || request.clientHost}</bdi>
@@ -67,10 +55,16 @@ export default function ConnectRequest() {
               </div>
             </div>
             {request.callback.protocol === 'http:' && (
-              <p className="connect-warning">{tt('assistant.local', request.callback.host)}</p>
+              <p className="connect-warning">
+                <UiIcon name="warning" size={18} />
+                <span>{tt('assistant.local', request.callback.host)}</span>
+              </p>
             )}
             <p>{tt('assistant.read')}</p>
-            <p className="connect-warning">{tt('assistant.warning')}</p>
+            <p className="connect-warning">
+              <UiIcon name="warning" size={18} />
+              <span>{tt('assistant.warning')}</span>
+            </p>
             <p>{tt('assistant.duration')}</p>
             <p>{tt('assistant.reconnect')}</p>
             <AccountNotice tt={tt} />

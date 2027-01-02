@@ -61,7 +61,7 @@ function Songs({
   return (
     <section className="cloud-library" aria-label={tt('cloud.songs')}>
       <h2>
-        {tt('cloud.songs')} {songs && <span>({songs.length})</span>}
+        {tt('cloud.songs')} {songs && <span className="cloud-count">{songs.length}</span>}
       </h2>
       {error ? (
         <CloudError error={error} tt={tt} />

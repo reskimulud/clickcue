@@ -219,7 +219,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     const trigger = button(page, 'Akun');
     await trigger.press('Enter');
     await button(page, 'Pustaka').press('Enter');
-    await expect(page.getByRole('heading', { name: 'Lagu di cloud (1)' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Lagu di cloud 1' })).toBeVisible();
     await expect(page.getByText('Sedang dibuka')).toBeVisible();
     const versions = button(page, 'Riwayat versi');
     if (info.project.use.hasTouch) await versions.tap();
@@ -292,6 +292,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
         await openAccount(page, id ? 'Pustaka' : 'Library', id);
         const rows = page.locator('.cloud-library tbody tr');
         await expect(rows).toHaveCount(15);
+        await expect(page.locator('.cloud-library .cloud-count')).toHaveText('15');
         await expect(rows.first()).toContainText(id ? 'Sedang dibuka' : 'Current');
         await expect(rows.nth(1)).toContainText(current.title);
         await expect(rows.nth(1).getByRole('button')).toHaveAccessibleDescription(
@@ -413,6 +414,8 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
     await confirm.click();
     await expect.poll(() => requests).toBe(1);
     await expect(confirm).toBeDisabled();
+    await expect(confirm).toHaveCSS('opacity', '1');
+    await expect(confirm).toHaveCSS('color', 'rgb(148, 163, 184)');
     await expect(detail.getByRole('status')).toHaveText('Loading…');
     await button(page, 'Cancel').click();
     await expect(openRow).toBeFocused();

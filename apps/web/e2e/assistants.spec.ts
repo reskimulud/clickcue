@@ -117,7 +117,7 @@ test('the connect route refuses framing, indexing and referrers', async ({ page 
 });
 
 if (enabled) {
-  test('@mobile @a11y OpenCode shows its verified domain and returns to the local app', async ({
+  test('@mobile @a11y OpenCode shows its requesting host and returns to the local app', async ({
     page,
     isMobile,
   }, info) => {
@@ -133,8 +133,13 @@ if (enabled) {
     await page.goto('/assistant/connect?' + params);
     if (isMobile) await page.locator('.lang-toggle select').selectOption('id');
     await expect(page.locator('.connect-identity strong')).toHaveText('opencode.ai');
+    await expect(page.locator('.connect-identity')).toContainText(
+      isMobile ? 'Domain yang meminta akses' : 'Requesting domain',
+    );
+    await expect(page.locator('.connect-identity')).not.toContainText(/Verified|terverifikasi/i);
     const local = page.locator('.connect-warning').filter({ hasText: '127.0.0.1:49152' });
     await expect(local).toContainText(isMobile ? 'aplikasi lokal' : 'local app');
+    await expect(local.locator('svg')).toBeVisible();
     const song = page.getByRole('checkbox', { name: 'Sound Check' });
     await expect(song).not.toBeChecked();
     if (isMobile) await song.tap();
@@ -164,6 +169,13 @@ if (enabled) {
         const speech = page.getByRole('checkbox', { name: id ? /Buat suara/ : /Generate speech/ });
         await expect(page.getByText('Setlist Helper')).toBeVisible();
         await expect(page.locator('.connect-identity strong')).toHaveText('arranger.example.test');
+        await expect(page.locator('.connect-identity')).toContainText(
+          id ? 'Domain yang meminta akses' : 'Requesting domain',
+        );
+        await expect(page.locator('.connect-identity')).not.toContainText(
+          /Verified|terverifikasi/i,
+        );
+        await expect(page.locator('.connect-warning svg')).toBeVisible();
         await expect(allow).toBeDisabled();
         await expect(first).not.toBeChecked();
         await expect(speech).toBeDisabled();
@@ -198,6 +210,14 @@ if (enabled) {
         await expect(page.locator('.assistant-list')).toContainText(
           id ? '3.800 dari 5.000' : '3,800 of 5,000',
         );
+        await expect(page.locator('.assistant-list dt')).toHaveText(
+          id ? ['Izin', 'Akses lagu', 'Kedaluwarsa'] : ['Permissions', 'Song access', 'Expires'],
+        );
+        const quota = page.locator('.assistant-list').getByRole('progressbar', {
+          name: id ? 'Kuota suara' : 'Speech quota',
+        });
+        await expect(quota).toHaveAttribute('max', '5000');
+        await expect(quota).toHaveAttribute('value', '3800');
         await scan(page, '.account-page');
         await info.attach('connections', {
           body: await page.locator('.assistant-list').screenshot(),
@@ -253,8 +273,10 @@ if (enabled) {
     await page.goto(connect);
     const login = button(page, 'Continue with Google');
     await expect(login).toBeDisabled();
+    await expect(page.locator('.account-notice li').first()).toBeHidden();
     await page.locator('summary').click();
     await expect(page.getByText(/cannot erase data/)).toBeVisible();
+    expect(await page.locator('.account-notice li').count()).toBeGreaterThanOrEqual(3);
     await page.getByRole('checkbox').check();
     await login.click();
     await expect(page).toHaveURL('https://accounts.google.com/select');
