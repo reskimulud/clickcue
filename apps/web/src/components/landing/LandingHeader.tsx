@@ -55,6 +55,7 @@ export default function LandingHeader({
               <path d="m3 6 5 5 5-5" />
             </svg>
             <LanguageSelect
+              compact
               locale={locale}
               label={t('studio.language', locale)}
               onChange={change}

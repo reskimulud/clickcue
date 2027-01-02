@@ -15,7 +15,12 @@ export default function SharedPageContent() {
     <main className="shared-page">
       <header>
         <Brand locale={locale} />
-        <LanguageToggle locale={locale} onChange={changeLocale} label={tt('shared.language')} />
+        <LanguageToggle
+          compact
+          locale={locale}
+          onChange={changeLocale}
+          label={tt('shared.language')}
+        />
       </header>
       {SharedSong ? (
         <SharedSong />

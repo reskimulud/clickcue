@@ -146,7 +146,7 @@ export default function AccountSettings(props: Props) {
                 ) : (
                   <button
                     type="button"
-                    className="btn subtle danger"
+                    className="btn danger"
                     onClick={() => void run('delete-user')}
                   >
                     {tt('account.confirm')}
@@ -156,7 +156,7 @@ export default function AccountSettings(props: Props) {
             ) : (
               <button
                 type="button"
-                className="btn subtle danger"
+                className="btn danger"
                 disabled={!!mode}
                 ref={deleteButton}
                 onClick={() => {

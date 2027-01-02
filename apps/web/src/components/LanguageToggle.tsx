@@ -25,7 +25,7 @@ export function LanguageSelect({ locale, onChange, label, compact }: LanguagePro
 
 export default function LanguageToggle(props: LanguageProps) {
   return (
-    <label className="lang-toggle">
+    <label className={props.compact ? 'lang-toggle compact' : 'lang-toggle'}>
       <span>{props.label}</span>
       <LanguageSelect {...props} />
     </label>

@@ -1,4 +1,5 @@
 import type { Locale } from '@/lib/i18n';
+import { formatDateTime } from '@/lib/format';
 import type { SyncStatus } from '@/lib/songSync';
 import { useId, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import type { Translate } from '../types';
@@ -68,11 +69,11 @@ export function Saved({ time, locale, tt }: { time: string; locale: Locale; tt: 
   if (!time) return null;
   const date = new Date(time);
   if (!Number.isFinite(date.getTime())) return null;
-  const saved = date.toLocaleString(locale === 'id' ? 'id-ID' : 'en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'medium',
-  });
-  return <time dateTime={date.toISOString()}>{tt('cloud.saved', saved)}</time>;
+  return (
+    <time dateTime={date.toISOString()} title={formatDateTime(date, locale, true)}>
+      {tt('cloud.saved', formatDateTime(date, locale))}
+    </time>
+  );
 }
 
 export function CloudError({ error, tt }: { error: SyncStatus; tt: Translate }) {

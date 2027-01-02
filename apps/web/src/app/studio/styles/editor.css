@@ -160,6 +160,9 @@
 }
 
 .editor-icon-btn:disabled {
-  opacity: 0.45;
+  border-color: var(--border);
+  background: var(--card-2);
+  color: var(--muted);
+  opacity: 1;
   cursor: not-allowed;
 }

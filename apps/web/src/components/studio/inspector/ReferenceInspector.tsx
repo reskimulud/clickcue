@@ -1,6 +1,7 @@
 import type { ReferenceTrack } from '@/lib/types';
 import type { Translate } from '../types';
-import { numberOr, MAX_REFERENCE_OFFSET } from '../controls';
+import { formatOffset, parseOffset } from '@/lib/format';
+import { useText } from '@/components/hooks/useText';
 import { UiIcon } from '../StudioIcons';
 import InfoTooltip from '../InfoTooltip';
 import { useLayoutEffect, useRef } from 'react';
@@ -25,6 +26,7 @@ export default function ReferenceInspector({
     snapReference,
     setSnapReference,
   } = tracks;
+  const { locale } = useText();
   const refConnected = Boolean(selectedRef && refFiles[selectedRef.sha256]);
   const selectedRefOffset = selectedRef?.offset ?? 0;
   const choose = useRef<HTMLButtonElement>(null);
@@ -61,7 +63,9 @@ export default function ReferenceInspector({
             </span>
             <div className="ref-file-text">
               <p className="ref-file-name">
-                <span>{selectedRef.name}</span>
+                <span className="ref-file-name-text" title={selectedRef.name}>
+                  {selectedRef.name}
+                </span>
                 <InfoTooltip
                   text={tt('inspector.reference-name', selectedRef.sha256.slice(0, 12))}
                   label={tt('tooltip.info')}
@@ -92,7 +96,7 @@ export default function ReferenceInspector({
             </button>
             <button
               type="button"
-              className="btn danger-soft small"
+              className="btn danger small"
               onClick={() => removeReference(selectedRef.sha256)}
             >
               <UiIcon name="trash" size={14} />
@@ -138,19 +142,21 @@ export default function ReferenceInspector({
               </button>
               <span className="offset-input-wrap">
                 <input
-                  key={`${selectedRef.sha256}:${selectedRefOffset}`}
-                  type="number"
-                  min={-MAX_REFERENCE_OFFSET}
-                  max={MAX_REFERENCE_OFFSET}
-                  step={0.01}
-                  defaultValue={Number(selectedRefOffset.toFixed(3))}
+                  key={`${selectedRef.sha256}:${selectedRefOffset}:${locale}`}
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  defaultValue={formatOffset(selectedRefOffset, locale)}
                   aria-label={tt('inspector.offset-label')}
-                  onBlur={(event) =>
-                    setReferenceOffset(
-                      selectedRef.sha256,
-                      numberOr(event.target.value, selectedRefOffset),
-                    )
-                  }
+                  onBlur={(event) => {
+                    const parsed = parseOffset(event.target.value);
+                    if (parsed === null) {
+                      event.target.value = formatOffset(selectedRefOffset, locale);
+                      return;
+                    }
+                    setReferenceOffset(selectedRef.sha256, parsed);
+                    event.target.value = formatOffset(parsed, locale);
+                  }}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') event.currentTarget.blur();
                   }}

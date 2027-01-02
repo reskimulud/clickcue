@@ -42,6 +42,12 @@
   border: 0;
   background: transparent;
 }
+.transport .history-controls button:disabled,
+.transport .editor-icon-btn:disabled {
+  color: var(--muted);
+  opacity: 1;
+  cursor: not-allowed;
+}
 .transport .history-controls button:enabled:hover,
 .cue-clear:enabled:hover {
   background: var(--surface);
@@ -50,7 +56,9 @@
   font-size: 20px;
 }
 .cue-clear:disabled {
-  opacity: 0.45;
+  color: var(--muted);
+  opacity: 1;
+  cursor: not-allowed;
 }
 .playback-controls {
   display: grid;

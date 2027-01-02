@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useText } from '@/components/hooks/useText';
 import { changeAccount, googleUrl } from '@/lib/accounts';
 import { answer, loadRequest, errorKey, speechLimit, type ConsentRequest } from '@/lib/assistants';
+import { formatNumber } from '@/lib/format';
 import AccountNotice from '@/components/studio/account/AccountNotice';
 
 export default function ConnectRequest() {
@@ -216,7 +217,7 @@ function Consent({ request }: { request: ConsentRequest }) {
                           {tt('assistant.speech')}
                         </label>
                         <p id="speech-info">
-                          {tt('assistant.budget', speechLimit.toLocaleString(locale))}
+                          {tt('assistant.budget', formatNumber(speechLimit, locale))}
                         </p>
                       </>
                     )}

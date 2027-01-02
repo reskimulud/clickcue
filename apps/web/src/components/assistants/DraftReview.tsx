@@ -3,6 +3,7 @@ import { reviewDrafts, type Review } from '@/lib/draftReview';
 import { LinkChanged } from '@/lib/syncStore';
 import { ProjectChanged } from '@/lib/storage';
 import type { Locale } from '@/lib/i18n';
+import { formatDateTime } from '@/lib/format';
 import type { StudioProject } from '../studio/hooks/useProject';
 import type { Translate } from '../studio/types';
 import SongDiff from './SongDiff';
@@ -107,15 +108,9 @@ export default function DraftReview({ state, owner, locale, tt }: Props) {
               <bdi>{row.name || row.host}</bdi>
             </h3>
             <bdi className="draft-host">{row.host}</bdi>
-            <p className="draft-meta">
+            <p className="draft-meta" title={formatDateTime(row.expires, locale, true)}>
               {tt('draft.version', row.version.slice(0, 8))} ·{' '}
-              {tt(
-                'draft.expires',
-                new Date(row.expires).toLocaleString(locale, {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                }),
-              )}
+              {tt('draft.expires', formatDateTime(row.expires, locale))}
             </p>
             {row.status === 'ready' ? (
               <SongDiff row={row} audio={row.audio} tt={tt} />
@@ -125,7 +120,7 @@ export default function DraftReview({ state, owner, locale, tt }: Props) {
             <div className="draft-actions">
               <button
                 type="button"
-                className="btn subtle danger"
+                className="btn danger"
                 disabled={busy}
                 onClick={() => void act(row)}
               >

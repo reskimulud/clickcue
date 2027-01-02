@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
+import { useText } from '@/components/hooks/useText';
+import { intlLocale } from '@/lib/format';
 import type { Preflight } from '../hooks/usePreflight';
 import type { Playback } from '../hooks/usePlayback';
 import type { Translate } from '../types';
 
 type Props = { data: Preflight; playback: Playback; tt: Translate };
 function Diagnostics({ data, playback, tt }: Props) {
+  const { locale } = useText();
   const { result } = playback.checks;
   return (
     <details className="diagnostics">
@@ -13,7 +16,10 @@ function Diagnostics({ data, playback, tt }: Props) {
         {[
           ['network', tt(data.online ? 'check.online' : 'check.offline')],
           ['rate', result.rate ? result.rate + ' Hz' : '—'],
-          ['time', result.last ? new Date(result.last).toLocaleTimeString() : '—'],
+          [
+            'time',
+            result.last ? new Date(result.last).toLocaleTimeString(intlLocale(locale)) : '—',
+          ],
           ['decoded', result.report?.checked ?? '—'],
           ['broken', result.report ? data.brokenCues.length + data.brokenFiles.length : '—'],
           ['shell', tt('check.' + data.offline.shell)],

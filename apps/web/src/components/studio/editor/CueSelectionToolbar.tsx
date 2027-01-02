@@ -32,7 +32,7 @@ export function CueActions({
           <button
             key={action}
             type="button"
-            className={action === 'delete' ? 'btn danger-soft small' : 'btn subtle small'}
+            className={action === 'delete' ? 'btn danger small' : 'btn subtle small'}
             aria-label={accessible}
             aria-keyshortcuts={ariaShortcut(action)}
             title={hint + ' (' + shortcutHint(action, mac) + ')'}

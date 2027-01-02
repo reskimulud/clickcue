@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useText } from '@/components/hooks/useText';
+import { formatNumber } from '@/lib/format';
 import { connections, disconnect, errorKey, speechLimit, type Connection } from '@/lib/assistants';
 
 export default function ConnectedAssistants({ owner }: { owner: string }) {
-  const { tt, locale, date } = useText();
+  const { tt, locale, date, fullDate } = useText();
   const heading = useRef<HTMLHeadingElement>(null);
   const [rows, setRows] = useState<Connection[]>();
   const [removed, setRemoved] = useState('');
@@ -85,15 +86,17 @@ export default function ConnectedAssistants({ owner }: { owner: string }) {
                     <p>
                       {tt(
                         'assistant.remaining',
-                        Math.max(0, speechLimit - characters).toLocaleString(locale),
-                        speechLimit.toLocaleString(locale),
+                        formatNumber(Math.max(0, speechLimit - characters), locale),
+                        formatNumber(speechLimit, locale),
                       )}
                     </p>
                   )}
-                  <time dateTime={expiresAt}>{tt('assistant.until', date(expiresAt))}</time>
+                  <time dateTime={expiresAt} title={fullDate(expiresAt)}>
+                    {tt('assistant.until', date(expiresAt))}
+                  </time>
                   <button
                     type="button"
-                    className="btn subtle danger"
+                    className="btn danger"
                     aria-label={tt('assistant.disconnectName', host)}
                     disabled={busy}
                     onClick={() => void remove(id, host)}

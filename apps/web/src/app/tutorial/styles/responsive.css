@@ -3,8 +3,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .guide-side,
-  .guide-home,
-  .guide-header .lang-toggle > span {
+  .guide-home {
     display: none;
   }
   .guide .guide-menu {
