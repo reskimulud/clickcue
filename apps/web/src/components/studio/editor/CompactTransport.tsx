@@ -8,7 +8,7 @@ import type { Cues } from '../hooks/useCues';
 import type { StudioLayoutKind } from '../hooks/useStudioLayout';
 import { Dropdown } from '../StudioMenu';
 import LanguageSelect from '@/components/LanguageToggle';
-import { UiIcon } from '../StudioIcons';
+import { PlaybackIcon, UiIcon } from '../StudioIcons';
 import { useCommands } from './EditorCommands';
 import HistoryButtons from './HistoryButtons';
 import RehearsalControls from './RehearsalControls';
@@ -50,15 +50,7 @@ export default function CompactTransport({
           onClick={toggleEditorPlayback}
           disabled={!playing && (song.sections.length === 0 || rendering !== null)}
         >
-          {playing ? (
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor">
-              <rect x="7" y="7" width="10" height="10" rx="2" />
-            </svg>
-          ) : (
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor">
-              <path d="M8 5.5v13l11-6.5z" />
-            </svg>
-          )}
+          <PlaybackIcon playing={playing} />
           <span>{tt(playing ? 'transport.stop' : 'transport.play')}</span>
         </button>
         <div className="compact-time">

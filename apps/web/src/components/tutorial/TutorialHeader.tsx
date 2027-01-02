@@ -33,6 +33,7 @@ export default function TutorialHeader({
         <span>{menu}</span>
       </button>
       <LanguageToggle
+        compact
         locale={locale}
         label={t('studio.language', locale)}
         onChange={changeLocale}

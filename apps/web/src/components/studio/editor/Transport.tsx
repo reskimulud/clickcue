@@ -5,7 +5,7 @@ import type { Song } from '@/lib/types';
 import { formatTime, type Timeline } from '@/lib/timeline';
 import type { Translate } from '../types';
 import { rangeFill } from '../controls';
-import { UiIcon } from '../StudioIcons';
+import { PlaybackIcon, UiIcon } from '../StudioIcons';
 import FileMenu from './FileMenu';
 import CueSelectionToolbar from './CueSelectionToolbar';
 import type { EditorState } from '../hooks/useEditor';
@@ -72,33 +72,8 @@ export default function Transport({
           onClick={toggleEditorPlayback}
           disabled={!playing && (song.sections.length === 0 || rendering !== null)}
         >
-          {playing ? (
-            <>
-              <svg
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                aria-hidden="true"
-                fill="currentColor"
-              >
-                <rect x="7" y="7" width="10" height="10" rx="2" />
-              </svg>
-              <span>{tt('transport.stop')}</span>
-            </>
-          ) : (
-            <>
-              <svg
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                aria-hidden="true"
-                fill="currentColor"
-              >
-                <path d="M8 5.5v13l11-6.5z" />
-              </svg>
-              <span>{tt('transport.play')}</span>
-            </>
-          )}
+          <PlaybackIcon playing={playing} />
+          <span>{tt(playing ? 'transport.stop' : 'transport.play')}</span>
         </button>
         <span className="transport-time" aria-live="off">
           {formatTime(playhead)} / {formatTime(timeline.duration)}

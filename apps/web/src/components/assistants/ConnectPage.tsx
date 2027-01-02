@@ -15,7 +15,12 @@ export default function ConnectPage() {
     <main className="connect-page">
       <header>
         <Brand locale={locale} />
-        <LanguageToggle locale={locale} onChange={changeLocale} label={tt('shared.language')} />
+        <LanguageToggle
+          compact
+          locale={locale}
+          onChange={changeLocale}
+          label={tt('shared.language')}
+        />
       </header>
       {ConnectRequest ? (
         <ConnectRequest />

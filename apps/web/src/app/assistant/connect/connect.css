@@ -76,7 +76,7 @@
 }
 .connect-page summary {
   cursor: pointer;
-  color: var(--primary-text);
+  color: var(--fg);
   padding-block: 10px;
   font-weight: 600;
 }
@@ -118,7 +118,7 @@
 .connect-page legend span {
   font-size: 14px;
   font-weight: 500;
-  color: #f9a8d4;
+  color: var(--muted);
   margin-left: 4px;
 }
 .connect-page label:not(.lang-toggle) {
@@ -143,8 +143,8 @@
   margin-top: 6px;
 }
 .connect-songs label:has(input:checked) {
-  border-color: var(--primary);
-  background: rgb(236 72 153 / 9%);
+  border-color: var(--accent);
+  background: rgb(37 99 235 / 10%);
 }
 .connect-options label:has(input:disabled) {
   color: var(--muted);
@@ -169,7 +169,7 @@
 }
 .connect-card [role='alert'] {
   margin-top: 12px;
-  color: #fde4a3;
+  color: var(--danger);
 }
 @media (max-width: 780px) {
   .connect-layout {
@@ -177,9 +177,6 @@
     max-width: 540px;
     margin-inline: auto;
     gap: 20px;
-  }
-  .connect-page .lang-toggle span {
-    display: none;
   }
   .connect-info {
     gap: 12px;

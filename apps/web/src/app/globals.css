@@ -48,11 +48,6 @@
   transform: translateY(1px);
 }
 
-.btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 .btn.primary {
   background: var(--primary);
   color: var(--on-primary);
@@ -80,10 +75,20 @@
 .btn.danger {
   color: #fca5a5;
   border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.08);
 }
 
 .btn.danger:hover:not(:disabled) {
-  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.42);
+  background: rgba(248, 113, 113, 0.14);
+}
+
+.btn:disabled {
+  background: var(--card-2);
+  border-color: var(--border-strong);
+  color: var(--muted);
+  opacity: 1;
+  cursor: not-allowed;
 }
 
 .btn.big {
@@ -127,7 +132,7 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--primary-text);
+  color: var(--muted);
 }
 
 .hint {
@@ -162,6 +167,20 @@
   color: var(--muted);
 }
 
+.lang-toggle.compact {
+  gap: 0;
+  padding: 0 6px;
+}
+
+.lang-toggle.compact > span {
+  display: none;
+}
+
+.lang-toggle.compact select {
+  min-width: 32px;
+  padding: 0 18px 0 6px;
+}
+
 .lang-toggle select {
   width: auto;
   min-height: 0;
@@ -186,6 +205,18 @@
   outline-offset: 2px;
   border: none;
   box-shadow: none;
+}
+
+@media (pointer: coarse), (max-width: 900px) {
+  .lang-toggle.compact {
+    min-width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+
+  .lang-toggle.compact select {
+    min-width: 44px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

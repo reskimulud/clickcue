@@ -1,4 +1,15 @@
-import { test, expect, button, openDemo, studio, addTracks, demo, setLocale } from './fixtures';
+import {
+  test,
+  expect,
+  button,
+  openDemo,
+  studio,
+  addTracks,
+  demo,
+  pick,
+  pulse,
+  setLocale,
+} from './fixtures';
 import { buildMcue } from '../src/lib/mcue';
 
 test('the desktop mixer and Inspector leave all remaining width to the timeline', async ({
@@ -62,7 +73,32 @@ test('desktop controls leave space around playback, mixer meters and reference a
   const add = page.locator('.track-heads .ref-add-btn');
   await expect(add).toHaveAccessibleName('+ Add reference');
   await expect(page.locator('.ref-group-head button')).toHaveCount(0);
-  await addTracks(page, 1);
+  const undo = button(page, 'Undo');
+  await expect(undo).toBeDisabled();
+  await expect(undo).toHaveCSS('color', 'rgb(148, 163, 184)');
+  await expect(undo).toHaveCSS('opacity', '1');
+  const fileName = 'clickcue-stage-drums-alternate-reference-recording-2027.wav';
+  await pick(page, '+ Add reference', {
+    buffer: pulse(0).buffer,
+    name: fileName,
+    mimeType: 'audio/wav',
+  });
+  await expect(page.locator('.ref-block canvas')).toHaveCount(1);
+  const refName = page.locator('.ref-file-name-text');
+  await expect(refName).toHaveText(fileName);
+  await expect(refName).toHaveAttribute('title', fileName);
+  expect(
+    await refName.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const card = el.closest('.ref-file-card')!;
+      return {
+        lines: [style.whiteSpace, style.overflow, style.textOverflow],
+        fits: el.getBoundingClientRect().right <= card.getBoundingClientRect().right,
+      };
+    }),
+  ).toEqual({ lines: ['nowrap', 'hidden', 'ellipsis'], fits: true });
+  await expect(page.locator('.studio-header .lang-toggle')).toHaveClass(/\bcompact\b/);
+  await expect(page.locator('.studio-header .lang-toggle > span')).toBeHidden();
   await expect(page.locator('.studio-tabs button').first()).toHaveCSS('height', '32px');
   await expect(page.locator('.song-title input')).toHaveCSS('height', '40px');
   await expect(page.locator('.studio-help')).toHaveCSS('height', '34px');
@@ -108,8 +144,21 @@ test('desktop controls leave space around playback, mixer meters and reference a
       expect(await group.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     }
   }
+  await expect(page.locator('.ref-file-actions .btn.danger')).toBeVisible();
+  const offset = page.locator('.offset-row input');
   await page.locator('.offset-row button').first().press('Enter');
-  await expect(page.locator('.offset-row input')).toHaveValue('-0.01');
+  await expect(offset).toHaveValue('-0,01');
+  await offset.fill('tidak valid');
+  await offset.press('Enter');
+  await expect(offset).toHaveValue('-0,01');
+  await offset.fill('0,25');
+  await offset.press('Enter');
+  await expect(offset).toHaveValue('0,25');
+  await setLocale(page, 'en');
+  await expect(offset).toHaveValue('0.25');
+  await offset.fill('9999');
+  await offset.press('Enter');
+  await expect(offset).toHaveValue('3600');
 });
 
 test.describe('wide touch screens', () => {

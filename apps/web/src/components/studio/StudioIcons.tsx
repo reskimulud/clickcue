@@ -51,6 +51,18 @@ export function SpeakerIcon({ muted }: { muted: boolean }) {
   );
 }
 
+export function PlaybackIcon({ playing, size = 18 }: { playing: boolean; size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="currentColor">
+      {playing ? (
+        <rect x="7" y="7" width="10" height="10" rx="2" />
+      ) : (
+        <path d="M8 5.5v13l11-6.5z" />
+      )}
+    </svg>
+  );
+}
+
 export type UiIconName =
   | 'cut'
   | 'paste'

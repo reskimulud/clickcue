@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { UiIcon } from './StudioIcons';
 
 type TooltipPos = { left: number; top: number; up: boolean };
 
@@ -58,21 +59,7 @@ export default function InfoTooltip({ text, label }: { text: string; label: stri
         onFocus={show}
         onBlur={hide}
       >
-        <svg
-          viewBox="0 0 24 24"
-          width="15"
-          height="15"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 11v5.5" />
-          <path d="M12 7.4h.01" />
-        </svg>
+        <UiIcon name="info" size={15} />
       </button>
       {pos ? (
         <span

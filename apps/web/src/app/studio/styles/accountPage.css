@@ -40,8 +40,7 @@ html:has(.account-page[open]) {
   min-width: 44px;
   min-height: 44px;
 }
-.account-header .primary span:last-child,
-.account-header .lang-toggle span {
+.account-header .primary span:last-child {
   display: none;
 }
 .account-header .lang-toggle,

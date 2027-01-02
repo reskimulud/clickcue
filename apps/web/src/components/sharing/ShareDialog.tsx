@@ -35,7 +35,7 @@ export default function ShareButton({ sync }: { sync: StudioSync }) {
 }
 
 function ShareDialog({ sync, close }: { sync: StudioSync; close: () => void }) {
-  const { tt, date } = useText();
+  const { tt, date, fullDate } = useText();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -191,10 +191,12 @@ function ShareDialog({ sync, close }: { sync: StudioSync; close: () => void }) {
           <ul className="snapshot-links">
             {links.map(({ id, createdAt, expiresAt }) => (
               <li key={id}>
-                <span>{tt('share.dates', date(createdAt), date(expiresAt))}</span>
+                <span title={tt('share.dates', fullDate(createdAt), fullDate(expiresAt))}>
+                  {tt('share.dates', date(createdAt), date(expiresAt))}
+                </span>
                 <button
                   type="button"
-                  className="btn subtle danger"
+                  className="btn danger"
                   disabled={busy}
                   aria-label={tt('share.revoke-label', date(createdAt))}
                   onClick={() => revoke(id)}

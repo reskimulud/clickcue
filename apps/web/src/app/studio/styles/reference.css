@@ -68,6 +68,7 @@
 
 .ref-file-text {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 3px;
   min-width: 0;
@@ -77,11 +78,18 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  min-width: 0;
   color: var(--fg);
   font-size: 13px;
   font-weight: 700;
   line-height: 1.35;
-  overflow-wrap: anywhere;
+}
+
+.ref-file-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ref-file-meta {
@@ -106,17 +114,6 @@
 
 .ref-file-actions .ref-connect-btn {
   grid-column: 1 / -1;
-}
-
-.btn.danger-soft {
-  border: 1px solid rgba(248, 113, 113, 0.28);
-  background: rgba(248, 113, 113, 0.08);
-  color: #fca5a5;
-}
-
-.btn.danger-soft:hover:not(:disabled) {
-  border-color: rgba(248, 113, 113, 0.42);
-  background: rgba(248, 113, 113, 0.14);
 }
 
 .ref-file-empty > .btn {
@@ -188,14 +185,6 @@
   font-size: 13.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-
-.offset-input-wrap input::-webkit-outer-spin-button,
-.offset-input-wrap input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
 }
 
 .offset-input-wrap input:hover,
@@ -225,6 +214,11 @@
 .inspector-empty-hint .info-tip,
 .ref-file-name .info-tip {
   margin-top: 1px;
+}
+
+.ref-file-name .info-tip {
+  flex: none;
+  margin-top: 0;
 }
 
 .check-row {

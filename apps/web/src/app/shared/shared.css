@@ -134,7 +134,4 @@
     width: 100%;
     gap: 10px;
   }
-  .shared-page .lang-toggle span {
-    display: none;
-  }
 }

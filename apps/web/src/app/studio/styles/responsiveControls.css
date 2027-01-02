@@ -138,7 +138,9 @@
 }
 
 .selection-bar button:disabled {
-  opacity: 0.4;
+  color: var(--muted);
+  opacity: 1;
+  cursor: not-allowed;
 }
 
 .selection-bar .editor-icon-btn {

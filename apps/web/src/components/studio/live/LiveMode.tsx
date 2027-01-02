@@ -13,6 +13,7 @@ import { formatTime, type Timeline } from '@/lib/timeline';
 import type { Translate } from '../types';
 import type { Cues } from '../hooks/useCues';
 import type { Playback } from '../hooks/usePlayback';
+import { PlaybackIcon } from '../StudioIcons';
 
 export default function LiveMode({
   song,
@@ -138,15 +139,7 @@ export default function LiveMode({
             </button>
             {playing ? (
               <button type="button" className="btn primary live-main" onClick={stopPlayback}>
-                <svg
-                  viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
-                  aria-hidden="true"
-                  fill="currentColor"
-                >
-                  <rect x="7" y="7" width="10" height="10" rx="2" />
-                </svg>
+                <PlaybackIcon playing size={20} />
                 {tt('transport.stop')}
               </button>
             ) : (
@@ -155,15 +148,7 @@ export default function LiveMode({
                 className="btn primary live-main"
                 onClick={() => void startPlayback(selectedSectionIndex)}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
-                  aria-hidden="true"
-                  fill="currentColor"
-                >
-                  <path d="M8 5.5v13l11-6.5z" />
-                </svg>
+                <PlaybackIcon playing={false} size={20} />
                 {tt(playback.status === 'interrupted' ? 'check.resume' : 'live.start')}
               </button>
             )}

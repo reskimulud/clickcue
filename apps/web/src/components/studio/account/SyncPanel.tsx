@@ -121,7 +121,7 @@ export default function SyncPanel({ sync, status, title, tt, children, initially
                     key={action}
                     data-mode={action}
                     type="button"
-                    className={'btn subtle' + (action === 'delete' ? ' danger' : '')}
+                    className={action === 'delete' ? 'btn danger' : 'btn subtle'}
                     disabled={busy}
                     onClick={() => {
                       previous.current = action;
@@ -148,7 +148,7 @@ export default function SyncPanel({ sync, status, title, tt, children, initially
                 </button>
                 <button
                   type="button"
-                  className={'btn ' + (mode === 'delete' ? 'subtle danger' : 'primary')}
+                  className={mode === 'delete' ? 'btn danger' : 'btn primary'}
                   disabled={busy || (mode === 'delete' && removed)}
                   onClick={() => void confirm(mode)}
                 >

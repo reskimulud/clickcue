@@ -76,9 +76,6 @@
   min-width: 44px;
   min-height: 44px;
 }
-.studio-header .lang-toggle > span {
-  display: none;
-}
 .studio-header .lang-toggle,
 .studio-header select {
   height: 44px;

@@ -44,7 +44,7 @@ export default function SharedSong() {
 
 function Version({ code, retry }: { code: string; retry: () => void }) {
   const router = useRouter();
-  const { tt, date } = useText();
+  const { tt, date, fullDate } = useText();
   const [shared, setShared] = useState<Shared>();
   const [failure, setFailure] = useState('');
   const [local, setLocal] = useState<Local | 'unknown'>();
@@ -198,7 +198,9 @@ function Version({ code, retry }: { code: string; retry: () => void }) {
         </button>
         <p role="status">{notice && tt(notice)}</p>
         <p>{tt('shared.file-hint')}</p>
-        <time dateTime={shared.expiresAt}>{tt('shared.until', date(shared.expiresAt))}</time>
+        <time dateTime={shared.expiresAt} title={fullDate(shared.expiresAt)}>
+          {tt('shared.until', date(shared.expiresAt))}
+        </time>
       </aside>
       <SongSummary content={shared.content} tt={tt} />
     </div>
