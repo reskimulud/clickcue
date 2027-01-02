@@ -2,6 +2,7 @@ import * as drafts from '../content/i18n/drafts';
 import * as assistants from '../content/i18n/assistants';
 import * as sharing from '../content/i18n/sharing';
 import * as account from '../content/i18n/account';
+import * as accountSettings from '../content/i18n/accountSettings';
 import * as midi from '../content/i18n/midi';
 import * as rehearsal from '../content/i18n/rehearsal';
 import * as editorCommands from '../content/i18n/editorCommands';
@@ -29,6 +30,7 @@ const LANGUAGE_NAMES: Record<Locale, string> = {
 export const translations = {
   en: {
     ...account.en,
+    ...accountSettings.en,
     ...sharing.en,
     ...assistants.en,
     ...drafts.en,
@@ -46,6 +48,7 @@ export const translations = {
   },
   id: {
     ...account.id,
+    ...accountSettings.id,
     ...sharing.id,
     ...assistants.id,
     ...drafts.id,

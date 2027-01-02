@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useText } from '@/components/hooks/useText';
 import { formatNumber } from '@/lib/format';
 import { connections, disconnect, errorKey, speechLimit, type Connection } from '@/lib/assistants';
+import { UiIcon } from '../studio/StudioIcons';
 
 export default function ConnectedAssistants({ owner }: { owner: string }) {
   const { tt, locale, date, fullDate } = useText();
@@ -54,6 +55,7 @@ export default function ConnectedAssistants({ owner }: { owner: string }) {
     <section className="assistant-list">
       <h2 ref={heading} tabIndex={-1}>
         {tt('assistant.list')}
+        {rows && <span className="count-badge assistant-count">{rows.length}</span>}
       </h2>
       <div role="status">
         {busy ? tt('account.busy') : removed && tt('assistant.disconnected', removed)}
@@ -74,23 +76,31 @@ export default function ConnectedAssistants({ owner }: { owner: string }) {
           <ul>
             {rows.map(({ id, client, name, songs, drafts, speech, characters, expiresAt }) => {
               const host = new URL(client).host;
+              const label = name || host;
+              const initial = label.trim().slice(0, 1).toUpperCase() || '?';
               const remaining = Math.min(speechLimit, Math.max(0, speechLimit - characters));
               return (
                 <li key={id} className="assistant-card">
                   <div className="assistant-card-head">
-                    <div className="assistant-card-title">
-                      <h3>
-                        <bdi>{name || host}</bdi>
-                      </h3>
-                      <strong dir="ltr">{host}</strong>
+                    <div className="assistant-card-identity">
+                      <span className="assistant-tile" aria-hidden="true">
+                        {initial}
+                      </span>
+                      <div className="assistant-card-title">
+                        <h3>
+                          <bdi>{label}</bdi>
+                        </h3>
+                        <strong dir="ltr">{host}</strong>
+                      </div>
                     </div>
                     <button
                       type="button"
-                      className="btn danger"
+                      className="btn danger assistant-disconnect"
                       aria-label={tt('assistant.disconnectName', host)}
                       disabled={busy}
                       onClick={() => void remove(id, host)}
                     >
+                      <UiIcon name="disconnect" size={16} />
                       {tt('assistant.disconnect')}
                     </button>
                   </div>
@@ -101,7 +111,19 @@ export default function ConnectedAssistants({ owner }: { owner: string }) {
                     </div>
                     <div>
                       <dt>{tt('assistant.songAccess')}</dt>
-                      <dd>{songs.length ? songs.join(', ') : tt('assistant.removed')}</dd>
+                      <dd>
+                        {songs.length ? (
+                          <span className="assistant-songs">
+                            {songs.map((song) => (
+                              <span key={song} className="assistant-song">
+                                {song}
+                              </span>
+                            ))}
+                          </span>
+                        ) : (
+                          tt('assistant.removed')
+                        )}
+                      </dd>
                     </div>
                     <div>
                       <dt>{tt('assistant.expires')}</dt>
@@ -114,13 +136,16 @@ export default function ConnectedAssistants({ owner }: { owner: string }) {
                   </dl>
                   {speech && (
                     <div className="assistant-quota">
-                      <p>
-                        {tt(
-                          'assistant.remaining',
-                          formatNumber(remaining, locale),
-                          formatNumber(speechLimit, locale),
-                        )}
-                      </p>
+                      <div className="assistant-quota-row">
+                        <span>{tt('assistant.remainingLabel')}</span>
+                        <span>
+                          {tt(
+                            'assistant.remainingCount',
+                            formatNumber(remaining, locale),
+                            formatNumber(speechLimit, locale),
+                          )}
+                        </span>
+                      </div>
                       <progress
                         max={speechLimit}
                         value={remaining}
@@ -132,8 +157,13 @@ export default function ConnectedAssistants({ owner }: { owner: string }) {
               );
             })}
           </ul>
-          <p>{tt('assistant.manage')}</p>
-          <p>{tt('assistant.privacy')}</p>
+          <div className="assistant-info">
+            <UiIcon name="info" size={20} />
+            <div>
+              <p className="assistant-info-title">{tt('assistant.manage')}</p>
+              <p>{tt('assistant.privacy')}</p>
+            </div>
+          </div>
         </>
       )}
     </section>

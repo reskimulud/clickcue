@@ -168,6 +168,7 @@ if (enabled) {
         const draft = page.getByRole('checkbox', { name: id ? /Kirim draf/ : /Send drafts/ });
         const speech = page.getByRole('checkbox', { name: id ? /Buat suara/ : /Generate speech/ });
         await expect(page.getByText('Setlist Helper')).toBeVisible();
+        await expect(page.locator('.connect-owner-avatar')).toHaveText('A');
         await expect(page.locator('.connect-identity strong')).toHaveText('arranger.example.test');
         await expect(page.locator('.connect-identity')).toContainText(
           id ? 'Domain yang meminta akses' : 'Requesting domain',
@@ -208,8 +209,11 @@ if (enabled) {
         };
         await manage();
         await expect(page.locator('.assistant-list')).toContainText(
-          id ? '3.800 dari 5.000' : '3,800 of 5,000',
+          id ? '3.800 / 5.000' : '3,800 / 5,000',
         );
+        await expect(page.locator('.assistant-list .assistant-tile')).toHaveText('S');
+        await expect(page.locator('.assistant-list .assistant-info')).toBeVisible();
+        await expect(page.locator('.assistant-list .assistant-info svg')).toBeVisible();
         await expect(page.locator('.assistant-list dt')).toHaveText(
           id ? ['Izin', 'Akses lagu', 'Kedaluwarsa'] : ['Permissions', 'Song access', 'Expires'],
         );

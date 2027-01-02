@@ -63,6 +63,29 @@ export function PlaybackIcon({ playing, size = 18 }: { playing: boolean; size?: 
   );
 }
 
+export function GoogleIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
+      <path
+        fill="#4285f4"
+        d="M21.6 12.23c0-.71-.06-1.4-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.5h3.24c1.9-1.75 2.98-4.32 2.98-7.35Z"
+      />
+      <path
+        fill="#34a853"
+        d="M12 22c2.7 0 4.97-.9 6.62-2.42l-3.24-2.5c-.9.6-2.05.96-3.38.96-2.6 0-4.8-1.76-5.59-4.12H3.07v2.59A10 10 0 0 0 12 22Z"
+      />
+      <path
+        fill="#fbbc05"
+        d="M6.41 13.92a6 6 0 0 1 0-3.84V7.49H3.07a10 10 0 0 0 0 9.02l3.34-2.59Z"
+      />
+      <path
+        fill="#ea4335"
+        d="M12 5.96c1.47 0 2.79.5 3.83 1.5l2.87-2.87A9.64 9.64 0 0 0 12 2 10 10 0 0 0 3.07 7.49l3.34 2.59C7.2 7.72 9.4 5.96 12 5.96Z"
+      />
+    </svg>
+  );
+}
+
 export type UiIconName =
   | 'cut'
   | 'paste'
@@ -84,7 +107,10 @@ export type UiIconName =
   | 'sliders'
   | 'tools'
   | 'logout'
-  | 'warning';
+  | 'warning'
+  | 'shield'
+  | 'external'
+  | 'disconnect';
 
 export function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number }) {
   return (
@@ -194,6 +220,19 @@ export function UiIcon({ name, size = 14 }: { name: UiIconName; size?: number })
           <path d="M12 3 2.7 20h18.6z" />
           <path d="M12 9v5" />
           <path d="M12 17h.01" />
+        </>
+      ) : name === 'shield' ? (
+        <path d="M12 3 4 6v5.5c0 4.6 3.3 8 8 9.5 4.7-1.5 8-4.9 8-9.5V6z" />
+      ) : name === 'external' ? (
+        <>
+          <path d="M14 4h6v6M20 4l-9 9" />
+          <path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5" />
+        </>
+      ) : name === 'disconnect' ? (
+        <>
+          <path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0z" />
+          <path d="M12 16v5" />
+          <path d="M3.5 3.5l17 17" />
         </>
       ) : (
         <>

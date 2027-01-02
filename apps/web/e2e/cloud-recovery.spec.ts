@@ -293,6 +293,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
         const rows = page.locator('.cloud-library tbody tr');
         await expect(rows).toHaveCount(15);
         await expect(page.locator('.cloud-library .cloud-count')).toHaveText('15');
+        await expect(rows.first().locator('.cloud-song-name svg')).toBeVisible();
         await expect(rows.first()).toContainText(id ? 'Sedang dibuka' : 'Current');
         await expect(rows.nth(1)).toContainText(current.title);
         await expect(rows.nth(1).getByRole('button')).toHaveAccessibleDescription(
@@ -315,6 +316,7 @@ if (process.env.ACCOUNT_API_ORIGIN && process.env.STUDIO_SYNC === 'true') {
           .analyze();
         expect(scan.violations.map((v) => v.id)).toEqual([]);
         const last = rows.last().getByRole('button');
+        await expect(last.locator('svg')).toBeVisible();
         for (const width of [1920, 1366, 920, 768, 390, 320]) {
           await page.setViewportSize({ width, height: 768 });
           await last.focus();

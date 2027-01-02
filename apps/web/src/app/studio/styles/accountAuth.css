@@ -1,0 +1,115 @@
+.account-page:not(:has(.account-nav)) .account-scroll {
+  display: flex;
+  background:
+    radial-gradient(460px 340px at 50% 46%, rgb(236 72 153 / 13%), transparent 72%),
+    radial-gradient(560px 420px at 50% 48%, rgb(37 99 235 / 10%), transparent 74%), var(--bg-deep);
+}
+.account-page:not(:has(.account-nav)) .account-content {
+  width: min(100%, 500px);
+  gap: 16px;
+  padding: clamp(22px, 4vw, 34px);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  background: var(--card-surface);
+  box-shadow: var(--shadow);
+}
+.account-page:not(:has(.account-nav)) .account-heading {
+  display: grid;
+  gap: 6px;
+  text-align: center;
+}
+.account-page:not(:has(.account-nav)) .account-content h1 {
+  margin: 0;
+  font-size: 26px;
+}
+.account-auth-logo {
+  display: block;
+  margin: 0 auto;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  box-shadow:
+    0 0 32px rgba(236, 72, 153, 0.32),
+    inset 0 0 0 1px #334155;
+}
+.account-auth-card .account-status:not(:empty),
+.account-auth-card fieldset > p[role='status'] {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 600;
+}
+.account-auth-card .account-status:not(:empty)::before,
+.account-auth-card fieldset > p[role='status']::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.account-auth-card fieldset {
+  gap: 14px;
+}
+.account-auth-card .account-consent-lead {
+  margin: 0;
+  text-align: center;
+  color: #cbd5e1;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.account-auth-card .account-consent {
+  margin-top: 2px;
+}
+.account-auth-card .btn.primary {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 2px;
+}
+.account-local {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 6px;
+  padding: 15px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 2.5%);
+}
+.account-local > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.account-local > div {
+  min-width: 0;
+}
+.account-local strong {
+  display: block;
+  margin: 0 0 3px;
+  color: var(--fg);
+  font-size: 13.5px;
+}
+.account-local p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+@media (max-width: 800px) {
+  .account-page:not(:has(.account-nav)) .account-scroll {
+    padding: 18px;
+  }
+  .account-page:not(:has(.account-nav)) .account-content {
+    width: 100%;
+    padding: 24px 20px;
+  }
+}

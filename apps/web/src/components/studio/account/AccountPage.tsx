@@ -20,6 +20,7 @@ type Content = {
   tt: Translate;
   retry: () => void;
   close: () => void;
+  avatar?: string;
 };
 type Props = Content & {
   changeLocale: (locale: Locale) => void;
@@ -30,7 +31,7 @@ type Props = Content & {
   openMenu: (button: HTMLButtonElement) => void;
 };
 
-function Body({ detail, account, state, cloud, selected, tt, retry, close }: Content) {
+function Body({ detail, account, state, cloud, selected, tt, retry, close, avatar }: Content) {
   const { user, session, busy } = account;
   const { sync, syncStatus, project } = state;
   const title = tt('account.title');
@@ -50,7 +51,7 @@ function Body({ detail, account, state, cloud, selected, tt, retry, close }: Con
           )}
         </>
       ) : selected === 'settings' ? (
-        <AccountSettings {...consent} />
+        <AccountSettings {...consent} avatar={avatar} />
       ) : selected === 'assistants' ? (
         <ConnectedAssistants owner={user.id} />
       ) : (
@@ -110,7 +111,6 @@ export default function AccountPage({
         >
           <span aria-hidden="true">←</span>
           <span>{tt('account.back')}</span>
-          <span>Studio</span>
         </button>
         <StudioHelp tt={tt} />
         <LanguageToggle
@@ -140,8 +140,8 @@ export default function AccountPage({
               {avatar}
             </span>
             <div>
-              <span>{tt('account.signedIn')}</span>
               <strong>{user.email}</strong>
+              <span>{tt('account.signedInGoogle')}</span>
             </div>
           </div>
           {links}
@@ -150,7 +150,8 @@ export default function AccountPage({
       )}
       <div className="account-scroll" key={(user?.id ?? 'guest') + selected}>
         <div className={'account-content' + (user ? '' : ' account-auth-card')}>
-          <div>
+          {!user && <span className="brand-mark account-auth-logo" aria-hidden="true" />}
+          <div className="account-heading">
             <h1 ref={heading} tabIndex={-1}>
               {user
                 ? tt('account.' + selected)
@@ -170,7 +171,7 @@ export default function AccountPage({
           )}
           <Body
             detail={detail}
-            {...{ account, state, cloud, selected, tt, retry }}
+            {...{ account, state, cloud, selected, tt, retry, avatar }}
             close={() => dialog.current?.close()}
           />
         </div>

@@ -61,7 +61,8 @@ function Songs({
   return (
     <section className="cloud-library" aria-label={tt('cloud.songs')}>
       <h2>
-        {tt('cloud.songs')} {songs && <span className="cloud-count">{songs.length}</span>}
+        {tt('cloud.songs')}{' '}
+        {songs && <span className="count-badge cloud-count">{songs.length}</span>}
       </h2>
       {error ? (
         <CloudError error={error} tt={tt} />
@@ -82,7 +83,12 @@ function Songs({
             {songs.map((project, index) => (
               <tr key={project.id}>
                 <th scope="row" id={'song-' + index}>
-                  {project.title || tt('sync.untitled')}
+                  <span className="cloud-song-name">
+                    <UiIcon name="waveform" size={16} />
+                    <span title={project.title || tt('sync.untitled')}>
+                      {project.title || tt('sync.untitled')}
+                    </span>
+                  </span>
                 </th>
                 <td id={'saved-' + index}>
                   <Saved time={project.updatedAt} locale={locale} tt={tt} />
@@ -100,6 +106,7 @@ function Songs({
                       aria-describedby={`song-${index} saved-${index} position-${index}`}
                       onClick={() => open(project)}
                     >
+                      <UiIcon name="external" size={16} />
                       {tt('cloud.open')}
                       <span hidden id={'position-' + index}>
                         {index + 1} / {songs.length}
